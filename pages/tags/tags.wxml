@@ -1,0 +1,33 @@
+<scroll-view class="page manage-page" scroll-y>
+  <view class="wrap">
+    <view class="manage-head">
+      <text class="h1">标签</text>
+      <text class="small muted">一笔账单可以打多个标签，按次数排</text>
+    </view>
+    <view class="card list-card">
+      <view wx:for="{{items}}" wx:key="id" class="line-item" data-id="{{item.id}}" bindtap="openEdit">
+        <view class="tag-glyph">#</view>
+        <view class="grow"><view class="h3">{{item.name}}</view><view class="small muted">{{item.count}} 笔 · 合计 {{item.amountText}}</view></view>
+        <text class="legend-arrow">›</text>
+      </view>
+      <view wx:if="{{items.length === 0}}" class="budget-none">还没有标签，加一个试试。</view>
+    </view>
+    <view class="sheet-note">删除标签会把它从所有账单上摘掉，账单本身保留。</view>
+    <view class="page-tail"></view>
+  </view>
+</scroll-view>
+
+<view class="fab" bindtap="openAdd">＋ 新增标签</view>
+
+<view class="mask" wx:if="{{sheet}}" bindtap="closeSheet"></view>
+<view class="sheet" wx:if="{{sheet}}">
+  <view class="sheet-head"><text class="sheet-title">{{editing ? '编辑标签' : '新增标签'}}</text><text class="sheet-close" bindtap="closeSheet">取消</text></view>
+  <scroll-view class="sheet-body" scroll-y>
+    <view class="field"><text class="field-label">标签名</text><input class="field-input" value="{{form.name}}" placeholder="比如：周末" placeholder-style="color:#9ba19c" bindinput="onName" maxlength="12" /></view>
+    <view class="sheet-note">记账时点「标签」可以一次选多个，也能当场新建。</view>
+  </scroll-view>
+  <view class="sheet-foot sheet-foot-actions">
+    <button wx:if="{{editing}}" class="btn-secondary del-btn" bindtap="remove">删除</button>
+    <button class="btn-primary grow" bindtap="save">保存</button>
+  </view>
+</view>

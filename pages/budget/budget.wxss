@@ -1,0 +1,17 @@
+.manage-page { position: fixed; left: 0; right: 0; top: 0; bottom: 0; }
+.manage-head { display: flex; flex-direction: column; padding: 32rpx 0 24rpx; }
+.manage-head .h1 { margin-bottom: 8rpx; }
+.month-pick { display: inline-flex; align-items: center; align-self: flex-start; padding: 14rpx 24rpx; background: var(--surface); border-radius: var(--r-sm); font-size: 28rpx; font-weight: 600; margin-bottom: 24rpx; }
+.sub-head { display: flex; flex-direction: row; align-items: baseline; justify-content: space-between; margin: 24rpx 0 8rpx; }
+.budget-input-row { display: flex; flex-direction: row; align-items: center; min-height: 96rpx; border-bottom: 1rpx solid var(--line); }
+.budget-input-row:last-child { border-bottom: none; }
+.bi-icon { width: 56rpx; font-size: 30rpx; flex-shrink: 0; }
+.bi-name { font-size: 28rpx; }
+.bi-input { width: 180rpx; height: 68rpx; background: var(--surface); border-radius: var(--r-sm); text-align: right; padding: 0 16rpx; font-size: 26rpx; flex-shrink: 0; }
+.bi-unit { font-size: 24rpx; color: var(--muted); margin-left: 12rpx; }
+.preview { margin-top: 32rpx; }
+.preview-bar { margin-top: 20rpx; }
+.preview-line { margin-top: 16rpx; }
+.preview-note { font-size: 24rpx; color: var(--muted); margin-top: 16rpx; }
+.save-btn { margin-top: 32rpx; }
+.page-tail { height: 80rpx; }

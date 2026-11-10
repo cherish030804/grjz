@@ -1,0 +1,43 @@
+.bills-page { position: fixed; left: 0; right: 0; top: 0; bottom: 0; display: flex; flex-direction: column; overflow: hidden; }
+.topbar { flex-shrink: 0; padding: 16rpx var(--edge) 0; background: var(--bg); border-bottom: 1rpx solid var(--line); }
+
+.month-nav { height: 68rpx; }
+.nav-arrow { width: 64rpx; height: 64rpx; display: flex; align-items: center; justify-content: center; font-size: 46rpx; color: var(--muted); }
+.nav-arrow:active { opacity: 0.5; }
+.month-label { font-size: 34rpx; font-weight: 600; }
+.month-caret { font-size: 24rpx; color: var(--muted); margin-left: 10rpx; }
+
+.filter-row { display: flex; flex-direction: row; align-items: center; margin-top: 16rpx; }
+.filter-chip { height: 64rpx; padding: 0 18rpx; display: flex; align-items: center; border: 1rpx solid var(--line-strong); border-radius: var(--r-sm); font-size: 24rpx; margin-right: 16rpx; flex-shrink: 0; }
+.filter-chip.is-on { background: var(--mint); border-color: var(--mint); color: var(--deep); font-weight: 600; }
+.search-box { flex: 1; min-width: 0; height: 64rpx; background: var(--surface); border-radius: var(--r-sm); display: flex; align-items: center; padding: 0 16rpx; }
+.search-glyph { font-size: 30rpx; color: var(--faint); margin-right: 8rpx; }
+.search-input { flex: 1; min-width: 0; font-size: 24rpx; }
+.search-clear { color: var(--faint); font-size: 32rpx; padding-left: 12rpx; }
+
+.summary-card { display: flex; flex-direction: row; align-items: center; margin-top: 24rpx; padding: 26rpx 16rpx; background: var(--surface); }
+.sum-col { flex: 1; display: flex; flex-direction: column; align-items: center; }
+.sum-label { font-size: 22rpx; color: var(--muted); margin-bottom: 8rpx; }
+.sum-value { font-size: 32rpx; font-weight: 600; }
+.sum-line { width: 1rpx; height: 48rpx; background: var(--line); }
+.count-line { display: flex; flex-direction: row; justify-content: space-between; font-size: 22rpx; color: var(--faint); padding: 16rpx 0 18rpx; }
+
+.list { flex: 1; min-height: 0; padding: 0 var(--edge); }
+.day-head { padding: 24rpx 0 10rpx; }
+.day-label { font-size: 26rpx; font-weight: 600; }
+.day-sum { font-size: 22rpx; color: var(--muted); }
+
+.bill-wrap { position: relative; overflow: hidden; border-bottom: 1rpx solid var(--line); }
+.bill-actions { position: absolute; right: 0; top: 0; bottom: 0; display: flex; flex-direction: row; }
+.act { width: 88rpx; display: flex; align-items: center; justify-content: center; font-size: 26rpx; color: #ffffff; }
+.act-edit { background: #8b918c; }
+.act-del { background: var(--warn); }
+.bill-row { position: relative; z-index: 1; display: flex; flex-direction: row; align-items: center; min-height: 118rpx; background: var(--bg); padding: 16rpx 0; transition: transform 140ms ease; }
+.bill-icon { width: 72rpx; height: 72rpx; border-radius: var(--r-md); background: var(--surface); display: flex; align-items: center; justify-content: center; font-size: 34rpx; margin-right: 20rpx; flex-shrink: 0; }
+.bill-main { min-width: 0; }
+.bill-cat { font-size: 28rpx; font-weight: 600; }
+.bill-amount { font-size: 30rpx; font-weight: 600; }
+.bill-sub { font-size: 22rpx; color: var(--muted); margin-top: 6rpx; }
+.bill-tags { font-size: 22rpx; color: var(--mint-deep); margin-top: 6rpx; }
+.ocr-badge { font-size: 20rpx; color: var(--mint-deep); background: var(--mint); border-radius: 4rpx; padding: 2rpx 8rpx; margin-right: 10rpx; }
+.list-tail { height: 48rpx; }

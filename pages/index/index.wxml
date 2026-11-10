@@ -1,0 +1,145 @@
+<view class="record-page">
+
+  <!-- 深色金额面板：全站唯一的高光面 -->
+  <view class="hero">
+    <view class="hero-top row between">
+      <text class="hero-brand">分厘 · 记一笔</text>
+      <view class="ocr-link" bindtap="goOcr">截图识别<text class="ocr-arrow">↗</text></view>
+    </view>
+
+    <view class="hero-budget" bindtap="goBudget" wx:if="{{budget.isSet}}">
+      <view class="row between">
+        <text class="hero-budget-label">本月已花</text>
+        <text class="hero-budget-num num">{{budget.spentText}} / {{budget.setText}}</text>
+      </view>
+      <view class="hero-bar"><view class="hero-bar-fill {{budget.state}}" style="width: {{budget.width}}%"></view></view>
+    </view>
+    <view class="hero-budget" bindtap="goBudget" wx:else>
+      <text class="hero-budget-empty">本月还没设预算 · 点这里设置 ›</text>
+    </view>
+
+    <view class="type-switch">
+      <view class="type-item {{type === 'expense' ? 'is-on' : ''}}" data-type="expense" bindtap="switchType">支出</view>
+      <view class="type-item {{type === 'income' ? 'is-on' : ''}}" data-type="income" bindtap="switchType">收入</view>
+    </view>
+
+    <view class="amount-line enter">
+      <text class="cny">¥</text>
+      <text class="amount num {{amountStr ? '' : 'is-zero'}}">{{amountText}}</text>
+      <text class="caret" wx:if="{{keypadOn}}"></text>
+    </view>
+
+    <view class="hero-foot row between">
+      <text class="hero-hint">{{heroHint}}</text>
+      <text class="hero-date">{{dateLabel}}</text>
+    </view>
+  </view>
+
+  <!-- 分类与字段 -->
+  <scroll-view class="mid" scroll-y enhanced show-scrollbar="{{false}}">
+    <view class="block-head row between">
+      <text class="section-title">选一个分类</text>
+      <text class="link-more" bindtap="toggleAllCats">{{showAllCats ? '收起' : '全部分类'}}</text>
+    </view>
+    <view class="cat-grid">
+      <view wx:for="{{visibleCategories}}" wx:key="id"
+            class="cat-cell {{item.id === categoryId ? 'is-on' : ''}}"
+            data-id="{{item.id}}" bindtap="chooseCategory">
+        <view class="cat-icon"><text>{{item.icon}}</text></view>
+        <text class="cat-name">{{item.name}}</text>
+      </view>
+      <view class="cat-cell" bindtap="goCategories">
+        <view class="cat-icon cat-icon-add">＋</view>
+        <text class="cat-name">管理</text>
+      </view>
+    </view>
+
+    <view class="hairline opts-hair"></view>
+
+    <view class="opt-row" bindtap="openSheet" data-sheet="tag">
+      <text class="opt-key">标签</text>
+      <text class="opt-val {{tagsText ? '' : 'is-empty'}} ellipsis">{{tagsText || '添加标签'}}</text>
+      <text class="opt-arrow">›</text>
+    </view>
+    <view class="opt-row" bindtap="openSheet" data-sheet="date">
+      <text class="opt-key">日期</text>
+      <text class="opt-val">{{date}} {{time}}</text>
+      <text class="opt-arrow">›</text>
+    </view>
+    <view class="opt-row" bindtap="openSheet" data-sheet="account">
+      <text class="opt-key">账户</text>
+      <text class="opt-val">{{accountName}}</text>
+      <text class="opt-arrow">›</text>
+    </view>
+    <view class="opt-row" bindtap="openSheet" data-sheet="note">
+      <text class="opt-key">备注</text>
+      <text class="opt-val {{note ? '' : 'is-empty'}} ellipsis">{{note || '写点什么，方便以后找'}}</text>
+      <text class="opt-arrow">›</text>
+    </view>
+    <view class="mid-tail"></view>
+  </scroll-view>
+
+  <!-- 自定义数字键盘：不依赖系统键盘，打开就能记 -->
+  <view class="dock">
+    <view class="keypad">
+      <view wx:for="{{keys}}" wx:key="*this" class="key {{item === '⌫' ? 'key-fn' : ''}}"
+            data-key="{{item}}" bindtap="pressKey" bindlongpress="clearAmount">{{item}}</view>
+    </view>
+    <view class="dock-foot">
+      <view class="dock-tip">{{isEdit ? '改完保存这一笔' : '保存后可以接着记下一笔'}}</view>
+      <button class="btn-primary save-btn {{amountFen > 0 ? '' : 'is-disabled'}}" bindtap="save">{{isEdit ? '保存修改' : '保存这一笔'}}</button>
+    </view>
+  </view>
+
+  <!-- 通用底部弹层 -->
+  <view class="mask" wx:if="{{sheet}}" bindtap="closeSheet"></view>
+  <view class="sheet" wx:if="{{sheet}}">
+    <view class="sheet-head">
+      <text class="sheet-title">{{sheetTitle}}</text>
+      <text class="sheet-close" bindtap="closeSheet">完成</text>
+    </view>
+    <scroll-view class="sheet-body" scroll-y>
+      <block wx:if="{{sheet === 'tag'}}">
+        <view class="tag-wrap">
+          <view wx:for="{{tags}}" wx:key="id" class="chip tag-chip {{item.selected ? 'is-on' : ''}}"
+                data-id="{{item.id}}" bindtap="toggleTag">{{item.name}}</view>
+        </view>
+        <view class="add-line">
+          <input class="field-input grow" value="{{newTagName}}" placeholder="新标签名" placeholder-style="color:#9ba19c" bindinput="onNewTagInput" maxlength="12" />
+          <button class="btn-secondary add-btn" bindtap="addTag">添加</button>
+        </view>
+      </block>
+
+      <block wx:if="{{sheet === 'date'}}">
+        <picker mode="date" value="{{date}}" bindchange="onDateChange">
+          <view class="picker-row"><text>账单日期</text><text class="picker-val num">{{date}}</text></view>
+        </picker>
+        <picker mode="time" value="{{time}}" bindchange="onTimeChange">
+          <view class="picker-row"><text>时间</text><text class="picker-val num">{{time}}</text></view>
+        </picker>
+        <view class="sheet-note">日期默认取当前时间，改了只影响这一笔。</view>
+      </block>
+
+      <block wx:if="{{sheet === 'account'}}">
+        <view wx:for="{{accounts}}" wx:key="id" class="pick-line {{item.id === accountId ? 'is-on' : ''}}"
+              data-id="{{item.id}}" bindtap="chooseAccount">
+          <view class="pick-icon">{{item.icon}}</view>
+          <view class="grow">
+            <view class="h3">{{item.name}}</view>
+            <view class="small muted">余额 {{item.balanceText}}</view>
+          </view>
+          <text class="pick-check" wx:if="{{item.id === accountId}}">✓</text>
+        </view>
+        <view class="sheet-note">余额 = 初始余额 + 收入 − 支出，在「我的 → 账户管理」里改初始值。</view>
+      </block>
+
+      <block wx:if="{{sheet === 'note'}}">
+        <textarea class="field-area" value="{{noteDraft}}" placeholder="比如：和同事的午餐" placeholder-style="color:#9ba19c" bindinput="onNoteInput" maxlength="60" auto-height />
+        <view class="sheet-note">备注和标签都能在账单页搜索到。</view>
+      </block>
+    </scroll-view>
+    <view class="sheet-foot" wx:if="{{sheet === 'note' || sheet === 'tag'}}">
+      <button class="btn-primary" bindtap="closeSheet">完成</button>
+    </view>
+  </view>
+</view>

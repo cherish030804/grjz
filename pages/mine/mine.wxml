@@ -1,0 +1,69 @@
+<scroll-view class="page mine-page" scroll-y enhanced show-scrollbar="{{false}}">
+  <view class="wrap">
+    <view class="mine-head">
+      <view class="brand-mark">分</view>
+      <text class="h1">分厘</text>
+      <text class="small muted">账本只存在这台手机的微信里，不上传</text>
+    </view>
+
+    <view class="balance-card card">
+      <text class="label">账户合计余额</text>
+      <text class="total num">{{totalText}}</text>
+      <view class="hairline"></view>
+      <view class="row between balance-meta">
+        <text>{{accountCount}} 个账户</text><text>{{billCount}} 笔账单</text>
+      </view>
+    </view>
+
+    <view class="section">
+      <text class="section-title">账本设置</text>
+      <view class="menu-card card">
+        <view class="menu-row" bindtap="goAccounts"><text class="menu-glyph">▤</text><text class="menu-text grow">账户管理</text><text class="menu-note">{{accountCount}} 个</text><text class="legend-arrow">›</text></view>
+        <view class="menu-row" bindtap="goCategories"><text class="menu-glyph">◈</text><text class="menu-text grow">分类管理</text><text class="menu-note">{{categoryCount}} 个</text><text class="legend-arrow">›</text></view>
+        <view class="menu-row" bindtap="goTags"><text class="menu-glyph">#</text><text class="menu-text grow">标签管理</text><text class="menu-note">{{tagCount}} 个</text><text class="legend-arrow">›</text></view>
+        <view class="menu-row" bindtap="goBudget"><text class="menu-glyph">◔</text><text class="menu-text grow">预算设置</text><text class="menu-note">{{budgetText}}</text><text class="legend-arrow">›</text></view>
+        <view class="menu-row" bindtap="goOcr"><text class="menu-glyph">▣</text><text class="menu-text grow">截图识别</text><text class="menu-note">从支付截图记一笔</text><text class="legend-arrow">›</text></view>
+      </view>
+    </view>
+
+    <view class="section">
+      <text class="section-title">识别服务</text>
+      <view class="menu-card card">
+        <view class="menu-row" bindtap="openOcrConfig"><text class="menu-glyph">⌁</text><text class="menu-text grow">OCR 接口</text><text class="menu-note">{{ocrStatus}}</text><text class="legend-arrow">›</text></view>
+        <view class="menu-foot">不配置也能用：把截图里的文字粘贴进识别页，本地解析出金额、商户和时间。</view>
+      </view>
+    </view>
+
+    <view class="section">
+      <text class="section-title">数据</text>
+      <view class="menu-card card">
+        <view class="menu-row" bindtap="loadDemo"><text class="menu-glyph">◇</text><text class="menu-text grow">载入示例账本</text><text class="menu-note">可随时清空</text><text class="legend-arrow">›</text></view>
+        <view class="menu-row" bindtap="exportJson"><text class="menu-glyph">↥</text><text class="menu-text grow">导出 JSON</text><text class="menu-note">复制到剪贴板</text><text class="legend-arrow">›</text></view>
+        <view class="menu-row" bindtap="importJson"><text class="menu-glyph">↧</text><text class="menu-text grow">从 JSON 恢复</text><text class="menu-note">读剪贴板</text><text class="legend-arrow">›</text></view>
+        <view class="menu-row" bindtap="clearAll"><text class="menu-glyph">×</text><text class="menu-text grow warn">清空全部数据</text><text class="legend-arrow">›</text></view>
+      </view>
+    </view>
+
+    <view class="section">
+      <text class="section-title">关于</text>
+      <view class="menu-card card">
+        <view class="menu-row" bindtap="goAbout"><text class="menu-glyph">·</text><text class="menu-text grow">关于分厘</text><text class="menu-note">v1.0</text><text class="legend-arrow">›</text></view>
+      </view>
+    </view>
+    <view class="page-tail"></view>
+  </view>
+</scroll-view>
+
+<view class="mask" wx:if="{{ocrSheet}}" bindtap="closeOcrConfig"></view>
+<view class="sheet" wx:if="{{ocrSheet}}">
+  <view class="sheet-head"><text class="sheet-title">OCR 接口</text><text class="sheet-close" bindtap="closeOcrConfig">完成</text></view>
+  <scroll-view class="sheet-body" scroll-y>
+    <view class="field">
+      <text class="field-label">接口地址</text>
+      <input class="field-input" value="{{ocrEndpoint}}" placeholder="https://…" placeholder-style="color:#9ba19c" bindinput="onEndpointInput" />
+    </view>
+    <view class="sheet-note">留空表示不联网识别。配置后，识别页会把截图以 JSON 的 image 字段（base64）POST 到这个地址，并读取返回里的 text 字段。接口需要在小程序后台加入 request 合法域名。</view>
+    <view class="sheet-note">没有接口时，用系统自带的取字功能复制截图文字，粘贴到识别页，一样能自动填表。</view>
+  </scroll-view>
+  <view class="sheet-foot"><button class="btn-primary" bindtap="saveOcrConfig">保存</button></view>
+</view>

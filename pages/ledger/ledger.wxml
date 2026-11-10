@@ -1,0 +1,40 @@
+<scroll-view class="page ledger-page" scroll-y>
+  <view class="wrap">
+    <view class="ledger-head">
+      <text class="h1">{{title}}</text>
+      <text class="small muted">{{rangeLabel}} · {{accountLabel}}</text>
+    </view>
+    <view class="summary-card card">
+      <view class="sum-col"><text class="sum-label">收入</text><text class="sum-value num income">{{sum.incomeText}}</text></view>
+      <view class="sum-line"></view>
+      <view class="sum-col"><text class="sum-label">支出</text><text class="sum-value num">{{sum.expenseText}}</text></view>
+      <view class="sum-line"></view>
+      <view class="sum-col"><text class="sum-label">结余</text><text class="sum-value num">{{sum.balanceText}}</text></view>
+    </view>
+    <view class="count-line">共 {{sum.count}} 笔</view>
+
+    <block wx:if="{{groups.length}}">
+      <view wx:for="{{groups}}" wx:key="date" class="day-group">
+        <view class="day-head row between">
+          <text class="day-label">{{item.label}}</text>
+          <text class="day-sum num">支出 {{item.expenseText}}<text wx:if="{{item.income > 0}}"> · 收入 {{item.incomeText}}</text></text>
+        </view>
+        <view wx:for="{{item.items}}" wx:for-item="bill" wx:key="id" class="line-item" data-id="{{bill.id}}" bindtap="editBill">
+          <view class="line-icon">{{bill.icon}}</view>
+          <view class="grow">
+            <view class="row between"><text class="h3">{{bill.categoryName}}</text><text class="body num {{bill.isIncome ? 'income' : ''}}">{{bill.amountText}}</text></view>
+            <view class="small muted ellipsis"><text wx:if="{{bill.note}}">{{bill.note}} · </text>{{bill.accountName}} {{bill.timeText}}</view>
+            <view class="tiny" wx:if="{{bill.tagsText}}">{{bill.tagsText}}</view>
+          </view>
+          <text class="legend-arrow">›</text>
+        </view>
+      </view>
+    </block>
+    <view class="empty" wx:else>
+      <view class="empty-mark">○</view>
+      <text class="empty-title">该时间段暂无符合条件的账单</text>
+      <text class="empty-desc">换个时间段、分类或标签再看看。</text>
+    </view>
+    <view class="page-tail"></view>
+  </view>
+</scroll-view>

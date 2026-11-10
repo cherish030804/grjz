@@ -1,0 +1,36 @@
+<scroll-view class="page manage-page" scroll-y>
+  <view class="wrap">
+    <view class="manage-head">
+      <text class="h1">预算</text>
+      <text class="small muted">按月设置，填 0 表示这个分类不设预算</text>
+    </view>
+
+    <picker mode="date" fields="month" value="{{month}}" bindchange="onMonth">
+      <view class="month-pick num">{{monthLabel}} ⌄</view>
+    </picker>
+
+    <view class="card">
+      <view class="field"><text class="field-label">月度总预算（元）</text><input class="field-input num" type="digit" value="{{totalInput}}" placeholder="0.00" placeholder-style="color:#9ba19c" bindinput="onTotal" /></view>
+      <view class="hairline"></view>
+      <view class="sub-head"><text class="section-title">分类预算</text><text class="small muted">{{items.length}} 个支出分类</text></view>
+      <view wx:for="{{items}}" wx:key="id" class="budget-input-row">
+        <text class="bi-icon">{{item.icon}}</text>
+        <text class="bi-name grow">{{item.name}}</text>
+        <input class="bi-input num" type="digit" value="{{item.value}}" data-index="{{index}}" placeholder="0" placeholder-style="color:#9ba19c" bindinput="onItem" />
+        <text class="bi-unit">元</text>
+      </view>
+      <view wx:if="{{items.length === 0}}" class="budget-none">还没有支出分类，先去分类管理里加一个。</view>
+    </view>
+
+    <view class="preview card">
+      <view class="row between"><text class="section-title">当前执行</text><text class="small {{preview.isOver ? 'warn' : 'muted'}}">{{preview.pct}}%</text></view>
+      <view class="bar preview-bar"><view class="bar-fill {{preview.state === 'ok' ? '' : preview.state}}" style="width: {{preview.width}}%"></view></view>
+      <view class="row between preview-line"><text class="small muted">已花 {{preview.spentText}}</text><text class="small muted">总预算 {{preview.setText}}</text></view>
+      <view class="preview-note" wx:if="{{!preview.isSet}}">还没设总预算，设了才能看整体进度。</view>
+    </view>
+
+    <button class="btn-primary save-btn" bindtap="save">保存这个月的预算</button>
+    <view class="sheet-note">预算只按月份存，每月 1 号会是一个新的月份。超支只做提醒，不阻止记账。</view>
+    <view class="page-tail"></view>
+  </view>
+</scroll-view>

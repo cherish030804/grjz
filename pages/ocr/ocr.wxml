@@ -1,0 +1,84 @@
+<scroll-view class="page ocr-page" scroll-y enhanced show-scrollbar="{{false}}">
+  <view class="wrap">
+    <view class="ocr-head">
+      <text class="h1">截图识别</text>
+      <text class="small muted">把支付截图里的金额、商户和时间带进记账表单</text>
+    </view>
+
+    <!-- 第一步：选图 -->
+    <view class="card pick-card">
+      <view class="section-head"><text class="section-title">1 · 选一张支付截图</text><text class="small muted">微信 / 支付宝 / 银行短信</text></view>
+      <view class="pick-actions">
+        <button class="btn-secondary grow" bindtap="chooseAlbum">从相册选</button>
+        <button class="btn-secondary grow pick-gap" bindtap="chooseCamera">拍照</button>
+      </view>
+      <view class="shot-frame" wx:if="{{imagePath}}">
+        <image class="shot" src="{{imagePath}}" mode="widthFix"></image>
+      </view>
+      <view class="endpoint-line" wx:if="{{endpoint}}">
+        <text class="small muted">已配置识别接口，点下面的按钮上传识别</text>
+        <button class="btn-primary ocr-btn" bindtap="runOcr" disabled="{{!imagePath || stage === 'loading'}}">{{stage === 'loading' ? '识别中…' : '识别这张截图'}}</button>
+      </view>
+      <view class="no-endpoint" wx:else>
+        没有配置 OCR 接口。用手机自带的「取字 / 识别文字」复制截图上的内容，粘到下面，本地会解析出金额、商户和时间，一样能自动填表。
+      </view>
+    </view>
+
+    <!-- 第二步：文字解析 -->
+    <view class="card text-card" wx:if="{{stage !== 'result' && stage !== 'failed'}}">
+      <view class="section-head"><text class="section-title">2 · 粘贴截图上的文字</text><text class="link-more" bindtap="useSample">填入示例</text></view>
+      <textarea class="field-area ocr-area" value="{{text}}" placeholder="把整段账单文字粘在这里，一行一条也可以" placeholder-style="color:#9ba19c" bindinput="onText" maxlength="2000" />
+      <button class="btn-primary ocr-btn" bindtap="parseText">解析文字并填充</button>
+      <view class="sheet-note">解析只在本机做，不上传文字。正则会找金额（¥38.50）、商户、时间和账户来源，识别不到就提示手动记账。</view>
+    </view>
+
+    <!-- 识别失败 -->
+    <view class="card fail-card" wx:if="{{stage === 'failed'}}">
+      <view class="empty-mark">!</view>
+      <text class="empty-title">未识别到金额，请手动记账</text>
+      <text class="empty-desc">把带 ¥ 或「元」的那一行也复制进来，或者直接记一笔。</text>
+      <button class="btn-primary ocr-btn" bindtap="backToText">再试一次</button>
+      <button class="btn-secondary ocr-btn ocr-btn-gap" bindtap="goManual">手动记一笔</button>
+    </view>
+
+    <!-- 结果确认 -->
+    <view class="card result-card enter" wx:if="{{stage === 'result'}}">
+      <view class="section-head"><text class="section-title">3 · 核对一下</text><text class="small muted">改完再填进表单</text></view>
+      <view class="result-amount num">¥{{result.amountText}}</view>
+      <view class="result-type">
+        <view class="type-chip {{result.type === 'expense' ? 'is-on' : ''}}" data-type="expense" bindtap="onType">支出</view>
+        <view class="type-chip {{result.type === 'income' ? 'is-on' : ''}}" data-type="income" bindtap="onType">收入</view>
+      </view>
+      <view class="result-row">
+        <text class="result-key">备注</text>
+        <input class="result-input grow" value="{{result.note}}" bindinput="onNote" maxlength="40" placeholder="商户名" placeholder-style="color:#9ba19c" />
+      </view>
+      <picker range="{{categoryNames}}" value="{{categoryIndex}}" bindchange="onCategory">
+        <view class="result-row"><text class="result-key">分类</text><text class="result-val grow">{{result.categoryName || '未匹配，点这里选'}}</text><text class="legend-arrow">›</text></view>
+      </picker>
+      <picker range="{{accountNames}}" value="{{accountIndex}}" bindchange="onAccount">
+        <view class="result-row"><text class="result-key">账户</text><text class="result-val grow">{{result.accountName || '未推断，点这里选'}}</text><text class="legend-arrow">›</text></view>
+      </picker>
+      <view class="result-row"><text class="result-key">时间</text><text class="result-val grow num">{{result.date}} {{result.time}}</text></view>
+      <view class="result-missing" wx:if="{{result.missingText}}">没读出来：{{result.missingText}}，已按默认值填。</view>
+      <button class="btn-primary ocr-btn" bindtap="fillForm">填入记账表单</button>
+      <button class="btn-secondary ocr-btn ocr-btn-gap" bindtap="goManual">不用了，手动记</button>
+    </view>
+
+    <!-- 识别记录 -->
+    <view class="section" wx:if="{{history.length}}">
+      <view class="section-head"><text class="section-title">最近识别的账单</text><text class="small muted">点开可修改</text></view>
+      <view class="card list-card">
+        <view wx:for="{{history}}" wx:key="id" class="line-item" data-id="{{item.id}}" bindtap="editHistory">
+          <view class="line-icon">{{item.icon}}</view>
+          <view class="grow">
+            <view class="row between"><text class="h3 ellipsis">{{item.note || item.categoryName}}</text><text class="body num">{{item.amountText}}</text></view>
+            <view class="small muted">{{item.date}} · 截图识别</view>
+          </view>
+          <text class="legend-arrow">›</text>
+        </view>
+      </view>
+    </view>
+    <view class="page-tail"></view>
+  </view>
+</scroll-view>

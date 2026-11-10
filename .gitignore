@@ -1,0 +1,11 @@
+# 微信开发者工具本地配置（各机器不同，不应入库）
+project.private.config.json
+
+# 依赖与临时文件
+node_modules/
+.DS_Store
+*.log
+*.tmp
+
+# 开发者工具缓存
+.miniprogram/

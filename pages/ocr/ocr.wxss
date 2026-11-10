@@ -1,0 +1,28 @@
+.ocr-page { position: fixed; left: 0; right: 0; top: 0; bottom: 0; }
+.ocr-head { display: flex; flex-direction: column; padding: 32rpx 0 28rpx; }
+.ocr-head .h1 { margin-bottom: 8rpx; }
+.pick-actions { display: flex; flex-direction: row; }
+.pick-gap { margin-left: 16rpx; }
+.shot-frame { margin-top: 24rpx; border: 1rpx solid var(--line); border-radius: var(--r-md); overflow: hidden; max-height: 420rpx; }
+.shot { width: 100%; display: block; }
+.endpoint-line { margin-top: 24rpx; }
+.no-endpoint { font-size: 24rpx; color: var(--muted); line-height: 1.75; margin-top: 24rpx; padding: 20rpx; background: var(--surface); border-radius: var(--r-sm); }
+.text-card, .fail-card, .result-card { margin-top: 32rpx; }
+.ocr-area { min-height: 220rpx; }
+.ocr-btn { margin-top: 24rpx; }
+.ocr-btn-gap { margin-top: 16rpx; }
+.fail-card { display: flex; flex-direction: column; align-items: center; padding: 48rpx var(--s3); }
+.fail-card .empty-btn { width: 100%; }
+
+.result-amount { font-size: 68rpx; font-weight: 600; line-height: 1.2; margin: 8rpx 0 24rpx; }
+.result-type { display: flex; flex-direction: row; margin-bottom: 16rpx; }
+.type-chip { min-width: 120rpx; height: 60rpx; display: flex; align-items: center; justify-content: center; border-radius: var(--r-sm); background: var(--surface); color: var(--muted); font-size: 26rpx; margin-right: 16rpx; padding: 0 20rpx; }
+.type-chip.is-on { background: var(--mint); color: var(--deep); font-weight: 600; }
+.result-row { display: flex; flex-direction: row; align-items: center; min-height: 92rpx; border-bottom: 1rpx solid var(--line); }
+.result-key { width: 100rpx; flex-shrink: 0; font-size: 26rpx; color: var(--muted); }
+.result-val { font-size: 26rpx; text-align: right; }
+.result-input { height: 68rpx; background: var(--surface); border-radius: var(--r-sm); padding: 0 16rpx; font-size: 26rpx; }
+.result-missing { font-size: 22rpx; color: var(--amber); margin-top: 16rpx; line-height: 1.6; }
+.section { margin-top: 48rpx; }
+.list-card { padding: 0 var(--s3); }
+.page-tail { height: 80rpx; }

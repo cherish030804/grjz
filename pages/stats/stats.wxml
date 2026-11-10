@@ -1,0 +1,167 @@
+<scroll-view class="page stats-page" scroll-y enhanced show-scrollbar="{{false}}">
+  <view class="wrap">
+    <view class="stats-head">
+      <text class="h1">统计</text>
+      <text class="small muted">看钱去了哪，也看哪些预算快用完了</text>
+    </view>
+
+    <view class="segment">
+      <view class="segment-item {{mode === 'week' ? 'is-on' : ''}}" data-mode="week" bindtap="switchMode">周</view>
+      <view class="segment-item {{mode === 'month' ? 'is-on' : ''}}" data-mode="month" bindtap="switchMode">月</view>
+      <view class="segment-item {{mode === 'custom' ? 'is-on' : ''}}" data-mode="custom" bindtap="switchMode">自定义</view>
+    </view>
+
+    <view class="range-row">
+      <view class="range-arrow {{mode === 'custom' ? 'is-hidden' : ''}}" bindtap="prevRange">‹</view>
+      <text class="range-label num">{{rangeLabel}}</text>
+      <view class="range-arrow {{mode === 'custom' ? 'is-hidden' : ''}}" bindtap="nextRange">›</view>
+      <view class="range-account" bindtap="openAccountSheet">{{accountLabel}} ⌄</view>
+    </view>
+
+    <view class="custom-row" wx:if="{{mode === 'custom'}}">
+      <picker mode="date" value="{{customStart}}" bindchange="onStartChange"><view class="custom-pick num">{{customStart}}</view></picker>
+      <text class="custom-tilde">至</text>
+      <picker mode="date" value="{{customEnd}}" bindchange="onEndChange"><view class="custom-pick num">{{customEnd}}</view></picker>
+    </view>
+
+    <view class="summary-card card">
+      <view class="sum-col"><text class="sum-label">收入</text><text class="sum-value num income">{{sum.incomeText}}</text></view>
+      <view class="sum-line"></view>
+      <view class="sum-col"><text class="sum-label">支出</text><text class="sum-value num">{{sum.expenseText}}</text></view>
+      <view class="sum-line"></view>
+      <view class="sum-col"><text class="sum-label">结余</text><text class="sum-value num">{{sum.balanceText}}</text></view>
+    </view>
+    <view class="count-line">{{sum.count}} 笔账单 · {{accountLabel}}</view>
+
+    <block wx:if="{{sum.count > 0}}">
+      <!-- 预算执行 -->
+      <view class="section">
+        <view class="section-head"><text class="section-title">{{budget.month}} 预算执行</text><text class="link-more" bindtap="goBudget">设置 ›</text></view>
+        <view class="card budget-card">
+          <block wx:if="{{budget.total.isSet}}">
+            <view class="budget-total row between">
+              <text class="small muted">月度总预算</text>
+              <text class="body num {{budget.total.isOver ? 'warn' : ''}}">{{budget.total.spentText}} / {{budget.total.setText}}</text>
+            </view>
+            <view class="bar"><view class="bar-fill {{budget.total.state === 'ok' ? '' : budget.total.state}}" style="width: {{budget.total.width}}%"></view></view>
+          </block>
+          <view wx:if="{{!budget.total.isSet}}" class="budget-none">还没设月度总预算，设了才能看整体进度。</view>
+          <view wx:for="{{budget.items}}" wx:key="id" class="budget-row">
+            <text class="budget-icon">{{item.icon}}</text>
+            <view class="grow">
+              <view class="row between">
+                <text class="small">{{item.name}}</text>
+                <text class="small num {{item.isOver ? 'warn' : 'muted'}}">{{item.usedText}} / {{item.setText}}</text>
+              </view>
+              <view class="bar budget-bar"><view class="bar-fill {{item.state === 'ok' ? '' : item.state}}" style="width: {{item.width}}%"></view></view>
+            </view>
+          </view>
+          <view wx:if="{{budget.items.length === 0}}" class="budget-none">按分类设预算后，这里会逐项显示用了多少。</view>
+        </view>
+      </view>
+
+      <!-- 分类占比 -->
+      <view class="section">
+        <view class="section-head"><text class="section-title">支出分类占比</text><text class="small muted">{{catList.length}} 个分类</text></view>
+        <view class="card donut-section">
+          <view class="donut-box">
+            <canvas type="2d" id="donut" class="donut" wx:if="{{!donutFailed}}"></canvas>
+            <view class="donut-fallback" wx:if="{{donutFailed}}">
+              <view wx:for="{{catList}}" wx:key="id" class="donut-seg" style="width: {{item.pct}}%; background: {{item.color}}"></view>
+            </view>
+            <view class="donut-center">
+              <text class="donut-center-label">本期支出</text>
+              <text class="donut-center-value num">{{sum.expenseText}}</text>
+            </view>
+          </view>
+          <view class="legend">
+            <view wx:for="{{catList}}" wx:key="id" class="legend-row" data-id="{{item.id}}" bindtap="goCategory">
+              <view class="legend-dot" style="background: {{item.color}}"></view>
+              <text class="legend-icon">{{item.icon}}</text>
+              <text class="legend-name grow ellipsis">{{item.name}}<text class="legend-count muted"> {{item.count}} 笔</text></text>
+              <text class="legend-val num">{{item.amountText}}</text>
+              <text class="legend-pct num muted">{{item.ratioText}}%</text>
+              <text class="legend-arrow">›</text>
+            </view>
+            <view wx:if="{{catList.length === 0}}" class="budget-none">这个时间段没有支出。</view>
+          </view>
+        </view>
+      </view>
+
+      <!-- 每日趋势 -->
+      <view class="section">
+        <view class="section-head">
+          <text class="section-title">每日趋势</text>
+          <view class="mini-toggle">
+            <text class="{{trendType === 'expense' ? 'is-on' : ''}}" data-type="expense" bindtap="switchTrend">支出</text>
+            <text class="{{trendType === 'income' ? 'is-on' : ''}}" data-type="income" bindtap="switchTrend">收入</text>
+          </view>
+        </view>
+        <view class="card trend-card">
+          <view class="trend-tip">{{trendTip}}</view>
+          <view class="trend-chart">
+            <view wx:for="{{trend}}" wx:key="date" class="trend-col" data-date="{{item.date}}" data-text="{{item.tip}}" bindtap="onTrendTap">
+              <view class="trend-track"><view class="trend-fill {{item.isToday ? 'is-today' : ''}}" style="height: {{item.height}}%"></view></view>
+              <text class="trend-label">{{item.showLabel ? item.label : ''}}</text>
+            </view>
+          </view>
+          <view class="trend-foot">点柱子看当天金额 · 峰值 {{trendMaxText}}</view>
+        </view>
+      </view>
+
+      <!-- 标签 -->
+      <view class="section">
+        <view class="section-head"><text class="section-title">标签</text><text class="small muted">按使用次数排</text></view>
+        <view class="card tag-section">
+          <view class="tag-cloud">
+            <view wx:for="{{tagList}}" wx:key="id" class="tag-cell" data-id="{{item.id}}" bindtap="goTag">
+              <text class="tag-name">#{{item.name}}</text>
+              <text class="tag-meta num">{{item.count}} 笔 · {{item.amountText}}</text>
+            </view>
+          </view>
+          <view wx:if="{{tagList.length === 0}}" class="budget-none">这些账单还没打标签。</view>
+        </view>
+      </view>
+
+      <!-- 账户 -->
+      <view class="section">
+        <view class="section-head"><text class="section-title">账户收支</text><text class="small muted">点开看流水</text></view>
+        <view class="card">
+          <view wx:for="{{accountList}}" wx:key="id" class="account-row" data-id="{{item.id}}" bindtap="goAccount">
+            <view class="pick-icon">{{item.icon}}</view>
+            <view class="grow">
+              <view class="row between"><text class="h3">{{item.name}}</text><text class="body num">支出 {{item.expenseText}}</text></view>
+              <view class="bar account-bar"><view class="bar-fill" style="width: {{item.width}}%"></view></view>
+            </view>
+            <text class="legend-arrow">›</text>
+          </view>
+        </view>
+      </view>
+    </block>
+
+    <view class="empty" wx:else>
+      <view class="empty-mark">◔</view>
+      <text class="empty-title">{{hasAnyBills ? '这段时间没有账单' : '还没有可统计的账单'}}</text>
+      <text class="empty-desc">{{hasAnyBills ? '换个时间段或账户试试。' : '记一笔，或者载入一份可随时清空的示例账本。'}}</text>
+      <button wx:if="{{!hasAnyBills}}" class="btn-primary empty-btn" bindtap="loadDemo">载入示例账本</button>
+      <button wx:if="{{!hasAnyBills}}" class="btn-secondary empty-btn empty-btn-gap" bindtap="goRecord">去记一笔</button>
+    </view>
+
+    <view class="page-tail"></view>
+  </view>
+</scroll-view>
+
+<view class="mask" wx:if="{{accountSheet}}" bindtap="openAccountSheet"></view>
+<view class="sheet" wx:if="{{accountSheet}}">
+  <view class="sheet-head"><text class="sheet-title">按账户筛选</text><text class="sheet-close" bindtap="openAccountSheet">完成</text></view>
+  <scroll-view class="sheet-body" scroll-y>
+    <view class="pick-line {{accountId ? '' : 'is-on'}}" data-id="" bindtap="chooseAccountFilter">
+      <view class="pick-icon">全</view><view class="grow"><view class="h3">全部账户</view></view>
+      <text class="pick-check" wx:if="{{!accountId}}">✓</text>
+    </view>
+    <view wx:for="{{accounts}}" wx:key="id" class="pick-line {{item.id === accountId ? 'is-on' : ''}}" data-id="{{item.id}}" bindtap="chooseAccountFilter">
+      <view class="pick-icon">{{item.icon}}</view><view class="grow"><view class="h3">{{item.name}}</view></view>
+      <text class="pick-check" wx:if="{{item.id === accountId}}">✓</text>
+    </view>
+  </scroll-view>
+</view>

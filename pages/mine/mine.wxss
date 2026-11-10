@@ -1,0 +1,19 @@
+.mine-page { position: fixed; left: 0; right: 0; top: 0; bottom: 0; }
+.mine-head { display: flex; flex-direction: column; align-items: flex-start; padding: 40rpx 0 28rpx; }
+.brand-mark { width: 72rpx; height: 72rpx; border-radius: var(--r-md); background: var(--mint); color: var(--deep); display: flex; align-items: center; justify-content: center; font-size: 38rpx; font-weight: 600; margin-bottom: 20rpx; }
+.mine-head .h1 { margin-bottom: 8rpx; }
+
+.balance-card { background: var(--surface); }
+.total { display: block; font-size: 64rpx; font-weight: 600; line-height: 1.2; margin: 12rpx 0 24rpx; }
+.balance-meta { font-size: 24rpx; color: var(--muted); padding-top: 20rpx; }
+
+.section { margin-top: 48rpx; }
+.section .section-title { display: block; margin-bottom: 16rpx; }
+.menu-card { padding: 0 var(--s3); }
+.menu-row { display: flex; flex-direction: row; align-items: center; min-height: 100rpx; border-bottom: 1rpx solid var(--line); }
+.menu-row:last-child { border-bottom: none; }
+.menu-glyph { width: 48rpx; font-size: 30rpx; color: var(--muted); flex-shrink: 0; }
+.menu-text { font-size: 28rpx; }
+.menu-note { font-size: 24rpx; color: var(--faint); margin-right: 12rpx; }
+.menu-foot { font-size: 24rpx; color: var(--muted); line-height: 1.7; padding: 20rpx 0 24rpx; }
+.page-tail { height: 80rpx; }
