@@ -21,6 +21,10 @@
       {
         "value": ".gitignore",
         "type": "file"
+      },
+      {
+        "value": "README.md",
+        "type": "file"
       }
     ],
     "include": []
