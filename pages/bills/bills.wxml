@@ -2,15 +2,17 @@
 
   <view class="topbar">
     <view class="month-nav row between">
-      <view class="nav-arrow" bindtap="prevMonth">‹</view>
-      <picker mode="date" fields="month" value="{{month}}" bindchange="onMonthChange">
-        <view class="month-label num">{{monthLabel}}<text class="month-caret">⌄</text></view>
+      <view class="nav-arrow {{mode === 'custom' ? 'is-hidden' : ''}}" bindtap="prevMonth">‹</view>
+      <picker wx:if="{{mode === 'month'}}" mode="date" fields="month" value="{{month}}" bindchange="onMonthChange">
+        <view class="month-label num">{{navLabel}}<text class="month-caret">⌄</text></view>
       </picker>
-      <view class="nav-arrow" bindtap="nextMonth">›</view>
+      <view wx:else class="month-label num" bindtap="openTimeSheet">{{navLabel}}<text class="month-caret">⌄</text></view>
+      <view class="nav-arrow {{mode === 'custom' ? 'is-hidden' : ''}}" bindtap="nextMonth">›</view>
     </view>
 
     <view class="filter-row">
       <view class="filter-chip {{accountId ? 'is-on' : ''}}" bindtap="openAccountSheet">{{accountLabel}} ⌄</view>
+      <view class="filter-chip time-chip {{filterActive ? 'is-on' : ''}}" bindtap="openTimeSheet">{{timeChipLabel}} ⌄</view>
       <view class="search-box">
         <text class="search-glyph">⌕</text>
         <input class="search-input" value="{{keyword}}" placeholder="搜备注、标签、分类" placeholder-style="color:#9ba19c" bindinput="onKeyword" confirm-type="search" />
@@ -34,10 +36,25 @@
         <text class="sum-value num">{{summary.balanceText}}</text>
       </view>
     </view>
-    <view class="count-line"><text>{{summary.count}} 笔 · {{accountLabel}}</text><text>左滑可编辑或删除</text></view>
+    <view class="count-line"><text class="count-scope ellipsis">{{summary.count}} 笔 · {{scopeText}}</text><text class="nowrap">左滑可编辑或删除</text></view>
+    <view class="tag-toggle row between" wx:if="{{tagList.length}}" bindtap="toggleTagPanel">
+      <text>标签收支 · {{tagList.length}} 个标签</text>
+      <text class="link-more">{{tagPanelOpen ? '收起 ▴' : '展开 ▾'}}</text>
+    </view>
   </view>
 
   <scroll-view class="list" scroll-y enhanced show-scrollbar="{{false}}">
+    <view class="tag-panel card" wx:if="{{tagPanelOpen && tagList.length}}">
+      <view class="tag-panel-head small muted">按当前时间范围统计，点标签可筛选记录</view>
+      <view wx:for="{{tagList}}" wx:key="id" class="tag-stat-row {{item.selected ? 'is-on' : ''}}" data-id="{{item.id}}" bindtap="toggleTagFilter">
+        <text class="tag-stat-name ellipsis">{{item.selected ? '✓ ' : ''}}#{{item.name}}</text>
+        <text class="tag-stat-count small muted num">{{item.count}} 笔</text>
+        <text class="tag-stat-num small num">支 {{item.expenseText}}</text>
+        <text class="tag-stat-num small num income">收 {{item.incomeText}}</text>
+      </view>
+      <view class="tag-panel-foot small muted" wx:if="{{tagIds.length}}">已选 {{tagIds.length}} 个标签 · <text class="link-more" bindtap="clearTags">清除标签筛选</text></view>
+    </view>
+
     <block wx:if="{{groups.length}}">
       <view wx:for="{{groups}}" wx:for-index="gi" wx:key="date" class="day-group">
         <view class="day-head row between">
@@ -69,13 +86,62 @@
     <view class="empty" wx:else>
       <view class="empty-mark">≡</view>
       <text class="empty-title">{{hasAnyBills ? '这个筛选下没有账单' : '账本还是空的'}}</text>
-      <text class="empty-desc">{{hasAnyBills ? '换个月份或账户试试，也可以清空筛选。' : '记一笔试试。想先看统计长什么样，可以载入一份可随时清空的示例账本。'}}</text>
+      <text class="empty-desc">{{hasAnyBills ? '换个时间范围、账户或标签试试，也可以清空筛选。' : '记一笔试试。想先看统计长什么样，可以载入一份可随时清空的示例账本。'}}</text>
       <button wx:if="{{!hasAnyBills}}" class="btn-primary empty-btn" bindtap="loadDemo">载入示例账本</button>
       <button wx:if="{{!hasAnyBills}}" class="btn-secondary empty-btn empty-btn-gap" bindtap="goRecord">去记一笔</button>
       <button wx:else class="btn-secondary empty-btn" bindtap="clearFilters">清空筛选</button>
     </view>
     <view class="list-tail"></view>
   </scroll-view>
+
+  <!-- 时间筛选 / 标签 / 收支类型 -->
+  <view class="mask" wx:if="{{timeSheet}}" bindtap="closeTimeSheet"></view>
+  <view class="sheet" wx:if="{{timeSheet}}">
+    <view class="sheet-head">
+      <text class="sheet-title">时间筛选</text>
+      <text class="sheet-close" bindtap="closeTimeSheet">完成</text>
+    </view>
+    <scroll-view class="sheet-body" scroll-y>
+      <text class="field-label">时间范围</text>
+      <view class="segment">
+        <view class="segment-item {{mode === 'month' ? 'is-on' : ''}}" data-mode="month" bindtap="switchTimeMode">按月</view>
+        <view class="segment-item {{mode === 'custom' ? 'is-on' : ''}}" data-mode="custom" bindtap="switchTimeMode">自定义区间</view>
+      </view>
+
+      <block wx:if="{{mode === 'month'}}">
+        <picker mode="date" fields="month" value="{{month}}" bindchange="onMonthChange">
+          <view class="custom-pick num">{{monthLabel}}</view>
+        </picker>
+        <view class="sheet-note">也可以直接用页面顶部的 ‹ › 切换月份。</view>
+      </block>
+      <block wx:else>
+        <view class="custom-row">
+          <picker mode="date" value="{{customStart}}" bindchange="onStartChange"><view class="custom-pick num">{{customStart}}</view></picker>
+          <text class="custom-tilde">至</text>
+          <picker mode="date" value="{{customEnd}}" bindchange="onEndChange"><view class="custom-pick num">{{customEnd}}</view></picker>
+        </view>
+        <view class="quick-row">
+          <view wx:for="{{quickRanges}}" wx:key="key" class="chip quick-chip {{item.active ? 'is-on' : ''}}" data-key="{{item.key}}" bindtap="applyQuickRange">{{item.label}}</view>
+        </view>
+        <view class="sheet-note">起止日期都包含在内；若选反了会自动按先后排序。</view>
+      </block>
+
+      <text class="field-label field-gap">标签（可多选，命中任一即显示）</text>
+      <view class="tag-wrap">
+        <view class="chip tag-chip {{tagIds.length ? '' : 'is-on'}}" bindtap="clearTags">不限</view>
+        <view wx:for="{{tagOptions}}" wx:key="id" class="chip tag-chip {{item.selected ? 'is-on' : ''}}" data-id="{{item.id}}" bindtap="toggleTagFilter">#{{item.name}}</view>
+      </view>
+
+      <text class="field-label field-gap">收支类型</text>
+      <view class="segment">
+        <view class="segment-item {{typeFilter === '' ? 'is-on' : ''}}" data-type="" bindtap="switchTypeFilter">全部</view>
+        <view class="segment-item {{typeFilter === 'expense' ? 'is-on' : ''}}" data-type="expense" bindtap="switchTypeFilter">仅支出</view>
+        <view class="segment-item {{typeFilter === 'income' ? 'is-on' : ''}}" data-type="income" bindtap="switchTypeFilter">仅收入</view>
+      </view>
+      <view class="sheet-note">汇总卡片的收入、支出、结余和下方的账单列表都会跟着这些条件变化；「标签收支」展开后能看到该时间段内每个标签的笔数与收支。</view>
+    </scroll-view>
+    <view class="sheet-foot"><button class="btn-secondary" bindtap="clearFilters">重置全部筛选</button></view>
+  </view>
 
   <view class="mask" wx:if="{{accountSheet}}" bindtap="closeAccountSheet"></view>
   <view class="sheet" wx:if="{{accountSheet}}">

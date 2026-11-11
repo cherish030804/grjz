@@ -17,3 +17,7 @@
 .menu-note { font-size: 24rpx; color: var(--faint); margin-right: 12rpx; }
 .menu-foot { font-size: 24rpx; color: var(--muted); line-height: 1.7; padding: 20rpx 0 24rpx; }
 .page-tail { height: 80rpx; }
+
+.form-error { font-size: 24rpx; color: var(--warn); margin: -8rpx 0 16rpx; }
+.pwd-remove { margin-top: 16rpx; font-size: 26rpx; }
+.btn-danger { background: var(--warn); color: #ffffff; }

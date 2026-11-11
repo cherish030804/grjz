@@ -81,6 +81,27 @@ function getBudgets() { const v = read(K.budgets, []); return Array.isArray(v) ?
 function getMeta() { return read(K.meta, {}) || {}; }
 function setMeta(patch) { write(K.meta, Object.assign({}, getMeta(), patch)); }
 
+// 清空保护密码：只在本机保存加盐哈希，不存明文、不写入导出备份、不上传。
+// 这是防误触/防他人误删的本地校验，不是密码学意义上的加密保护。
+function hashPassword(pwd) {
+  const s = 'fenli.v1.clear|' + String(pwd === null || pwd === undefined ? '' : pwd);
+  let a = 0x811c9dc5, b = 0x9e3779b9;
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    a = Math.imul(a ^ c, 0x01000193) >>> 0;
+    b = Math.imul(b + c + i, 0x85ebca6b) >>> 0;
+    b = (b ^ (b >>> 13)) >>> 0;
+  }
+  return 'v1.' + a.toString(16) + '.' + b.toString(16) + '.' + s.length;
+}
+function hasClearPassword() { return !!getMeta().clear_password_hash; }
+function setClearPassword(pwd) { setMeta({ clear_password_hash: hashPassword(pwd) }); }
+function verifyClearPassword(pwd) {
+  const h = getMeta().clear_password_hash;
+  return !!h && h === hashPassword(pwd);
+}
+function clearClearPassword() { setMeta({ clear_password_hash: '' }); }
+
 function syncTagCounts() {
   const bills = getBills();
   const counts = {};
@@ -224,6 +245,7 @@ function exportAll() {
   }, null, 2);
 }
 function importAll(text) {
+  const pwdHash = getMeta().clear_password_hash || '';
   let data;
   try { data = JSON.parse(text); } catch (e) { return { ok: false, error: 'BAD_JSON', message: '这段内容不是有效的 JSON' }; }
   if (!data || !Array.isArray(data.bills)) return { ok: false, error: 'BAD_SHAPE', message: '缺少账单数据' };
@@ -232,27 +254,32 @@ function importAll(text) {
   write(K.tags, Array.isArray(data.tags) ? data.tags : defaultTags());
   write(K.accounts, Array.isArray(data.accounts) ? data.accounts : defaultAccounts());
   write(K.budgets, Array.isArray(data.budgets) ? data.budgets : []);
-  write(K.meta, { initialized: true, version: 1, created_at: F.formatStamp(new Date()) });
+  write(K.meta, { initialized: true, version: 1, created_at: F.formatStamp(new Date()), clear_password_hash: pwdHash });
   syncTagCounts();
   return { ok: true, count: data.bills.length };
 }
 function resetAll() {
+  // 清空「账本数据」但保留清空密码，避免保护被一次清空动作顺带解除。
+  const pwdHash = getMeta().clear_password_hash || '';
   Object.keys(K).forEach(function (k) { if (hasWx()) { try { wx.removeStorageSync(K[k]); } catch (e) {} } });
   init();
+  if (pwdHash) setMeta({ clear_password_hash: pwdHash });
 }
 function applySeed(data) {
+  const pwdHash = getMeta().clear_password_hash || '';
   write(K.bills, data.bills || []);
   write(K.categories, data.categories || getCategories());
   write(K.tags, data.tags || getTags());
   write(K.accounts, data.accounts || getAccounts());
   write(K.budgets, data.budgets || []);
-  write(K.meta, { initialized: true, version: 1, created_at: F.formatStamp(new Date()) });
+  write(K.meta, { initialized: true, version: 1, created_at: F.formatStamp(new Date()), clear_password_hash: pwdHash });
   syncTagCounts();
 }
 
 module.exports = {
   K, init, uid,
   getBills, getCategories, getTags, getAccounts, getBudgets, getMeta, setMeta,
+  hasClearPassword, setClearPassword, verifyClearPassword, clearClearPassword,
   addBill, updateBill, removeBill,
   addCategory, updateCategory, removeCategory,
   addTag, updateTag, removeTag,

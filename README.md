@@ -45,6 +45,8 @@
 
 v1.0.0 是备案与提审基线版本，包含 11 个页面、完整的记账—查看—统计—管理闭环，以及一套可复用的 WXSS 设计系统。它**不包含**真实云端 OCR、账号体系、云同步、支付、社交或内容发布能力。
 
+`dev` 分支为 1.1 开发线，已加入两项增量功能：账单页的自定义时间段 / 标签筛选与标签收支面板，以及「清空全部数据」的自定义密码保护。两者都只在本地完成，不改变「数据仅存本机、无账号、无 UGC、无新增联网」的合规口径，也不改动账单数据结构。
+
 ---
 
 ## 2. 功能总览
@@ -56,7 +58,7 @@ v1.0.0 是备案与提审基线版本，包含 11 个页面、完整的记账—
 | 页面 | 路径 | 类型 | 定位 |
 |---|---|---|---|
 | 记账 | `pages/index/index` | Tab | 自绘键盘录入收支，支持编辑与 OCR 草稿回填 |
-| 账单 | `pages/bills/bills` | Tab | 按月流水、筛选、左滑编辑/删除 |
+| 账单 | `pages/bills/bills` | Tab | 按月／自定义时间段流水、标签与收支筛选、标签收支、左滑编辑/删除 |
 | 统计 | `pages/stats/stats` | Tab | 周/月/自定义区间分析、图表与三维下钻 |
 | 我的 | `pages/mine/mine` | Tab | 数据总览、设置入口、JSON 备份与恢复 |
 | 截图识别 | `pages/ocr/ocr` | 普通页 | 把截图文字/粘贴文字解析成记账草稿 |
@@ -235,15 +237,18 @@ pages/*.js  ──调用──▶  utils/*.js（纯函数）  ──读写──
 | 标签 | `addTag`、`updateTag`、`removeTag` |
 | 账户 | `addAccount`、`updateAccount`、`removeAccount` |
 | 预算 | `getBudget(month)`、`setBudget(month, total, categoryBudgets)` |
+| 清空密码 | `hasClearPassword`、`setClearPassword(pwd)`、`verifyClearPassword(pwd)`、`clearClearPassword` |
 | 整体 | `exportAll`、`importAll`、`resetAll`、`applySeed`、`syncTagCounts` |
 
 删除约束：分类或账户下仍有账单时返回 `{ ok:false, error:'IN_USE' }`；删除标签会从所有账单的 `tags` 中摘除该 id 但保留账单。`importAll()` 校验 JSON 合法性与 `bills` 数组形状，缺字段时回落到默认列表；**导入是覆盖式操作**。
 
+**清空保护密码**：以加盐哈希写入 `meta.clear_password_hash`，不存明文、不进入 `exportAll()` 的 JSON、不上传。这是防误触的本地校验，不是密码学加密。`resetAll()`、`importAll()`、`applySeed()` 都会保留已设置的密码哈希，避免一次数据重建就把保护顺带解除；只有 `clearClearPassword()` 能关闭，且需先在页面里校验原密码。
+
 ### `utils/analytics.js` — 聚合
 
-`decorate`、`filterBills`、`summary`、`groupByDay`、`byCategory`、`byTag`、`byAccount`、`accountBalances`、`accountGlyph`、`dailySeries`、`budgetProgress`、`stateOf`、`mapById`。
+`decorate`、`filterBills`、`summary`、`groupByDay`、`byCategory`、`byTag`、`tagBreakdown`、`byAccount`、`accountBalances`、`accountGlyph`、`dailySeries`、`budgetProgress`、`stateOf`、`mapById`。
 
-`filterBills` 支持 `start`/`end`/`accountId`/`categoryId`/`type`/`tagIds`/`keyword`；关键词在备注、分类名、标签、账户名、金额纯文本中匹配。`budgetProgress` 的状态阈值：`>=100` 为 `over`、`>=80` 为 `amber`，其余 `ok`。
+`filterBills` 支持 `start`/`end`/`accountId`/`categoryId`/`type`/`tagIds`/`tagMatch`/`keyword`；关键词在备注、分类名、标签、账户名、金额纯文本中匹配。`tagIds` 默认要求「全部命中」（明细下钻沿用），传 `tagMatch:'any'` 改为「命中任一即可」（账单页多选标签）。`tagBreakdown(bills, tags, selectedIds)` 按标签分别给出 `count` / `income` / `expense` / `net` 及其格式化文本与 `selected` 标志，供账单页「标签收支」面板使用；`byTag` 保持不变以免影响统计页。`budgetProgress` 的状态阈值：`>=100` 为 `over`、`>=80` 为 `amber`，其余 `ok`。
 
 ### `utils/format.js` — 格式化
 
@@ -274,7 +279,13 @@ pages/*.js  ──调用──▶  utils/*.js（纯函数）  ──读写──
 
 ### `bills` 账单（Tab）
 
-月份箭头 + month picker、账户筛选 sheet、关键词搜索（可一键清空）、收入/支出/结余汇总、按日分组与当日小计。左滑条目露出编辑/删除，删除需 `showModal` 确认。OCR 来源的账单带「识别」角标。空状态区分「无账单」（可载入示例 / 去记一笔）与「筛选无结果」（清空筛选）。
+**时间筛选**：顶部第一行在「按月」模式下是月份箭头 + month picker；点筛选行的「按月 ⌄ / 自定义 ⌄」打开时间筛选 sheet，可切到「自定义区间」选起止日期（起止都包含、选反自动纠正），并提供近 7 天 / 本月 / 近 30 天 / 近 90 天 / 今年五个快捷区间。自定义模式下顶部显示 `M/D – M/D`，‹ › 隐藏并提示直接选日期。
+
+**标签与收支筛选**：同一 sheet 里可多选标签（命中任一即显示，WXML 里也可点标签收支行切换）、选择「全部 / 仅支出 / 仅收入」，并有「重置全部筛选」。汇总卡片、笔数、按日分组列表全部随条件联动。
+
+**标签收支**：展开后列出当前时间范围内出现过的每个标签的笔数、支出与收入，点行即按该标签筛选，已选标签会高亮并可一键清除。
+
+其余：账户筛选 sheet、关键词搜索（可一键清空）、收入/支出/结余汇总、按日分组与当日小计、左滑编辑/删除（删除需 `showModal` 确认）、OCR 来源账单带「识别」角标。空状态区分「无账单」（可载入示例 / 去记一笔）与「筛选无结果」（清空筛选）。
 
 ### `stats` 统计（Tab）
 
@@ -282,7 +293,11 @@ pages/*.js  ──调用──▶  utils/*.js（纯函数）  ──读写──
 
 ### `mine` 我的（Tab）
 
-合计余额卡（账户数 / 账单数）；5 个设置入口（账户、分类、标签、预算、截图识别）；OCR 接口配置 sheet（校验 `^https://`，写入 `meta.ocr_endpoint`，留空即回到本地解析）；载入示例（已有数据时确认覆盖）；导出 JSON（`exportAll` → 剪贴板 → 提示字符数）；从 JSON 恢复（`getClipboardData` → 确认覆盖 → `importAll`）；清空全部（红色确认 → `resetAll`）；关于页入口（v1.0）。
+合计余额卡（账户数 / 账单数）；5 个设置入口（账户、分类、标签、预算、截图识别）；OCR 接口配置 sheet（校验 `^https://`，写入 `meta.ocr_endpoint`，留空即回到本地解析）；载入示例（已有数据时确认覆盖）；导出 JSON（`exportAll` → 剪贴板 → 提示字符数）；从 JSON 恢复（`getClipboardData` → 确认覆盖 → `importAll`）；关于页入口（v1.0）。
+
+**清空保护密码**：数据区新增「清空保护密码」行（显示已设置 / 未设置）。未设置时点「清空全部数据」只会提示先设置密码；设置需 4–32 位并两次确认。已设置时，清空会先弹出密码校验 sheet，密码错误给出提示且不改动数据；校验通过后仍有红色二次确认，确认才执行 `resetAll()`。修改密码或关闭保护都需要先输入原密码。密码哈希在本机 `meta` 里，`resetAll` / `importAll` / `applySeed` 都会保留它；忘记密码没有找回入口，需先导出 JSON 备份，再通过微信「设置 → 通用 → 存储空间」清理本小程序后重新进入。
+
+> 注意：`载入示例账本` 与 `从 JSON 恢复` 同样是覆盖式操作，当前版本仍只靠原有的 `showModal` 确认，**未纳入密码校验**；密码保护的范围是「清空全部数据」这一项。
 
 ### `ocr` 截图识别
 
@@ -359,7 +374,7 @@ Content-Type: application/json
 
 - **导出**：`我的 → 导出 JSON` → `exportAll()` 生成含 `app/version/exported_at/bills/categories/tags/accounts/budgets` 的格式化 JSON → `wx.setClipboardData` 写入系统剪贴板，用户自行粘贴到备忘录/文件。
 - **恢复**：`我的 → 从 JSON 恢复` → `wx.getClipboardData` → 确认覆盖 → `importAll()`。校验 `BAD_JSON` / `BAD_SHAPE`，缺失的列表回落到默认值。
-- **清空**：`resetAll()` 删除全部 6 个 key 后重新初始化。
+- **清空**：`我的 → 清空全部数据` 需先设置并通过清空密码校验，再二次确认；`resetAll()` 删除全部 6 个 key 后重新初始化，但保留 `meta.clear_password_hash`。密码不写入导出 JSON，因此备份文件不含密码。
 
 ### 隐私口径（可直接用于隐私指引 / 提审说明）
 
@@ -387,6 +402,8 @@ node tools/gen-icons.js                   # 重新生成 Tab 图标
 ```
 
 v1.0.0 基线实测：冒烟测试 PASS（11 页）、全部 JSON 解析正常、全部 JS 通过 `node --check`、11 个页面四件套齐全、8 张 PNG 文件头有效。
+
+1.1（`dev`）冒烟测试在原有交互之外新增两组用例：`bills custom range + tag breakdown`（自定义区间、快捷区间、起止日期、标签多选、收支类型、标签收支面板、重置筛选）与 `mine clear-password guard` / `clear-all`（未设密码不放行、错误密码被拒且数据不变、取消确认不清空、正确密码才清空、清空后密码保留、`applySeed`/`importAll` 后密码保留）。两项均 PASS。
 
 ### 发布通道（重要）
 
@@ -423,7 +440,9 @@ v1.0.0 基线实测：冒烟测试 PASS（11 页）、全部 JSON 解析正常�
 |---|---|---|
 | `main` | 已推送到 GitHub 私有仓库 | 提审基线分支，不直接开发 |
 | `v1.0.0` | 附注标签 | 含 README 的 1.0 基线快照，用于回滚与审核期热修 |
-| `dev` | 上传 1.0 后创建 | 1.1 功能开发 |
+| `dev` | 已创建，当前开发分支 | 1.1 功能开发（时间段/标签筛选、清空密码） |
+
+> 工作目录已切到 `dev`：应用卡 `localDir` 指向的目录现在包含 1.1 代码，预览面板与后续发布体验版都会看到新功能。若需要发布冻结的 1.0，请临时切回 `main`，或用 `git worktree add ../grjz-release v1.0.0` 建独立目录并把应用卡路径指过去。
 
 > `v1.0.0` 标签指向包含 `README.md` 的文档提交，下载该标签的源码包即可获得完整文档；其小程序功能代码与首版基线完全一致。
 
@@ -449,8 +468,9 @@ git cherry-pick <hotfix-commit>           # 回到主目录同步到 dev
 
 | 优先级 | 候选 |
 |---|---|
-| P0（1.1，不碰合规与数据结构） | 删除撤销、复制上一笔 / 常用账单、保存成功反馈 + 今日合计、分类与 Tab 图标去 emoji 换统一线性图标、导出 CSV / 备份提醒、本地快照防误清空 |
-| P1 | 组合筛选与搜索高亮、预算日均可用额与超支预警、账户间转账、统计环比/日历热力、无障碍角色标签与点击区 |
+| 1.1 已实现 | 账单页自定义时间段 + 快捷区间、标签多选与收支类型筛选、标签收支面板；清空全部数据的自定义密码保护 |
+| P0（1.1 剩余，不碰合规与数据结构） | 删除撤销、复制上一笔 / 常用账单、保存成功反馈 + 今日合计、分类与 Tab 图标去 emoji 换统一线性图标、导出 CSV / 备份提醒、本地快照防误清空 |
+| P1 | 组合筛选中的金额区间与时间范围细化、搜索高亮、预算日均可用额与超支预警、账户间转账、统计环比/日历热力、无障碍角色标签与点击区 |
 | P2（需重新评估合规） | 云同步 / 账号体系、分享账本与多人协作、纯本地分账（AA）、真实云端 OCR |
 
 **合规红线**：云同步会推翻备案备注与隐私指引中「数据仅保存在用户设备本地」的口径；分享 / 协作 / 评论与已提交的「不包含 UGC」声明直接冲突，个人主体还容易被判社交类目。1.1 若修改 `store.js` 的 key 或账单字段，必须兼容 1.0 用户手机上已有的 Storage 数据并写迁移逻辑。
@@ -463,6 +483,9 @@ git cherry-pick <hotfix-commit>           # 回到主目录同步到 dev
 |---|---|
 | 换手机数据没了 | 设计如此，无云同步；用「我的 → 导出 JSON」备份 |
 | 删错了能不能撤销 | 目前不能，删除与清空均不可撤销 |
+| 想按一段时间/某个标签查账 | 账单页点「按月 ⌄」打开时间筛选，切「自定义区间」选起止日期，再选标签和收支类型；展开「标签收支」可看每个标签的笔数与收支 |
+| 清空密码忘了怎么办 | 本机没有找回入口。先导出 JSON 备份，再到微信「设置 → 通用 → 存储空间」清理本小程序后重新进入；数据会丢失，请务必先备份 |
+| 清空密码是加密吗 | 不是。只在本地保存加盐哈希、不存明文，用于防止误触与他人误删，不具备密码学安全强度 |
 | 能不能识别截图里的字 | 默认只能解析你粘贴/输入的文字；真实图像识别需自配 HTTPS 服务并登记合法域名 |
 | 分类图标显示不一致 | 分类用的是 emoji，不同机型渲染有差异；Tab 图标是统一几何 PNG |
 | 账户之间转账怎么记 | v1 不支持转账，只能分别记收入/支出，会虚增收支总额 |

@@ -41,3 +41,28 @@
 .bill-tags { font-size: 22rpx; color: var(--mint-deep); margin-top: 6rpx; }
 .ocr-badge { font-size: 20rpx; color: var(--mint-deep); background: var(--mint); border-radius: 4rpx; padding: 2rpx 8rpx; margin-right: 10rpx; }
 .list-tail { height: 48rpx; }
+
+/* 时间筛选：沿用统计页的分段控件与日期选择样式 */
+.is-hidden { visibility: hidden; }
+.time-chip { padding: 0 14rpx; }
+.count-scope { max-width: 70%; font-size: 22rpx; }
+.count-line { font-size: 22rpx; }
+
+.tag-toggle { font-size: 22rpx; color: var(--muted); padding: 0 0 16rpx; }
+.link-more { color: var(--mint-deep); }
+.tag-panel { margin: 8rpx 0 24rpx; padding: 20rpx var(--s3); }
+.tag-panel-head { margin-bottom: 8rpx; }
+.tag-stat-row { display: flex; flex-direction: row; align-items: center; min-height: 68rpx; border-bottom: 1rpx solid var(--line); }
+.tag-stat-row:last-child { border-bottom: none; }
+.tag-stat-row.is-on .tag-stat-name { color: var(--mint-deep); font-weight: 600; }
+.tag-stat-name { width: 180rpx; flex-shrink: 0; font-size: 26rpx; }
+.tag-stat-count { width: 96rpx; flex-shrink: 0; }
+.tag-stat-num { flex: 1; min-width: 0; text-align: right; }
+.tag-panel-foot { padding-top: 16rpx; }
+
+.custom-row { display: flex; flex-direction: row; align-items: center; margin-top: 20rpx; }
+.custom-pick { padding: 14rpx 18rpx; background: var(--surface); border-radius: var(--r-sm); font-size: 26rpx; }
+.custom-tilde { margin: 0 16rpx; color: var(--muted); font-size: 24rpx; }
+.quick-row { display: flex; flex-direction: row; flex-wrap: wrap; margin-top: 20rpx; }
+.quick-chip { margin: 0 16rpx 16rpx 0; }
+.field-gap { margin-top: 36rpx; }

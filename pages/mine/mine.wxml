@@ -40,7 +40,8 @@
         <view class="menu-row" bindtap="loadDemo"><text class="menu-glyph">◇</text><text class="menu-text grow">载入示例账本</text><text class="menu-note">可随时清空</text><text class="legend-arrow">›</text></view>
         <view class="menu-row" bindtap="exportJson"><text class="menu-glyph">↥</text><text class="menu-text grow">导出 JSON</text><text class="menu-note">复制到剪贴板</text><text class="legend-arrow">›</text></view>
         <view class="menu-row" bindtap="importJson"><text class="menu-glyph">↧</text><text class="menu-text grow">从 JSON 恢复</text><text class="menu-note">读剪贴板</text><text class="legend-arrow">›</text></view>
-        <view class="menu-row" bindtap="clearAll"><text class="menu-glyph">×</text><text class="menu-text grow warn">清空全部数据</text><text class="legend-arrow">›</text></view>
+        <view class="menu-row" bindtap="openPwdSet"><text class="menu-glyph">⊘</text><text class="menu-text grow">清空保护密码</text><text class="menu-note">{{hasPwd ? '已设置' : '未设置'}}</text><text class="legend-arrow">›</text></view>
+        <view class="menu-row" bindtap="clearAll"><text class="menu-glyph">×</text><text class="menu-text grow warn">清空全部数据</text><text class="menu-note">{{hasPwd ? '需密码' : '需先设密码'}}</text><text class="legend-arrow">›</text></view>
       </view>
     </view>
 
@@ -66,4 +67,48 @@
     <view class="sheet-note">没有接口时，用系统自带的取字功能复制截图文字，粘贴到识别页，一样能自动填表。</view>
   </scroll-view>
   <view class="sheet-foot"><button class="btn-primary" bindtap="saveOcrConfig">保存</button></view>
+</view>
+
+<!-- 设置 / 修改清空密码 -->
+<view class="mask" wx:if="{{pwdSetSheet}}" bindtap="closePwdSet"></view>
+<view class="sheet" wx:if="{{pwdSetSheet}}">
+  <view class="sheet-head"><text class="sheet-title">{{pwdMode === 'change' ? '修改清空密码' : '设置清空密码'}}</text><text class="sheet-close" bindtap="closePwdSet">取消</text></view>
+  <scroll-view class="sheet-body" scroll-y>
+    <block wx:if="{{pwdMode === 'change'}}">
+      <view class="field">
+        <text class="field-label">原密码</text>
+        <input class="field-input" password="{{true}}" value="{{pwdOld}}" placeholder="请输入原密码" placeholder-style="color:#9ba19c" bindinput="onPwdOld" maxlength="32" />
+      </view>
+    </block>
+    <view class="field">
+      <text class="field-label">新密码（4–32 位）</text>
+      <input class="field-input" password="{{true}}" value="{{pwdNew}}" placeholder="请输入新密码" placeholder-style="color:#9ba19c" bindinput="onPwdNew" maxlength="32" />
+    </view>
+    <view class="field">
+      <text class="field-label">确认新密码</text>
+      <input class="field-input" password="{{true}}" value="{{pwdConfirm}}" placeholder="再输入一次" placeholder-style="color:#9ba19c" bindinput="onPwdConfirm" maxlength="32" bindconfirm="savePwd" />
+    </view>
+    <view class="form-error" wx:if="{{pwdSetError}}">{{pwdSetError}}</view>
+    <view class="sheet-note">设置后，只有输入正确密码才能执行「清空全部数据」。密码只保存在本机，以哈希形式存储，不会写入 JSON 备份、不会上传。</view>
+    <view class="sheet-note">忘记密码时，请先导出 JSON 备份，再到微信「设置 → 通用 → 存储空间」清理本小程序后重新进入；本机没有找回密码的入口。</view>
+  </scroll-view>
+  <view class="sheet-foot">
+    <button class="btn-primary" bindtap="savePwd">{{pwdMode === 'change' ? '保存修改' : '设置密码'}}</button>
+    <button wx:if="{{pwdMode === 'change'}}" class="btn-secondary pwd-remove" bindtap="removePwd">关闭密码保护（需输入原密码）</button>
+  </view>
+</view>
+
+<!-- 清空前校验密码 -->
+<view class="mask" wx:if="{{pwdSheet}}" bindtap="closePwdSheet"></view>
+<view class="sheet" wx:if="{{pwdSheet}}">
+  <view class="sheet-head"><text class="sheet-title">验证清空密码</text><text class="sheet-close" bindtap="closePwdSheet">取消</text></view>
+  <scroll-view class="sheet-body" scroll-y>
+    <view class="field">
+      <text class="field-label">输入清空密码</text>
+      <input class="field-input" password="{{true}}" value="{{pwdInput}}" placeholder="请输入密码" placeholder-style="color:#9ba19c" bindinput="onPwdInput" maxlength="32" confirm-type="done" bindconfirm="submitPwd" />
+    </view>
+    <view class="form-error" wx:if="{{pwdError}}">{{pwdError}}</view>
+    <view class="sheet-note">验证通过后还会有一次确认。清空会重置账单、分类、标签、账户与预算，密码本身会保留。</view>
+  </scroll-view>
+  <view class="sheet-foot"><button class="btn-primary btn-danger" bindtap="submitPwd">验证并继续</button></view>
 </view>

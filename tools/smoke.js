@@ -98,10 +98,34 @@ step('bills filters', () => {
   p.prevMonth.call(p); p.nextMonth.call(p);
   p.onKeyword.call(p, { detail: { value: '咖啡' } });
   p.clearKeyword.call(p);
-  p.openAccountSheet.call(p); p.chooseAccountFilter.call(p, evt({ id: 'acc_0' }));
+  p.openAccountSheet.call(p); p.chooseAccountFilter.call(p, evt({ id: '' }));
   p.onTouchStart.call(p, evt({ id: 'x', gi: 0, bi: 0, offset: 0 }));
   p.onTouchEnd.call(p);
   console.log(' ok bills groups', p.data.groups.length);
+});
+step('bills custom range + tag breakdown', () => {
+  const p = pages.bills;
+  p.openTimeSheet.call(p);
+  p.switchTimeMode.call(p, evt({ mode: 'custom' }));
+  if (p.data.mode !== 'custom') throw new Error('custom mode not set');
+  p.applyQuickRange.call(p, evt({ key: 'last30' }));
+  p.onStartChange.call(p, { detail: { value: '2026-01-01' } });
+  p.onEndChange.call(p, { detail: { value: '2026-12-31' } });
+  const wideCount = p.data.summary.count;
+  if (!wideCount) throw new Error('custom range returned no bills');
+  if (!p.data.tagList.length) throw new Error('tag breakdown empty');
+  const tagId = p.data.tagList[0].id;
+  p.toggleTagPanel.call(p);
+  p.toggleTagFilter.call(p, evt({ id: tagId }));
+  if (p.data.summary.count > wideCount) throw new Error('tag filter widened result');
+  if (p.data.summary.count <= 0) throw new Error('tag filter produced no records');
+  const expenseOnly = p.data.summary.count;
+  p.switchTypeFilter.call(p, evt({ type: 'income' }));
+  if (p.data.summary.count > expenseOnly) throw new Error('income filter widened result');
+  p.clearTags.call(p);
+  p.clearFilters.call(p);
+  if (p.data.mode !== 'month') throw new Error('clearFilters did not restore month mode');
+  console.log(' ok range', p.data.rangeLabel, 'wide', wideCount, 'tags', p.data.tagList.length);
 });
 step('stats modes + drilldown', () => {
   const p = pages.stats;
@@ -180,6 +204,44 @@ step('ocr parse + fill', () => {
     throw new Error('pendingDraft wrong: ' + JSON.stringify(app.globalData.pendingDraft));
   }
   console.log(' ok ocr ->', app.globalData.pendingDraft.amountText || app.globalData.pendingDraft.amount);
+});
+
+step('mine clear-password guard', () => {
+  const p = pages.mine;
+  // 未设置密码：不允许直接进入清空流程
+  p.clearAll.call(p);
+  if (p.data.pwdSheet) throw new Error('clearAll opened verify sheet without a password');
+  p.openPwdSet.call(p);
+  if (p.data.pwdMode !== 'set') throw new Error('pwdMode should be set');
+  p.onPwdNew.call(p, { detail: { value: 'a1b2c3' } });
+  p.onPwdConfirm.call(p, { detail: { value: 'a1b2c3' } });
+  p.savePwd.call(p);
+  if (!S.hasClearPassword()) throw new Error('password not saved');
+  p.clearAll.call(p);
+  if (!p.data.pwdSheet) throw new Error('verify sheet not opened');
+  const before = S.getBills().length;
+  p.onPwdInput.call(p, { detail: { value: 'wrong-password' } });
+  p.submitPwd.call(p);
+  if (!p.data.pwdSheet || !p.data.pwdError) throw new Error('wrong password was accepted');
+  if (S.getBills().length !== before) throw new Error('wrong password changed data');
+  p.onPwdInput.call(p, { detail: { value: 'a1b2c3' } });
+  p.submitPwd.call(p); // showModal 桩返回 confirm:false，不应真正清空
+  if (S.getBills().length !== before) throw new Error('cancelled confirm still cleared data');
+  S.applySeed(DEMO.buildDemo());
+  S.importAll(S.exportAll());
+  if (!S.hasClearPassword()) throw new Error('password lost after seed/import');
+  console.log(' ok password guard, bills kept', S.getBills().length);
+});
+step('mine clear-all with correct password', () => {
+  const p = pages.mine;
+  p.clearAll.call(p);
+  p.onPwdInput.call(p, { detail: { value: 'a1b2c3' } });
+  const origModal = wx.showModal;
+  wx.showModal = (o) => { if (o.success) o.success({ confirm: true }); };
+  try { p.submitPwd.call(p); } finally { wx.showModal = origModal; }
+  if (S.getBills().length !== 0) throw new Error('clear-all did not reset bills');
+  if (!S.hasClearPassword()) throw new Error('clear-all removed the password');
+  console.log(' ok clear-all executed, password retained');
 });
 
 setTimeout(() => {
