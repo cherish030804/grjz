@@ -15,15 +15,16 @@ const QUICK_RANGES = [
 Page({
   data: {
     month: '', monthLabel: '', navLabel: '',
-    // 时间筛选：按月 / 自定义区间
+    // 时间：按月（默认本月） / 自定义区间
     mode: 'month', customStart: '', customEnd: '', rangeLabel: '', scopeText: '',
-    timeChipLabel: '按月', filterActive: false, timeSheet: false,
     quickRanges: QUICK_RANGES,
-    // 标签与收支类型
-    tagIds: [], tagOptions: [], tagList: [], tagPanelOpen: false,
-    typeFilter: '',
+    // 统一筛选弹层
+    filterSheet: false, activeCount: 0, activeSummary: '',
+    // 条件：账户 / 分类 / 标签 / 收支类型 / 备注，留空即不限
     accountId: '', accountLabel: '全部账户', accounts: [],
-    keyword: '', accountSheet: false,
+    categoryIds: [], categoryOptions: [],
+    tagIds: [], tagOptions: [], tagList: [], tagPanelOpen: false,
+    typeFilter: '', noteKeyword: '',
     summary: { incomeText: '0.00', expenseText: '0.00', balanceText: '0.00', count: 0 },
     groups: [], hasAnyBills: false,
   },
@@ -67,10 +68,11 @@ Page({
     const cats = S.getCategories(), tags = S.getTags(), accounts = S.getAccounts();
     const allBills = S.getBills();
     const decorated = A.decorate(allBills, cats, tags, accounts);
-    // 先按时间 / 账户 / 关键词 / 收支类型过滤，标签面板基于这个集合，方便在各标签间切换。
+    // base = 除「标签」以外的全部筛选结果。标签收支面板基于它统计，
+    // 这样改时间/账户/分类/备注/类型时面板会跟着变，又能继续在各标签间点选切换。
     const base = A.filterBills(decorated, {
       start: r.start, end: r.end, accountId: d.accountId,
-      keyword: d.keyword, type: d.typeFilter,
+      categoryIds: d.categoryIds, noteKeyword: d.noteKeyword, type: d.typeFilter,
     });
     const tagList = A.tagBreakdown(base, tags, d.tagIds);
     const filtered = d.tagIds.length
@@ -88,18 +90,33 @@ Page({
     const mk = d.month.split('-');
     const monthLabel = mk[0] + '年' + Number(mk[1]) + '月';
 
+    const categoryOptions = cats.map(function (c) {
+      return { id: c.id, name: c.name, selected: d.categoryIds.indexOf(c.id) >= 0 };
+    });
     const tagOptions = tags.map(function (t) {
       return { id: t.id, name: t.name, selected: d.tagIds.indexOf(t.id) >= 0 };
     });
-    const selectedNames = d.tagIds.map(function (id) {
-      const t = tags.find(function (x) { return x.id === id; });
-      return t ? '#' + t.name : '';
-    }).filter(Boolean);
+    const namesOf = function (ids, list) {
+      return ids.map(function (id) {
+        const x = list.find(function (v) { return v.id === id; });
+        return x ? x.name : '';
+      }).filter(Boolean);
+    };
+    const catNames = namesOf(d.categoryIds, cats);
+    const tagNames = namesOf(d.tagIds, tags).map(function (n) { return '#' + n; });
     const typeText = d.typeFilter === 'expense' ? '仅支出' : (d.typeFilter === 'income' ? '仅收入' : '');
-    const scopeParts = [r.short];
-    if (selectedNames.length) scopeParts.push(selectedNames.join(' '));
-    if (typeText) scopeParts.push(typeText);
-    if (d.keyword) scopeParts.push('“' + d.keyword + '”');
+
+    const extras = [];
+    if (d.mode === 'custom') extras.push('自定义 ' + r.short);
+    if (account) extras.push(account.name);
+    if (catNames.length) extras.push(catNames.length > 2 ? catNames.slice(0, 2).join('/') + ' 等' + catNames.length + '类' : catNames.join('/'));
+    if (tagNames.length) extras.push(tagNames.length > 2 ? tagNames.slice(0, 2).join(' ') + ' 等' + tagNames.length + '个' : tagNames.join(' '));
+    if (typeText) extras.push(typeText);
+    if (d.noteKeyword) extras.push('备注“' + d.noteKeyword + '”');
+    const activeCount = (d.mode === 'custom' ? 1 : 0) + (account ? 1 : 0)
+      + (d.categoryIds.length ? 1 : 0) + (d.tagIds.length ? 1 : 0)
+      + (d.typeFilter ? 1 : 0) + (d.noteKeyword ? 1 : 0);
+
     const quickRanges = QUICK_RANGES.map(function (q) {
       return Object.assign({}, q, { active: d.mode === 'custom' && d.customStart === quickStart(q.key) && d.customEnd === F.today() });
     });
@@ -108,14 +125,15 @@ Page({
       monthLabel: monthLabel,
       navLabel: d.mode === 'custom' ? r.short : monthLabel,
       rangeLabel: r.label,
-      scopeText: scopeParts.join(' · '),
-      timeChipLabel: d.mode === 'custom' ? '自定义' : '按月',
-      filterActive: d.mode === 'custom' || d.tagIds.length > 0 || !!d.typeFilter,
+      scopeText: r.short,
+      activeSummary: extras.join(' · '),
+      activeCount: activeCount,
       accountLabel: account ? account.name : '全部账户',
       accounts: balances,
       groups: groups,
       tagList: tagList,
       tagOptions: tagOptions,
+      categoryOptions: categoryOptions,
       quickRanges: quickRanges,
       hasAnyBills: allBills.length > 0,
       summary: {
@@ -125,15 +143,22 @@ Page({
     });
   },
 
-  // ---- 时间筛选 ----
-  openTimeSheet() { this.setData({ timeSheet: true, accountSheet: false }); },
-  closeTimeSheet() { this.setData({ timeSheet: false }); },
+  // ---- 统一筛选弹层 ----
+  openFilterSheet() { this.setData({ filterSheet: true }); },
+  closeFilterSheet() { this.setData({ filterSheet: false }); },
+  // 兼容旧入口名（顶部/测试脚本里可能出现的调用）
+  openTimeSheet() { this.openFilterSheet(); },
+  closeTimeSheet() { this.closeFilterSheet(); },
+  openAccountSheet() { this.openFilterSheet(); },
+  closeAccountSheet() { this.closeFilterSheet(); },
+
+  // ---- 时间 ----
   switchTimeMode(e) {
     this.setData({ mode: e.currentTarget.dataset.mode });
     this._offsets = {};
     this.refresh();
   },
-  onMonthChange(e) { this.setData({ month: e.detail.value }); this._offsets = {}; this.refresh(); },
+  onMonthChange(e) { this.setData({ month: e.detail.value, mode: 'month' }); this._offsets = {}; this.refresh(); },
   onStartChange(e) {
     const v = e.detail.value;
     const patch = { customStart: v, mode: 'custom' };
@@ -156,6 +181,15 @@ Page({
     this._offsets = {};
     this.refresh();
   },
+  applyMonthQuick(e) {
+    const key = e.currentTarget.dataset.key;
+    const month = key === 'last'
+      ? F.monthKey(F.addMonths(F.thisMonth() + '-01', -1))
+      : F.thisMonth();
+    this.setData({ mode: 'month', month: month });
+    this._offsets = {};
+    this.refresh();
+  },
   prevMonth() {
     if (this.data.mode === 'custom') { wx.showToast({ title: '自定义区间请直接选日期', icon: 'none' }); return; }
     this.setData({ month: F.monthKey(F.addMonths(this.data.month + '-01', -1)) });
@@ -169,7 +203,24 @@ Page({
     this.refresh();
   },
 
-  // ---- 标签 / 收支类型筛选 ----
+  // ---- 账户来源（单选） ----
+  chooseAccountFilter(e) {
+    this.setData({ accountId: e.currentTarget.dataset.id || '' });
+    this._offsets = {};
+    this.refresh();
+  },
+
+  // ---- 分类 / 标签 / 收支类型 ----
+  toggleCategoryFilter(e) {
+    const id = e.currentTarget.dataset.id;
+    const ids = this.data.categoryIds.slice();
+    const i = ids.indexOf(id);
+    if (i >= 0) ids.splice(i, 1); else ids.push(id);
+    this.setData({ categoryIds: ids });
+    this._offsets = {};
+    this.refresh();
+  },
+  clearCategories() { this.setData({ categoryIds: [] }); this._offsets = {}; this.refresh(); },
   toggleTagFilter(e) {
     const id = e.currentTarget.dataset.id;
     const ids = this.data.tagIds.slice();
@@ -187,22 +238,19 @@ Page({
   },
   toggleTagPanel() { this.setData({ tagPanelOpen: !this.data.tagPanelOpen }); },
 
-  onKeyword(e) { this.setData({ keyword: e.detail.value }); this.refresh(); },
-  clearKeyword() { this.setData({ keyword: '' }); this.refresh(); },
+  // ---- 备注关键词 ----
+  onNoteKeyword(e) { this.setData({ noteKeyword: e.detail.value }); this.refresh(); },
+  clearNoteKeyword() { this.setData({ noteKeyword: '' }); this.refresh(); },
+  onKeyword(e) { this.onNoteKeyword(e); },
+  clearKeyword() { this.clearNoteKeyword(); },
+
+  // 重置：回到默认本月，并清空全部条件
   clearFilters() {
     this.setData({
-      keyword: '', accountId: '', month: F.thisMonth(), mode: 'month',
+      noteKeyword: '', accountId: '', month: F.thisMonth(), mode: 'month',
       customStart: F.formatDate(F.startOfMonth(new Date())), customEnd: F.today(),
-      tagIds: [], typeFilter: '', timeSheet: false, accountSheet: false,
+      categoryIds: [], tagIds: [], typeFilter: '', filterSheet: false,
     });
-    this._offsets = {};
-    this.refresh();
-  },
-
-  openAccountSheet() { this.setData({ accountSheet: true, timeSheet: false }); },
-  closeAccountSheet() { this.setData({ accountSheet: false }); },
-  chooseAccountFilter(e) {
-    this.setData({ accountId: e.currentTarget.dataset.id, accountSheet: false });
     this._offsets = {};
     this.refresh();
   },
@@ -271,7 +319,10 @@ Page({
   loadDemo() {
     S.applySeed(DEMO.buildDemo());
     this._offsets = {};
-    this.setData({ month: F.thisMonth(), mode: 'month', keyword: '', accountId: '', tagIds: [], typeFilter: '' });
+    this.setData({
+      month: F.thisMonth(), mode: 'month', noteKeyword: '', accountId: '',
+      categoryIds: [], tagIds: [], typeFilter: '',
+    });
     this.refresh();
     wx.showToast({ title: '示例账本已载入', icon: 'none' });
   },

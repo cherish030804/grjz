@@ -32,11 +32,15 @@ function decorate(bills, categories, tags, accounts) {
 function filterBills(bills, opts) {
   opts = opts || {};
   const kw = opts.keyword ? String(opts.keyword).trim().toLowerCase() : '';
+  // noteKeyword 只匹配备注，与分类/标签多选互不干扰（账单页统一筛选弹层使用）。
+  const nk = opts.noteKeyword ? String(opts.noteKeyword).trim().toLowerCase() : '';
   return (bills || []).filter(function (b) {
     if (opts.start && b.date < opts.start) return false;
     if (opts.end && b.date > opts.end) return false;
     if (opts.accountId && b.account_id !== opts.accountId) return false;
     if (opts.categoryId && b.category_id !== opts.categoryId) return false;
+    // categoryIds：多选，命中任一即可（留空即不限）。categoryId 单选语义保持不变，供明细下钻使用。
+    if (opts.categoryIds && opts.categoryIds.length && opts.categoryIds.indexOf(b.category_id) < 0) return false;
     if (opts.type && b.type !== opts.type) return false;
     if (opts.tagIds && opts.tagIds.length) {
       const own = b.tags || [];
@@ -46,6 +50,7 @@ function filterBills(bills, opts) {
         : opts.tagIds.every(function (t) { return own.indexOf(t) >= 0; });
       if (!hit) return false;
     }
+    if (nk && (b.note || '').toLowerCase().indexOf(nk) < 0) return false;
     if (kw) {
       const hay = [b.note || '', b.categoryName || '', b.tagsText || '', b.accountName || '', b.amountPlain || ''].join(' ').toLowerCase();
       if (hay.indexOf(kw) < 0) return false;

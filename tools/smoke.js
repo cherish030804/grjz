@@ -93,19 +93,20 @@ step('index keypad + save', () => {
   if (S.getBills().length !== before + 1) throw new Error('save did not add a bill');
   console.log(' ok save ->', S.getBills().length, 'bills');
 });
-step('bills filters', () => {
+step('bills unified filter + list', () => {
   const p = pages.bills;
+  p.openFilterSheet.call(p);
   p.prevMonth.call(p); p.nextMonth.call(p);
-  p.onKeyword.call(p, { detail: { value: '咖啡' } });
-  p.clearKeyword.call(p);
-  p.openAccountSheet.call(p); p.chooseAccountFilter.call(p, evt({ id: '' }));
+  p.onNoteKeyword.call(p, { detail: { value: '咖啡' } });
+  p.clearNoteKeyword.call(p);
+  p.chooseAccountFilter.call(p, evt({ id: '' }));
   p.onTouchStart.call(p, evt({ id: 'x', gi: 0, bi: 0, offset: 0 }));
   p.onTouchEnd.call(p);
   console.log(' ok bills groups', p.data.groups.length);
 });
 step('bills custom range + tag breakdown', () => {
   const p = pages.bills;
-  p.openTimeSheet.call(p);
+  p.openFilterSheet.call(p);
   p.switchTimeMode.call(p, evt({ mode: 'custom' }));
   if (p.data.mode !== 'custom') throw new Error('custom mode not set');
   p.applyQuickRange.call(p, evt({ key: 'last30' }));
@@ -126,6 +127,75 @@ step('bills custom range + tag breakdown', () => {
   p.clearFilters.call(p);
   if (p.data.mode !== 'month') throw new Error('clearFilters did not restore month mode');
   console.log(' ok range', p.data.rangeLabel, 'wide', wideCount, 'tags', p.data.tagList.length);
+});
+step('bills unified sheet defaults + category/note/account', () => {
+  const p = mount('bills');
+  const thisMonth = p.data.month;
+  const total = p.data.summary.count;
+  if (p.data.mode !== 'month') throw new Error('default mode is not month');
+  if (p.data.activeCount !== 0 || p.data.activeSummary) throw new Error('default should have no active filters');
+  if (p.data.filterSheet) throw new Error('sheet should be closed by default');
+
+  p.openFilterSheet.call(p);
+  if (!p.data.filterSheet) throw new Error('openFilterSheet did not open');
+  p.prevMonth.call(p);
+  if (p.data.month === thisMonth) throw new Error('stepper did not change month');
+  p.applyMonthQuick.call(p, evt({ key: 'this' }));
+  if (p.data.month !== thisMonth) throw new Error('back-to-this-month failed');
+  p.applyMonthQuick.call(p, evt({ key: 'last' }));
+  p.applyMonthQuick.call(p, evt({ key: 'this' }));
+
+  // 分类多选：命中任一，留空不限
+  const c1 = p.data.categoryOptions[0].id, c2 = p.data.categoryOptions[1].id;
+  p.toggleCategoryFilter.call(p, evt({ id: c1 }));
+  const one = p.data.summary.count;
+  if (one > total) throw new Error('category filter widened result');
+  p.toggleCategoryFilter.call(p, evt({ id: c2 }));
+  if (p.data.summary.count < one) throw new Error('multi-category should match any');
+  if (p.data.activeCount !== 1) throw new Error('category group should count as one active filter');
+  p.clearCategories.call(p);
+  if (p.data.summary.count !== total) throw new Error('clearCategories did not restore');
+
+  // 备注关键词：只匹配备注，可与其它条件组合
+  const monthBills = S.getBills().filter((b) => b.date.slice(0, 7) === thisMonth);
+  const withNote = monthBills.find((b) => b.note && b.note.trim().length > 1);
+  if (withNote) {
+    const kw = withNote.note.trim().slice(0, 2);
+    p.onNoteKeyword.call(p, { detail: { value: kw } });
+    if (p.data.summary.count > total) throw new Error('note keyword widened result');
+    if (p.data.activeSummary.indexOf(kw) < 0) throw new Error('summary missing note keyword');
+  }
+
+  // 账户来源 + 组合 + 重置
+  const acc = p.data.accounts[0];
+  p.chooseAccountFilter.call(p, evt({ id: acc.id }));
+  if (p.data.accountLabel !== acc.name) throw new Error('account label not updated');
+  if (p.data.summary.count > total) throw new Error('account filter widened result');
+  p.toggleCategoryFilter.call(p, evt({ id: c1 }));
+  p.toggleTagFilter.call(p, evt({ id: p.data.tagOptions[0].id }));
+  if (p.data.activeCount < 3) throw new Error('combined filters not counted');
+  if (p.data.activeSummary.indexOf(acc.name) < 0) throw new Error('summary missing account');
+
+  p.clearFilters.call(p);
+  if (p.data.mode !== 'month' || p.data.month !== thisMonth) throw new Error('reset did not restore this month');
+  if (p.data.activeCount !== 0 || p.data.activeSummary) throw new Error('reset left active filters');
+  if (p.data.filterSheet) throw new Error('reset left sheet open');
+  if (p.data.summary.count !== total) throw new Error('reset did not restore result');
+  console.log(' ok unified sheet, total', total, 'account', acc.name);
+});
+step('tag breakdown follows active filters', () => {
+  const p = mount('bills');
+  const countBefore = p.data.tagList.reduce((n, t) => n + t.count, 0);
+  p.toggleCategoryFilter.call(p, evt({ id: p.data.categoryOptions[0].id }));
+  const countAfter = p.data.tagList.reduce((n, t) => n + t.count, 0);
+  if (countAfter > countBefore) throw new Error('tag breakdown did not follow category filter');
+  const tagId = p.data.tagList.length ? p.data.tagList[0].id : '';
+  if (tagId) {
+    p.toggleTagFilter.call(p, evt({ id: tagId }));
+    if (!p.data.tagList.some((t) => t.id === tagId)) throw new Error('tag panel lost selected tag');
+    p.clearTags.call(p);
+  }
+  console.log(' ok tag breakdown', countBefore, '->', countAfter);
 });
 step('stats modes + drilldown', () => {
   const p = pages.stats;

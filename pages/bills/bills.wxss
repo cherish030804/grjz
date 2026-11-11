@@ -1,26 +1,26 @@
 .bills-page { position: fixed; left: 0; right: 0; top: 0; bottom: 0; display: flex; flex-direction: column; overflow: hidden; }
 .topbar { flex-shrink: 0; padding: 16rpx var(--edge) 0; background: var(--bg); border-bottom: 1rpx solid var(--line); }
 
-.month-nav { height: 68rpx; }
-.nav-arrow { width: 64rpx; height: 64rpx; display: flex; align-items: center; justify-content: center; font-size: 46rpx; color: var(--muted); }
-.nav-arrow:active { opacity: 0.5; }
-.month-label { font-size: 34rpx; font-weight: 600; }
-.month-caret { font-size: 24rpx; color: var(--muted); margin-left: 10rpx; }
+/* 顶部：当前范围 + 唯一的筛选入口 */
+.scope-bar { height: 76rpx; }
+.scope-title { flex: 1; min-width: 0; display: flex; align-items: center; height: 76rpx; }
+.scope-main { font-size: 34rpx; font-weight: 600; }
+.filter-entry { height: 64rpx; padding: 0 20rpx; display: flex; flex-direction: row; align-items: center; flex-shrink: 0; border: 1rpx solid var(--line-strong); border-radius: var(--r-sm); font-size: 26rpx; }
+.filter-entry.is-on { background: var(--mint); border-color: var(--mint); color: var(--deep); font-weight: 600; }
+.filter-entry:active { opacity: 0.7; }
+.filter-caret { font-size: 22rpx; color: var(--muted); margin-left: 10rpx; }
+.filter-entry.is-on .filter-caret { color: var(--deep); }
+.filter-badge { min-width: 32rpx; height: 32rpx; line-height: 32rpx; padding: 0 6rpx; margin-left: 10rpx; text-align: center; border-radius: 16rpx; background: var(--mint-deep); color: #ffffff; font-size: 20rpx; }
+.filter-entry.is-on .filter-badge { background: var(--deep); color: var(--bg); }
+.active-line { font-size: 22rpx; color: var(--muted); padding: 0 0 4rpx; }
 
-.filter-row { display: flex; flex-direction: row; align-items: center; margin-top: 16rpx; }
-.filter-chip { height: 64rpx; padding: 0 18rpx; display: flex; align-items: center; border: 1rpx solid var(--line-strong); border-radius: var(--r-sm); font-size: 24rpx; margin-right: 16rpx; flex-shrink: 0; }
-.filter-chip.is-on { background: var(--mint); border-color: var(--mint); color: var(--deep); font-weight: 600; }
-.search-box { flex: 1; min-width: 0; height: 64rpx; background: var(--surface); border-radius: var(--r-sm); display: flex; align-items: center; padding: 0 16rpx; }
-.search-glyph { font-size: 30rpx; color: var(--faint); margin-right: 8rpx; }
-.search-input { flex: 1; min-width: 0; font-size: 24rpx; }
-.search-clear { color: var(--faint); font-size: 32rpx; padding-left: 12rpx; }
-
-.summary-card { display: flex; flex-direction: row; align-items: center; margin-top: 24rpx; padding: 26rpx 16rpx; background: var(--surface); }
+.summary-card { display: flex; flex-direction: row; align-items: center; margin-top: 20rpx; padding: 26rpx 16rpx; background: var(--surface); }
 .sum-col { flex: 1; display: flex; flex-direction: column; align-items: center; }
 .sum-label { font-size: 22rpx; color: var(--muted); margin-bottom: 8rpx; }
 .sum-value { font-size: 32rpx; font-weight: 600; }
 .sum-line { width: 1rpx; height: 48rpx; background: var(--line); }
 .count-line { display: flex; flex-direction: row; justify-content: space-between; font-size: 22rpx; color: var(--faint); padding: 16rpx 0 18rpx; }
+.count-scope { max-width: 70%; }
 
 .list { flex: 1; min-height: 0; padding: 0 var(--edge); }
 .day-head { padding: 24rpx 0 10rpx; }
@@ -42,12 +42,7 @@
 .ocr-badge { font-size: 20rpx; color: var(--mint-deep); background: var(--mint); border-radius: 4rpx; padding: 2rpx 8rpx; margin-right: 10rpx; }
 .list-tail { height: 48rpx; }
 
-/* 时间筛选：沿用统计页的分段控件与日期选择样式 */
-.is-hidden { visibility: hidden; }
-.time-chip { padding: 0 14rpx; }
-.count-scope { max-width: 70%; font-size: 22rpx; }
-.count-line { font-size: 22rpx; }
-
+/* 标签收支面板 */
 .tag-toggle { font-size: 22rpx; color: var(--muted); padding: 0 0 16rpx; }
 .link-more { color: var(--mint-deep); }
 .tag-panel { margin: 8rpx 0 24rpx; padding: 20rpx var(--s3); }
@@ -60,9 +55,23 @@
 .tag-stat-num { flex: 1; min-width: 0; text-align: right; }
 .tag-panel-foot { padding-top: 16rpx; }
 
+/* 统一筛选弹层 */
+.search-box { height: 64rpx; background: var(--surface); border-radius: var(--r-sm); display: flex; align-items: center; padding: 0 16rpx; }
+.search-glyph { font-size: 30rpx; color: var(--faint); margin-right: 8rpx; }
+.search-input { flex: 1; min-width: 0; font-size: 24rpx; }
+.search-clear { color: var(--faint); font-size: 32rpx; padding-left: 12rpx; }
+.note-box { flex: none; width: 100%; box-sizing: border-box; }
+
 .custom-row { display: flex; flex-direction: row; align-items: center; margin-top: 20rpx; }
 .custom-pick { padding: 14rpx 18rpx; background: var(--surface); border-radius: var(--r-sm); font-size: 26rpx; }
 .custom-tilde { margin: 0 16rpx; color: var(--muted); font-size: 24rpx; }
 .quick-row { display: flex; flex-direction: row; flex-wrap: wrap; margin-top: 20rpx; }
 .quick-chip { margin: 0 16rpx 16rpx 0; }
+.month-stepper { margin-top: 20rpx; }
+.step-arrow { width: 72rpx; height: 72rpx; display: flex; align-items: center; justify-content: center; font-size: 44rpx; color: var(--muted); }
+.step-arrow:active { opacity: 0.5; }
+.month-stepper .custom-pick { flex: 1; text-align: center; margin: 0 20rpx; }
 .field-gap { margin-top: 36rpx; }
+.field-tip { font-size: 22rpx; color: var(--faint); margin-left: 12rpx; }
+.filter-sheet .sheet-body { padding-right: 4rpx; }
+.filter-sheet .tag-chip { margin: 0 16rpx 16rpx 0; }
