@@ -80,14 +80,16 @@ step('index keypad + save', () => {
   if (p.data.amountText !== '38.50') throw new Error('keypad produced ' + p.data.amountText);
   p.switchType.call(p, evt({ type: 'income' }));
   p.switchType.call(p, evt({ type: 'expense' }));
-  p.toggleAllCats.call(p);
   p.chooseCategory.call(p, evt({ id: 'cat_e0' }));
   p.openSheet.call(p, evt({ sheet: 'tag' }));
   p.toggleTag.call(p, evt({ id: 'tag_0' }));
   p.closeSheet.call(p);
-  p.openSheet.call(p, evt({ sheet: 'note' }));
+  // 备注已常驻首屏：点输入框 -> 数字键盘让位 -> 输入 -> 完成 -> 键盘回来
+  p.onNoteAction.call(p);
+  if (!p.data.noteEditing) throw new Error('note action did not enter editing');
   p.onNoteInput.call(p, { detail: { value: '冒烟测试' } });
-  p.closeSheet.call(p);
+  p.onNoteDone.call(p);
+  if (p.data.noteEditing || p.data.noteFocus) throw new Error('note done did not restore keypad');
   const before = S.getBills().length;
   p.save.call(p);
   if (S.getBills().length !== before) throw new Error('save wrote to store before confirmation');
@@ -109,6 +111,40 @@ step('index keypad + save', () => {
   if (p.data.confirmSheet) throw new Error('confirmSave left sheet open');
   if (p.data.amountText !== '0') throw new Error('form not reset after save');
   console.log(' ok confirm save ->', S.getBills().length, 'bills');
+});
+step('index quick bar: account chips + note keyboard switch', () => {
+  const p = mount('index');
+  if (p.data.accounts.length < 2) throw new Error('demo accounts missing');
+  const target = p.data.accounts[1];
+  p.chooseAccount.call(p, evt({ id: target.id }));
+  if (p.data.accountId !== target.id || p.data.accountName !== target.name) {
+    throw new Error('account chip did not switch account');
+  }
+
+  p.onNoteFocus.call(p);
+  if (!p.data.noteEditing || !p.data.noteFocus) throw new Error('focus did not hide keypad');
+  p.onNoteInput.call(p, { detail: { value: '午餐 AA' } });
+  if (p.data.note !== '午餐 AA') throw new Error('note not written immediately');
+  // 真机顺序：点「完成」会先触发 blur，再触发 tap；延迟恢复不能抢在 tap 前把状态改掉
+  p.onNoteBlur.call(p);
+  p.onNoteAction.call(p);
+  if (p.data.noteEditing || p.data.noteFocus) throw new Error('done after blur reopened input');
+  if (p.data.note !== '午餐 AA') throw new Error('note lost after done');
+
+  // 保存时若仍在输入态，应先收起输入法再弹核对层
+  p.onNoteAction.call(p);
+  ['1', '2'].forEach((k) => p.pressKey.call(p, { currentTarget: { dataset: { key: k } } }));
+  p.save.call(p);
+  if (p.data.noteEditing) throw new Error('save left input method open');
+  if (!p.data.confirmSheet || p.data.confirm.noteText !== '午餐 AA') throw new Error('confirm note wrong');
+  p.cancelConfirm.call(p);
+
+  // 只失焦、不点完成：应延迟自动恢复数字键盘（在末尾异步块里断言）
+  const probe = mount('index');
+  probe.onNoteFocus.call(probe);
+  probe.onNoteBlur.call(probe);
+  global.__noteBlurProbe = probe;
+  console.log(' ok quick bar, account', target.name);
 });
 step('index edit requires confirmation', () => {
   const p = mount('index');
@@ -351,6 +387,9 @@ step('mine clear-all with correct password', () => {
 });
 
 setTimeout(() => {
+  // 备注失焦后 120ms 应自动恢复数字键盘
+  const probe = global.__noteBlurProbe;
+  if (probe && probe.data.noteEditing) failures.push('index note blur did not restore keypad');
   console.log('\n--- result ---');
   if (failures.length) {
     failures.forEach((f) => console.log('FAIL', f));

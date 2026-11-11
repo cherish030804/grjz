@@ -2,19 +2,22 @@ const F = require('../../utils/format');
 const S = require('../../utils/store');
 const A = require('../../utils/analytics');
 
-const SHEET_TITLES = { tag: '标签', date: '日期与时间', account: '记到哪个账户', note: '备注' };
+// 账户与备注已常驻首屏，底部弹层只保留标签与日期
+const SHEET_TITLES = { tag: '标签', date: '日期与时间' };
 
 Page({
   data: {
     keys: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', '⌫'],
     type: 'expense',
     amountStr: '', amountText: '0', amountFen: 0,
-    categories: [], visibleCategories: [], showAllCats: false,
+    categories: [],
     categoryId: '', categoryName: '',
     tags: [], tagIds: [], tagsText: '', newTagName: '',
     date: '', time: '', dateLabel: '',
     accounts: [], accountId: '', accountName: '',
     note: '', noteDraft: '',
+    // 备注输入态：聚焦时收起自绘数字键盘，交给微信输入法
+    noteFocus: false, noteEditing: false,
     budget: { isSet: false },
     sheet: '', sheetTitle: '',
     isEdit: false, editId: '', keypadOn: true,
@@ -80,7 +83,6 @@ Page({
 
     this.setData({
       categories: typeCats,
-      visibleCategories: d.showAllCats ? typeCats : typeCats.slice(0, 9),
       categoryId: categoryId, categoryName: category ? category.name : '',
       accounts: balances, accountId: accountId, accountName: account ? account.name : '未设置账户',
       tags: tagList, tagIds: tagIds, tagsText: tagsText,
@@ -117,6 +119,7 @@ Page({
       date: b.date || F.today(),
       time: b.time ? F.formatTime(b.time) : F.formatTime(new Date()),
       note: b.note || '', noteDraft: b.note || '',
+      noteFocus: false, noteEditing: false,
       accountId: b.account_id || '',
       source: b.source || 'manual',
       screenshot_path: b.screenshot_path || '',
@@ -150,31 +153,55 @@ Page({
   },
 
   switchType(e) {
-    this.setData({ type: e.currentTarget.dataset.type, categoryId: '', showAllCats: false });
+    this.setData({ type: e.currentTarget.dataset.type, categoryId: '' });
     this.refresh();
   },
   chooseCategory(e) {
     this.setData({ categoryId: e.currentTarget.dataset.id });
     this.refresh();
   },
-  toggleAllCats() {
-    this.setData({ showAllCats: !this.data.showAllCats });
-    this.refresh();
-  },
 
-  // 弹层
+  // 弹层：账户与备注已常驻首屏，这里只管标签与日期
   openSheet(e) {
     const sheet = e.currentTarget.dataset.sheet;
-    this.setData({ sheet: sheet, sheetTitle: SHEET_TITLES[sheet] || '', noteDraft: this.data.note, newTagName: '' });
+    this.setData({ sheet: sheet, sheetTitle: SHEET_TITLES[sheet] || '', newTagName: '' });
   },
   closeSheet() {
-    const patch = { sheet: '' };
-    if (this.data.sheet === 'note') patch.note = this.data.noteDraft;
-    this.setData(patch);
+    this.setData({ sheet: '' });
     this.refresh();
   },
-  onNoteInput(e) { this.setData({ noteDraft: e.detail.value }); },
   onNewTagInput(e) { this.setData({ newTagName: e.detail.value }); },
+
+  // 常驻备注：输入即写入 note；聚焦时自绘数字键盘让位给微信输入法
+  onNoteInput(e) {
+    const v = e.detail.value;
+    this.setData({ note: v, noteDraft: v });
+  },
+  onNoteFocus() {
+    clearTimeout(this._noteBlurTimer);
+    this.setData({ noteFocus: true, noteEditing: true });
+  },
+  onNoteBlur() {
+    // 延迟一拍再恢复数字键盘：点「完成」时 blur 会先于 tap 触发，
+    // 若这里立即把 noteEditing 置 false，onNoteAction 会误判成「开始输入」而重新唤起输入法。
+    // 先撤 focus 标记（blur 已经发生，幂等），noteEditing 留到定时器里再撤。
+    clearTimeout(this._noteBlurTimer);
+    this.setData({ noteFocus: false });
+    this._noteBlurTimer = setTimeout(() => {
+      if (this.data.noteFocus) return; // 期间又重新聚焦了
+      this.setData({ noteEditing: false });
+    }, 120);
+  },
+  onNoteAction() {
+    clearTimeout(this._noteBlurTimer);
+    // 右侧按钮常驻渲染，避免 blur 先把按钮移除导致点击丢失
+    if (this.data.noteEditing) this.onNoteDone();
+    else this.setData({ noteFocus: true, noteEditing: true });
+  },
+  onNoteDone() {
+    clearTimeout(this._noteBlurTimer);
+    this.setData({ noteFocus: false, noteEditing: false });
+  },
   toggleTag(e) {
     const id = e.currentTarget.dataset.id;
     const ids = this.data.tagIds.slice();
@@ -201,6 +228,8 @@ Page({
   // 第一步：校验后只弹出核对层，绝不写库
   save() {
     if (this._confirmOpen) return;
+    // 输入法若还开着，先收起，避免核对层被系统键盘遮住
+    if (this.data.noteEditing) this.onNoteDone();
     const d = this.data;
     const fen = F.yuanToFen(d.amountStr || '0');
     if (!fen || fen <= 0) { wx.showToast({ title: '先输入金额', icon: 'none' }); return; }
@@ -264,13 +293,14 @@ Page({
     S.addBill(payload);
     wx.showToast({ title: '已记下 ' + F.money(payload.amount), icon: 'none', duration: 1200 });
     // 金额、备注、标签清空，分类和账户留着，方便连续记
-    this.setData({ amountStr: '', amountText: '0', amountFen: 0, note: '', noteDraft: '', tagIds: [], source: 'manual', screenshot_path: '' });
+    this.setData({ amountStr: '', amountText: '0', amountFen: 0, note: '', noteDraft: '', noteFocus: false, noteEditing: false, tagIds: [], source: 'manual', screenshot_path: '' });
     this.refresh();
   },
 
   clearForm() {
     this.setData({
       amountStr: '', amountText: '0', amountFen: 0, note: '', noteDraft: '',
+      noteFocus: false, noteEditing: false,
       tagIds: [], isEdit: false, editId: '', source: 'manual', screenshot_path: '',
     });
     this.refresh();
@@ -279,4 +309,5 @@ Page({
   goOcr() { wx.navigateTo({ url: '/pages/ocr/ocr' }); },
   goBudget() { wx.navigateTo({ url: '/pages/budget/budget' }); },
   goCategories() { wx.navigateTo({ url: '/pages/categories/categories' }); },
+  goAccounts() { wx.navigateTo({ url: '/pages/accounts/accounts' }); },
 });
