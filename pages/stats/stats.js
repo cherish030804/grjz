@@ -59,7 +59,10 @@ Page({
     const catList = A.byCategory(filtered, cats, 'expense').map(function (c, i) {
       return Object.assign({}, c, { color: COLORS[i % COLORS.length], pct: Number(c.ratio.toFixed(2)) });
     });
-    const tagList = A.byTag(filtered, tags).slice(0, 16);
+    // 两套标签混在一张云图里，同名标签用小标记区分归属
+    const tagList = A.byTag(filtered, tags).slice(0, 16).map(function (t) {
+      return Object.assign({}, t, { scopeMark: S.tagType(t) === 'income' ? '收' : '支' });
+    });
     let maxAccExpense = 0;
     const accountList = A.byAccount(filtered, accounts).map(function (a) {
       maxAccExpense = Math.max(maxAccExpense, a.expense);

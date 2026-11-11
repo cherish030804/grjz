@@ -1,9 +1,10 @@
+const KB = require('../../utils/keyboard');
 const F = require('../../utils/format');
 const S = require('../../utils/store');
 const A = require('../../utils/analytics');
 const OCR = require('../../utils/ocr-parse');
 
-Page({
+Page(KB.withKeyboard({
   data: {
     stage: 'pick', imagePath: '', savedPath: '', text: '', endpoint: '',
     result: null, accountNames: [], accountIds: [], accountIndex: 0,
@@ -187,4 +188,4 @@ Page({
     getApp().globalData.pendingEdit = e.currentTarget.dataset.id;
     wx.switchTab({ url: '/pages/index/index' });
   },
-});
+}));

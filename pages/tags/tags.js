@@ -1,27 +1,61 @@
+const KB = require('../../utils/keyboard');
 const S = require('../../utils/store');
 const A = require('../../utils/analytics');
 
-Page({
-  data: { items: [], sheet: false, editing: false, form: { id: '', name: '' } },
-  onLoad() { this.refresh(); },
+// 支出、收入各有一套标签：这里的「支出 / 收入」切换的是两套完全独立的列表，
+// 但增删改名、重名校验、最近使用优先排序的规则两套完全一样。
+Page(KB.withKeyboard({
+  data: {
+    type: 'expense', typeText: '支出', countsText: '',
+    items: [], sheet: false, editing: false,
+    form: { id: '', name: '' },
+  },
+
+  // 记账页跳过来时会带上当前收支类型，直接打开对应的一套
+  onLoad(options) {
+    const type = options && options.type === 'income' ? 'income' : 'expense';
+    this.setData({ type: type });
+    this.refresh();
+  },
   onShow() { if (!this.data.sheet) this.refresh(); },
 
   refresh() {
-    const tags = S.getTags(), bills = S.getBills();
+    const type = this.data.type;
+    const tags = S.getTagsOrdered(type);
+    const bills = S.getBills();
     const stats = {};
     A.byTag(bills, tags).forEach(function (t) { stats[t.id] = t; });
-    const items = tags.slice().sort(function (a, b) { return (b.use_count || 0) - (a.use_count || 0); }).map(function (t) {
+    const items = tags.map(function (t) {
       const s = stats[t.id];
-      return { id: t.id, name: t.name, count: s ? s.count : 0, amountText: s ? s.amountText : '0.00' };
+      const last = t.last_used_at || '';
+      return {
+        id: t.id, name: t.name, type: S.tagType(t),
+        count: s ? s.count : 0,
+        amountText: s ? s.amountText : '0.00',
+        subText: (last ? '最近 ' + last.slice(5, 10) + ' · ' : '还没用过 · ')
+          + (s ? s.count : 0) + ' 笔 · 合计 ' + (s ? s.amountText : '0.00'),
+      };
     });
-    this.setData({ items: items });
+    this.setData({
+      typeText: type === 'income' ? '收入' : '支出',
+      countsText: '支出 ' + S.getTags('expense').length + ' 个 · 收入 ' + S.getTags('income').length + ' 个',
+      items: items,
+    });
+  },
+
+  switchType(e) {
+    const type = e.currentTarget.dataset.type === 'income' ? 'income' : 'expense';
+    if (type === this.data.type) return;
+    this.setData({ type: type, sheet: false, editing: false, form: { id: '', name: '' } });
+    this.refresh();
   },
 
   openAdd() { this.setData({ sheet: true, editing: false, form: { id: '', name: '' } }); },
   openEdit(e) {
     const id = e.currentTarget.dataset.id;
     const t = S.getTags().find(function (x) { return x.id === id; });
-    if (!t) return;
+    // 兜底：不允许编辑到另一套的标签
+    if (!t || S.tagType(t) !== this.data.type) return;
     this.setData({ sheet: true, editing: true, form: { id: t.id, name: t.name } });
   },
   closeSheet() { this.setData({ sheet: false }); this.refresh(); },
@@ -31,17 +65,25 @@ Page({
     const f = this.data.form;
     const name = (f.name || '').trim();
     if (!name) { wx.showToast({ title: '写个标签名', icon: 'none' }); return; }
-    const res = f.id ? S.updateTag(f.id, { name: name }) : S.addTag({ name: name });
+    // 新增时归属当前这套；改名只改名称，不改变归属
+    const res = f.id
+      ? S.updateTag(f.id, { name: name })
+      : S.addTag({ name: name, type: this.data.type });
     if (!res.ok) { wx.showToast({ title: res.message || '保存失败', icon: 'none' }); return; }
     this.setData({ sheet: false });
     this.refresh();
     wx.showToast({ title: f.id ? '已更新' : '已添加', icon: 'none' });
   },
-  remove() {
-    const id = this.data.form.id;
+
+  // 列表行上的 ×：不进编辑弹层，直接确认删除
+  deleteRow(e) { this.confirmRemove(e.currentTarget.dataset.id, ''); },
+  remove() { this.confirmRemove(this.data.form.id, this.data.form.name); },
+  confirmRemove(id, name) {
+    if (!id) return;
     const that = this;
     wx.showModal({
-      title: '删除这个标签？', content: '它会从所有账单上摘掉，账单保留。',
+      title: '删除' + this.data.typeText + '标签' + (name ? ' #' + name : '') + '？',
+      content: '它会从所有账单上摘掉，账单本身保留；另一套标签不受影响。',
       confirmText: '删除', confirmColor: '#CF4327',
       success(res) {
         if (!res.confirm) return;
@@ -52,4 +94,4 @@ Page({
       },
     });
   },
-});
+}));
