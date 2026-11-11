@@ -49,18 +49,26 @@
 .note-action { flex-shrink: 0; margin-left: 14rpx; min-width: 76rpx; text-align: center; font-size: 24rpx; font-weight: 500; color: var(--mint-deep); }
 .note-action:active { opacity: 0.6; }
 
-/* 中间区：分类单行横滑 + 标签/日期小入口，整页不上下滚动 */
+/* 中间区：分类 5 列多行网格 + 标签/日期小入口 */
 .mid { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 12rpx var(--edge) 0; }
 .block-head { margin-bottom: 8rpx; flex-shrink: 0; }
 .link-more { font-size: 23rpx; color: var(--muted); }
 .link-more:active { opacity: 0.6; }
-.cat-row { width: 100%; height: 106rpx; white-space: nowrap; flex-shrink: 0; }
-.cat-cell { display: inline-flex; flex-direction: column; align-items: center; width: 112rpx; padding: 6rpx 0 8rpx; vertical-align: top; }
+.head-actions { display: flex; flex-direction: row; align-items: center; }
+.head-actions .link-more { margin-left: 24rpx; }
+
+.cat-wrap { position: relative; flex-shrink: 0; }
+.cat-grid { display: flex; flex-direction: row; flex-wrap: wrap; align-content: flex-start; width: 100%; }
+.cat-cell { width: 20%; height: 106rpx; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 4rpx 0; border-radius: var(--r-md); }
 .cat-icon { width: 66rpx; height: 66rpx; border-radius: var(--r-md); background: var(--surface); display: flex; align-items: center; justify-content: center; font-size: 32rpx; border: 2rpx solid transparent; }
 .cat-cell.is-on .cat-icon { background: var(--mint); border-color: var(--deep); }
-.cat-icon-add { color: var(--muted); font-size: 34rpx; font-weight: 300; }
-.cat-name { font-size: 21rpx; color: var(--muted); margin-top: 6rpx; }
+.cat-name { font-size: 21rpx; color: var(--muted); margin-top: 6rpx; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .cat-cell.is-on .cat-name { color: var(--ink); font-weight: 600; }
+.cat-grid.is-sorting .cat-cell { background: var(--surface-2); }
+.cat-grid.is-sorting .cat-cell.is-dragging { background: var(--mint); opacity: 0.9; }
+.drag-catcher { position: absolute; left: 0; right: 0; top: 0; bottom: 0; z-index: 5; }
+.cat-more { align-self: flex-start; margin-top: 6rpx; padding: 10rpx 18rpx; border-radius: var(--r-sm); background: var(--surface); font-size: 22rpx; color: var(--muted); }
+.cat-more:active { opacity: 0.7; }
 
 .mini-row { display: flex; flex-direction: row; margin-top: 10rpx; flex-shrink: 0; }
 .mini-chip { flex: 1; min-width: 0; display: flex; flex-direction: row; align-items: center; height: 56rpx; padding: 0 14rpx; border-radius: var(--r-sm); background: var(--surface); }
@@ -69,6 +77,24 @@
 .mini-key { flex-shrink: 0; font-size: 22rpx; color: var(--muted); margin-right: 10rpx; }
 .mini-val { flex: 1; min-width: 0; text-align: right; font-size: 23rpx; }
 .mini-arrow { margin-left: 8rpx; font-size: 28rpx; color: var(--faint); }
+
+/* 标签弹层：说明收进「?」，新增收进右上角「＋」，删除走长按 */
+.tag-head { align-items: center; margin-bottom: 18rpx; }
+.tag-title { display: flex; flex-direction: row; align-items: center; }
+.tag-info { width: 34rpx; height: 34rpx; border-radius: 50%; border: 1rpx solid var(--line-strong); color: var(--muted); font-size: 22rpx; line-height: 32rpx; text-align: center; margin-left: 14rpx; }
+.tag-info.is-on { background: var(--mint); border-color: var(--deep); color: var(--ink); }
+.tag-add-fab { width: 64rpx; height: 64rpx; border-radius: 50%; background: var(--surface); color: var(--ink); font-size: 34rpx; font-weight: 300; line-height: 64rpx; text-align: center; }
+.tag-add-fab:active { opacity: 0.6; }
+.tag-tip { background: var(--surface); border-radius: var(--r-sm); padding: 18rpx 20rpx; margin-bottom: 22rpx; }
+.tag-tip-text { display: block; font-size: 23rpx; color: var(--muted); line-height: 1.6; }
+.tag-tip-link { display: inline-block; margin-top: 6rpx; font-size: 23rpx; color: var(--mint-deep); }
+.tag-chip { display: inline-flex; align-items: center; min-height: 64rpx; padding: 0 26rpx; font-size: 27rpx; }
+.tag-chip.is-on { background: var(--mint); color: var(--deep); }
+.tag-empty { font-size: 24rpx; color: var(--muted); padding: 6rpx 0 18rpx; }
+.tag-add-line { display: flex; flex-direction: row; align-items: center; margin-top: 20rpx; }
+.tag-add-ok { flex-shrink: 0; margin-left: 14rpx; height: 76rpx; line-height: 76rpx; padding: 0 28rpx; border-radius: var(--r-sm); background: var(--mint); color: var(--deep); font-size: 26rpx; font-weight: 600; }
+.tag-add-ok:active { opacity: 0.7; }
+.tag-add-cancel { flex-shrink: 0; margin-left: 16rpx; font-size: 24rpx; color: var(--muted); }
 
 /* 数字键盘：键高 76→54rpx、字号 40→34rpx，四行共省约 88rpx */
 .dock { flex-shrink: 0; background: var(--bg); border-top: 1rpx solid var(--line); padding: 6rpx var(--edge) calc(10rpx + env(safe-area-inset-bottom)); }

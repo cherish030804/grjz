@@ -115,7 +115,7 @@
         <view class="card tag-section">
           <view class="tag-cloud">
             <view wx:for="{{tagList}}" wx:key="id" class="tag-cell" data-id="{{item.id}}" bindtap="goTag">
-              <text class="tag-name">#{{item.name}}</text>
+              <text class="tag-name">#{{item.name}}<text class="tag-scope">{{item.scopeMark}}</text></text>
               <text class="tag-meta num">{{item.count}} 笔 · {{item.amountText}}</text>
             </view>
           </view>

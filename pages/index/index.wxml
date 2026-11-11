@@ -51,29 +51,46 @@
       <input class="quick-note-input grow" value="{{note}}" placeholder="写点什么，方便以后找"
              placeholder-style="color:#9ba19c" focus="{{noteFocus}}"
              adjust-position="{{false}}" confirm-type="done" maxlength="60"
-             bindinput="onNoteInput" bindfocus="onNoteFocus" bindblur="onNoteBlur" bindconfirm="onNoteDone" />
+             bindinput="onNoteInput" bindfocus="onNoteFocus" bindblur="onNoteBlur" bindconfirm="onNoteDone" bindkeyboardheightchange="onKeyboardHeightChange" />
       <view class="note-action" bindtap="onNoteAction">{{noteEditing ? '完成' : '写备注'}}</view>
     </view>
   </view>
 
-  <!-- 分类单行横滑 + 标签/日期小入口：常规机型整页一屏不滚动，极小屏兜底可滚 -->
+  <!-- 分类多行网格：5 列自动换行，默认两行，可展开；排序模式下按住图标拖动重排 -->
   <scroll-view class="mid" scroll-y enhanced show-scrollbar="{{false}}">
     <view class="block-head row between">
-      <text class="section-title">选一个分类</text>
-      <text class="link-more" bindtap="goCategories">管理 ›</text>
+      <text class="section-title">{{sortMode ? '拖动分类调整顺序' : '选一个分类'}}</text>
+      <view class="head-actions">
+        <text wx:if="{{sortMode}}" class="link-more" bindtap="exitSort">完成</text>
+        <block wx:else>
+          <text class="link-more" bindtap="enterSort">排序</text>
+          <text class="link-more" bindtap="goCategories">管理 ›</text>
+        </block>
+      </view>
     </view>
-    <scroll-view class="cat-row" scroll-x enhanced show-scrollbar="{{false}}">
-      <view wx:for="{{categories}}" wx:key="id"
-            class="cat-cell {{item.id === categoryId ? 'is-on' : ''}}"
-            data-id="{{item.id}}" bindtap="chooseCategory">
-        <view class="cat-icon"><text>{{item.icon}}</text></view>
-        <text class="cat-name">{{item.name}}</text>
+
+    <view class="cat-wrap">
+      <view class="cat-grid {{sortMode ? 'is-sorting' : ''}}"
+            bindtouchstart="onCatTouchStart" bindtouchmove="onCatTouchMove"
+            bindtouchend="onCatTouchEnd" bindtouchcancel="onCatTouchEnd">
+        <view wx:for="{{gridCells}}" wx:key="id"
+              class="cat-cell {{item.id === categoryId && !sortMode ? 'is-on' : ''}} {{dragIndex === index ? 'is-dragging' : ''}}"
+              data-id="{{item.id}}" data-index="{{index}}"
+              bindtap="onCatTap" bindlongpress="onCatLongPress">
+          <view class="cat-icon"><text>{{item.icon}}</text></view>
+          <text class="cat-name">{{item.name}}</text>
+        </view>
       </view>
-      <view class="cat-cell" bindtap="goCategories">
-        <view class="cat-icon cat-icon-add">＋</view>
-        <text class="cat-name">管理</text>
-      </view>
-    </scroll-view>
+      <!-- 排序态的透明触摸层：拦住触摸，拖动时不会带着外层 scroll-view 一起滚 -->
+      <view wx:if="{{sortMode}}" class="drag-catcher"
+            bindtouchstart="onCatTouchStart" catchtouchmove="onCatTouchMove"
+            bindtouchend="onCatTouchEnd" bindtouchcancel="onCatTouchEnd"></view>
+    </view>
+
+    <view wx:if="{{!sortMode && totalCategories > collapsedCount}}" class="cat-more" bindtap="toggleCats">
+      {{catExpanded ? '收起 ▲' : '展开其余 ' + (totalCategories - collapsedCount) + ' 个 ▼'}}
+    </view>
+
     <view class="mini-row">
       <view class="mini-chip" bindtap="openSheet" data-sheet="tag">
         <text class="mini-key">标签</text>
@@ -104,20 +121,37 @@
 
   <!-- 通用底部弹层：账户与备注已常驻，这里只保留标签与日期 -->
   <view class="mask" wx:if="{{sheet}}" bindtap="closeSheet"></view>
-  <view class="sheet" wx:if="{{sheet}}">
-    <view class="sheet-head">
+  <view class="sheet" wx:if="{{sheet}}" style="bottom:{{keyboardHeight}}px;max-height:{{sheetMaxHeight}}">
+    <view class="sheet-head" wx:if="{{sheet !== 'tag'}}">
       <text class="sheet-title">{{sheetTitle}}</text>
       <text class="sheet-close" bindtap="closeSheet">完成</text>
     </view>
+    <view class="sheet-head tag-head" wx:if="{{sheet === 'tag'}}">
+      <view class="tag-title">
+        <text class="sheet-title">{{tagTypeText}}标签</text>
+        <view class="tag-info {{tagTip ? 'is-on' : ''}}" catchtap="toggleTagTip">?</view>
+      </view>
+      <view class="tag-add-fab" wx:if="{{!tagAdding}}" catchtap="openTagAdd">＋</view>
+    </view>
     <scroll-view class="sheet-body" scroll-y>
       <block wx:if="{{sheet === 'tag'}}">
-        <view class="tag-wrap">
-          <view wx:for="{{tags}}" wx:key="id" class="chip tag-chip {{item.selected ? 'is-on' : ''}}"
-                data-id="{{item.id}}" bindtap="toggleTag">{{item.name}}</view>
+        <view class="tag-tip" wx:if="{{tagTip}}">
+          <text class="tag-tip-text">点一下选中，可多选；长按标签删除；「＋」新建。收支各一套。</text>
+          <text class="tag-tip-link" catchtap="goTags">完整标签管理 ›</text>
         </view>
-        <view class="add-line">
-          <input class="field-input grow" value="{{newTagName}}" placeholder="新标签名" placeholder-style="color:#9ba19c" bindinput="onNewTagInput" maxlength="12" />
-          <button class="btn-secondary add-btn" bindtap="addTag">添加</button>
+
+        <view class="tag-wrap" wx:if="{{tags.length}}">
+          <view wx:for="{{tags}}" wx:key="id" class="chip tag-chip {{item.selected ? 'is-on' : ''}}"
+                data-id="{{item.id}}" bindtap="toggleTag" bindlongpress="deleteTagByLong">{{item.name}}</view>
+        </view>
+        <view wx:else class="tag-empty">还没有{{tagTypeText}}标签，点右上角「＋」新建</view>
+
+        <view class="tag-add-line" wx:if="{{tagAdding}}">
+          <input class="field-input grow" value="{{newTagName}}" placeholder="新标签名，回车即存" placeholder-style="color:#9ba19c"
+                 focus="{{tagAdding}}" bindinput="onNewTagInput" bindconfirm="addTag" maxlength="12"
+                 confirm-type="done" adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeightChange" />
+          <view class="tag-add-ok" catchtap="addTag">添加</view>
+          <view class="tag-add-cancel" catchtap="cancelTagAdd">取消</view>
         </view>
       </block>
 

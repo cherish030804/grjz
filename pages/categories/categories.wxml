@@ -2,20 +2,31 @@
   <view class="wrap">
     <view class="manage-head">
       <text class="h1">分类</text>
-      <text class="small muted">最近用过的分类排在前面，预算按月设</text>
+      <text class="small muted">{{sortMode ? '按住拖动调整顺序，松手即保存' : (manualOrder ? '当前为自定义顺序 · 预算按月设' : '最近用过的分类排在前面，预算按月设')}}</text>
+    </view>
+    <view class="manage-tools">
+      <text class="link-more" bindtap="toggleSort">{{sortMode ? '完成' : '拖动排序'}}</text>
+      <text wx:if="{{manualOrder && !sortMode}}" class="link-more" bindtap="restoreAuto">恢复智能排序</text>
     </view>
     <view class="segment">
       <view class="segment-item {{type === 'expense' ? 'is-on' : ''}}" data-type="expense" bindtap="switchType">支出</view>
       <view class="segment-item {{type === 'income' ? 'is-on' : ''}}" data-type="income" bindtap="switchType">收入</view>
     </view>
 
-    <view class="card list-card">
-      <view wx:for="{{items}}" wx:key="id" class="line-item" data-id="{{item.id}}" bindtap="openEdit">
-        <view class="line-icon cat-emoji">{{item.icon}}</view>
-        <view class="grow"><view class="h3">{{item.name}}</view><view class="small muted">{{item.subText}}</view></view>
-        <text class="legend-arrow">›</text>
+    <view class="list-wrap">
+      <view class="card list-card">
+        <view wx:for="{{items}}" wx:key="id" class="line-item {{dragIndex === index ? 'is-dragging' : ''}}" data-id="{{item.id}}" bindtap="openEdit">
+          <view class="line-icon cat-emoji">{{item.icon}}</view>
+          <view class="grow"><view class="h3">{{item.name}}</view><view class="small muted">{{item.subText}}</view></view>
+          <text wx:if="{{sortMode}}" class="drag-handle">⠿</text>
+          <text wx:else class="legend-arrow">›</text>
+        </view>
+        <view wx:if="{{items.length === 0}}" class="budget-none">这个类型下还没有分类。</view>
       </view>
-      <view wx:if="{{items.length === 0}}" class="budget-none">这个类型下还没有分类。</view>
+      <!-- 排序态：透明触摸层吃住拖动，避免列表跟着滚 -->
+      <view wx:if="{{sortMode}}" class="drag-catcher"
+            bindtouchstart="onListTouchStart" catchtouchmove="onListTouchMove"
+            bindtouchend="onListTouchEnd" bindtouchcancel="onListTouchEnd"></view>
     </view>
     <view class="sheet-note">分类下还有账单时不能删除，先把账单改到别的分类。</view>
     <view class="page-tail"></view>
@@ -25,11 +36,11 @@
 <view class="fab" bindtap="openAdd">＋ 新增分类</view>
 
 <view class="mask" wx:if="{{sheet}}" bindtap="closeSheet"></view>
-<view class="sheet" wx:if="{{sheet}}">
+<view class="sheet" wx:if="{{sheet}}" style="bottom:{{keyboardHeight}}px;max-height:{{sheetMaxHeight}}">
   <view class="sheet-head"><text class="sheet-title">{{editing ? '编辑分类' : '新增分类'}}</text><text class="sheet-close" bindtap="closeSheet">取消</text></view>
   <scroll-view class="sheet-body" scroll-y>
-    <view class="field"><text class="field-label">名称</text><input class="field-input" value="{{form.name}}" placeholder="比如：宠物" placeholder-style="color:#9ba19c" bindinput="onName" maxlength="8" /></view>
-    <view class="field"><text class="field-label">图标（一个 emoji）</text><input class="field-input" value="{{form.icon}}" placeholder="🐾" placeholder-style="color:#9ba19c" bindinput="onIcon" maxlength="6" /></view>
+    <view class="field"><text class="field-label">名称</text><input class="field-input" value="{{form.name}}" placeholder="比如：宠物" placeholder-style="color:#9ba19c" bindinput="onName" maxlength="8" adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeightChange" /></view>
+    <view class="field"><text class="field-label">图标（一个 emoji）</text><input class="field-input" value="{{form.icon}}" placeholder="🐾" placeholder-style="color:#9ba19c" bindinput="onIcon" maxlength="6" adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeightChange" /></view>
     <view class="field">
       <text class="field-label">类型</text>
       <view class="segment">
@@ -39,7 +50,7 @@
     </view>
     <view class="field" wx:if="{{form.type === 'expense'}}">
       <text class="field-label">本月预算（元，0 表示不设）</text>
-      <input class="field-input" type="digit" value="{{form.budget}}" placeholder="0.00" placeholder-style="color:#9ba19c" bindinput="onBudget" />
+      <input class="field-input" type="digit" value="{{form.budget}}" placeholder="0.00" placeholder-style="color:#9ba19c" bindinput="onBudget" adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeightChange" />
     </view>
     <view class="sheet-note">预算记在月份里，每月 1 号按新月份重新设置。超支只提醒，不阻止记账。</view>
   </scroll-view>

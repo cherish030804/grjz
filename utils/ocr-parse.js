@@ -1,5 +1,6 @@
 // 支付截图文字 -> 记账草稿。
 // OCR 服务返回的文本、或用户粘贴的账单文字，都走这一个解析器。
+// 备注统一拼成「付款对象 + 交易单号」，例如：拼多多 450000054620261111413599748
 const F = require('./format');
 
 const SAMPLE = [
@@ -12,8 +13,33 @@ const SAMPLE = [
   '订单号  4200002398202611088812',
 ].join('\n');
 
+// 微信「交易详情」页那种截图：商户名在金额附近，单号是独立的一行字段
+const SAMPLE_ORDER = [
+  '拼多多',
+  '等518万+人喜欢',
+  '小程序',
+  '拼着买才便宜',
+  '服务',
+  '交易详情',
+  '-132.00',
+  '拼多多',
+  '当前状态  支付成功',
+  '支付时间  2026年11月11日 11:47:06',
+  '商品  商户单号 XP2526111112004692646850043',
+  '71',
+  '收单机构  财付通支付科技有限公司',
+  '支付方式  零钱通',
+  '交易单号  450000054620261111413599748',
+  '商户单号  XP2526111112004692646850043',
+  '71',
+].join('\n');
+
 const HEADER_WORDS = /^(微信支付|支付宝|账单|账单详情|交易成功|支付成功|付款成功|已完成|收付款|交易时间|支付方式|订单信息|服务通知)$/;
-const NOISE_LINE = /(订单号|单号|流水号|交易单号|商户单号|订单编号|支付时间|创建时间)/;
+const NOISE_LINE = /(订单号|单号|流水号|交易号|支付时间|创建时间|交易时间)/;
+// 只作为字段名、不能当商户名的行
+const FIELD_LINE = /(当前状态|支付时间|交易时间|商品说明|商品名称|收单机构|支付方式|付款方式|交易单号|商户单号|订单号|交易详情|小程序|喜欢|人喜欢|状态|备注|拼着买|科技有限公司|零钱通|支付成功)/;
+const LABEL_ONLY = /^(服务|交易详情|小程序|喜欢|当前状态|支付成功|商品|收单机构|支付方式|付款方式|状态|备注|金额|合计)$/;
+const BRAND = /(拼多多|美团|淘宝|天猫|京东|饿了么|滴滴|肯德基|麦当劳|星巴克|瑞幸|蜜雪|喜茶|奈雪|盒马|山姆|沃尔玛|永辉|屈臣氏|优衣库|名创|抖音|快手|携程|12306|微信|支付宝|咖啡|餐厅|超市|便利店|旗舰店)/;
 
 function cleanLines(text) {
   return String(text || '').replace(/\r/g, '').split('\n')
@@ -45,26 +71,71 @@ function pickAmount(lines) {
   return valid[0].fen;
 }
 
-function pickNote(lines) {
-  const labelled = /(?:收款方|商户名称|商户|收款人|付款给|转账给|交易对方|对方|收款商家|店名)\s*[:：]?\s*(.{2,28})/;
+function amountLineIndex(lines) {
   for (let i = 0; i < lines.length; i++) {
+    if (/[¥￥]/.test(lines[i]) || /^-?\d+\.\d{2}$/.test(lines[i])) return i;
+  }
+  return -1;
+}
+
+// 付款对象：优先「收款方 / 商户名称」这类明确字段，其次在金额附近找品牌名。
+// 关键点：不要再把「单号」「服务」「交易详情」这些字段行当成商户名。
+function pickMerchant(lines, amountLine) {
+  const labelled = /(?:收款方|商户名称|商户|收款人|付款给|转账给|交易对方|对方|收款商家|店名|付款对象)\s*[:：]?\s*(.{2,28})/;
+  for (let i = 0; i < lines.length; i++) {
+    if (NOISE_LINE.test(lines[i])) continue;
     const m = lines[i].match(labelled);
-    if (m) {
-      const val = m[1].replace(/(付款方式|支付方式|支付时间|交易时间|商品说明).*$/, '').trim();
-      if (val && !/^\d/.test(val)) return val;
+    if (!m) continue;
+    const val = m[1].replace(/(付款方式|支付方式|支付时间|交易时间|商品说明).*$/, '').trim();
+    if (val && /[\u4e00-\u9fa5A-Za-z]/.test(val) && !/^\d/.test(val) && !/\d{4,}/.test(val)) return val;
+  }
+
+  const candidates = [];
+  lines.forEach(function (l, i) {
+    if (!/[\u4e00-\u9fa5A-Za-z]/.test(l)) return;
+    if (/[¥￥\d]/.test(l)) return;                       // 含金额 / 单号 / 人数
+    if (l.length < 2 || l.length > 16) return;
+    if (HEADER_WORDS.test(l) || NOISE_LINE.test(l) || FIELD_LINE.test(l) || LABEL_ONLY.test(l)) return;
+    let score = 0;
+    if (BRAND.test(l)) score += 30;                     // 已知平台名最可信
+    if (amountLine >= 0 && Math.abs(i - amountLine) <= 2) score += 20; // 金额下方那行通常是商户
+    if (i <= 6) score += 6;
+    if (l.length <= 6) score += 4;
+    score -= i * 0.2;
+    candidates.push({ value: l, score: score });
+  });
+  if (!candidates.length) return '';
+  candidates.sort(function (a, b) { return b.score - a.score; });
+  return candidates[0].value;
+}
+
+// 交易单号：优先「交易单号」，其次订单号 / 流水号；支持标签与号码分两行的 OCR 结果。
+function pickTradeNo(lines) {
+  const label = /(?:交易单号|支付订单号|商户订单号|订单编号|订单号|流水号|交易号|商户单号)\s*[:：]?\s*([A-Za-z0-9]{8,})/;
+  const groups = [/交易单号|支付订单号/, /订单号|订单编号|商户订单号/, /流水号|交易号/, /商户单号/];
+  for (let g = 0; g < groups.length; g++) {
+    for (let i = 0; i < lines.length; i++) {
+      if (!groups[g].test(lines[i])) continue;
+      const m = lines[i].match(label);
+      if (m) return m[1];
     }
   }
-  const shop = /(咖啡|餐厅|饭店|超市|便利店|商城|旗舰店|书店|药房|医院|影院|地铁|打车|出行|酒店|面馆|茶饮|面包|水果|生鲜|有限公司)/;
+  // 标签单独一行，号码在下面一两行
   for (let i = 0; i < lines.length; i++) {
-    if (shop.test(lines[i]) && !NOISE_LINE.test(lines[i]) && !/[¥￥\d]{6,}/.test(lines[i])) {
-      return lines[i].replace(/[¥￥]\s*-?\d+(\.\d+)?/g, '').trim();
+    if (!/(交易单号|订单号|流水号|商户单号)/.test(lines[i])) continue;
+    for (let j = i + 1; j <= i + 2 && j < lines.length; j++) {
+      const m = lines[j].match(/^([0-9]{12,}|[A-Za-z0-9]{16,})$/);
+      if (m) return m[1];
     }
   }
-  for (let i = 0; i < lines.length; i++) {
-    const l = lines[i];
-    if (/[\u4e00-\u9fa5]/.test(l) && !HEADER_WORDS.test(l) && !NOISE_LINE.test(l) && l.length <= 24 && !/^\d/.test(l)) return l;
-  }
-  return '';
+  const m = lines.join(' ').match(/(?:^|\s)(\d{16,})(?:\s|$)/);
+  return m ? m[1] : '';
+}
+
+function buildNote(merchant, tradeNo) {
+  if (!merchant) return tradeNo;
+  if (!tradeNo) return merchant;
+  return merchant + ' ' + tradeNo;
 }
 
 function pickTime(lines) {
@@ -116,7 +187,9 @@ function parse(text, options) {
   const lines = cleanLines(text);
   const joined = lines.join('\n');
   const amountFen = pickAmount(lines);
-  const note = pickNote(lines);
+  const merchant = pickMerchant(lines, amountLineIndex(lines));
+  const tradeNo = pickTradeNo(lines);
+  const note = buildNote(merchant, tradeNo);
   const hit = pickTime(lines);
   const now = new Date();
   const date = hit ? hit.date : F.formatDate(now);
@@ -137,12 +210,15 @@ function parse(text, options) {
   }
   const missing = [];
   if (!amountFen) missing.push('金额');
-  if (!note) missing.push('商户');
+  if (!merchant) missing.push('付款对象');
+  if (!tradeNo) missing.push('交易单号');
   if (!hit) missing.push('时间');
   return {
     ok: !!amountFen,
     amountFen: amountFen,
     amountText: amountFen ? F.money(amountFen) : '',
+    merchant: merchant,
+    tradeNo: tradeNo,
     note: note,
     date: date,
     time: time,
@@ -156,4 +232,4 @@ function parse(text, options) {
   };
 }
 
-module.exports = { parse, SAMPLE };
+module.exports = { parse, SAMPLE, SAMPLE_ORDER, pickMerchant, pickTradeNo, buildNote };

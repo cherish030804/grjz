@@ -1,3 +1,4 @@
+const KB = require('../../utils/keyboard');
 const F = require('../../utils/format');
 const S = require('../../utils/store');
 const A = require('../../utils/analytics');
@@ -7,7 +8,7 @@ const TYPES = [
   { key: 'bank', name: '银行卡' }, { key: 'cash', name: '现金' }, { key: 'other', name: '其他' },
 ];
 
-Page({
+Page(KB.withKeyboard({
   data: {
     items: [], sheet: false, editing: false,
     typeNames: TYPES.map(function (t) { return t.name; }),
@@ -90,4 +91,4 @@ Page({
     this.refresh();
     wx.showToast({ title: '已设为默认账户', icon: 'none' });
   },
-});
+}));

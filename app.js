@@ -1,4 +1,5 @@
 const store = require('./utils/store');
+const KB = require('./utils/keyboard');
 
 App({
   globalData: {
@@ -10,5 +11,7 @@ App({
 
   onLaunch() {
     store.init();
+    // 键盘高度全局广播：固定弹层靠它抬到键盘上方，见 utils/keyboard.js
+    KB.broadcast();
   },
 });

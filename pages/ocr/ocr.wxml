@@ -1,4 +1,4 @@
-<scroll-view class="page ocr-page" scroll-y enhanced show-scrollbar="{{false}}">
+<scroll-view class="page ocr-page" scroll-y enhanced show-scrollbar="{{false}}" style="padding-bottom:{{keyboardHeight}}px">
   <view class="wrap">
     <view class="ocr-head">
       <text class="h1">截图识别</text>
@@ -27,9 +27,9 @@
     <!-- 第二步：文字解析 -->
     <view class="card text-card" wx:if="{{stage !== 'result' && stage !== 'failed'}}">
       <view class="section-head"><text class="section-title">2 · 粘贴截图上的文字</text><text class="link-more" bindtap="useSample">填入示例</text></view>
-      <textarea class="field-area ocr-area" value="{{text}}" placeholder="把整段账单文字粘在这里，一行一条也可以" placeholder-style="color:#9ba19c" bindinput="onText" maxlength="2000" />
+      <textarea class="field-area ocr-area" value="{{text}}" placeholder="把整段账单文字粘在这里，一行一条也可以" placeholder-style="color:#9ba19c" bindinput="onText" maxlength="2000" adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeightChange" />
       <button class="btn-primary ocr-btn" bindtap="parseText">解析文字并填充</button>
-      <view class="sheet-note">解析只在本机做，不上传文字。正则会找金额（¥38.50）、商户、时间和账户来源，识别不到就提示手动记账。</view>
+      <view class="sheet-note">解析只在本机做，不上传文字。会找出金额、付款对象、交易单号、时间和账户来源，备注自动拼成「付款对象 + 交易单号」。</view>
     </view>
 
     <!-- 识别失败 -->
@@ -42,7 +42,7 @@
     </view>
 
     <!-- 结果确认 -->
-    <view class="card result-card enter" wx:if="{{stage === 'result'}}">
+    <view class="card result-card" wx:if="{{stage === 'result'}}">
       <view class="section-head"><text class="section-title">3 · 核对一下</text><text class="small muted">改完再填进表单</text></view>
       <view class="result-amount num">¥{{result.amountText}}</view>
       <view class="result-type">
@@ -51,7 +51,7 @@
       </view>
       <view class="result-row">
         <text class="result-key">备注</text>
-        <input class="result-input grow" value="{{result.note}}" bindinput="onNote" maxlength="40" placeholder="商户名" placeholder-style="color:#9ba19c" />
+        <input class="result-input grow" value="{{result.note}}" bindinput="onNote" maxlength="60" placeholder="付款对象 + 交易单号" placeholder-style="color:#9ba19c" adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeightChange" />
       </view>
       <picker range="{{categoryNames}}" value="{{categoryIndex}}" bindchange="onCategory">
         <view class="result-row"><text class="result-key">分类</text><text class="result-val grow">{{result.categoryName || '未匹配，点这里选'}}</text><text class="legend-arrow">›</text></view>

@@ -1,27 +1,30 @@
+const KB = require('../../utils/keyboard');
 const F = require('../../utils/format');
 const S = require('../../utils/store');
+const R = require('../../utils/reorder');
 
-Page({
+Page(KB.withKeyboard({
   data: {
     type: 'expense', items: [], sheet: false, editing: false,
+    sortMode: false, dragIndex: -1, manualOrder: false,
     form: { id: '', name: '', icon: '', type: 'expense', budget: '0' },
   },
-  onLoad() { this.refresh(); },
+  onLoad() {
+    this._dragIndex = -1;
+    this._dragMoved = false;
+    this._listRects = [];
+    this._orderDirty = false;
+    this.refresh();
+  },
   onShow() { if (!this.data.sheet) this.refresh(); },
 
   refresh() {
     const month = F.thisMonth();
     const cb = S.getBudget(month).category_budgets || {};
     const bills = S.getBills();
-    const lastUsed = {};
-    bills.forEach(function (b) {
-      const t = b.time || '';
-      if (!lastUsed[b.category_id] || t > lastUsed[b.category_id]) lastUsed[b.category_id] = t;
-    });
-    const items = S.getCategories().filter((c) => c.type === this.data.type).sort(function (a, b) {
-      const diff = (lastUsed[b.id] || '').localeCompare(lastUsed[a.id] || '');
-      return diff || (a.sort || 0) - (b.sort || 0);
-    }).map(function (c) {
+    const mode = S.getCategorySortMode();
+    const ordered = R.orderCategories(S.getCategories(), this.data.type, bills, mode);
+    const items = ordered.map(function (c) {
       const set = cb[c.id] || 0;
       let count = 0;
       bills.forEach(function (b) { if (b.category_id === c.id) count += 1; });
@@ -30,10 +33,85 @@ Page({
         subText: (set ? '预算 ' + F.money(set) + ' / 月 · ' : '未设预算 · ') + count + ' 笔账单',
       };
     });
-    this.setData({ items: items });
+    this.setData({ items: items, manualOrder: mode === 'manual' });
   },
 
-  switchType(e) { this.setData({ type: e.currentTarget.dataset.type }); this.refresh(); },
+  switchType(e) {
+    this.setData({ type: e.currentTarget.dataset.type, sortMode: false, dragIndex: -1 });
+    this._dragIndex = -1;
+    this.refresh();
+  },
+
+  // ---- 拖动排序 ----
+  toggleSort() {
+    if (this.data.sortMode) { this.exitSort(); return; }
+    const that = this;
+    this._dragIndex = -1;
+    this._dragMoved = false;
+    this._listRects = [];
+    this.setData({ sortMode: true, dragIndex: -1, sheet: false }, function () {
+      that.measureRows();
+    });
+  },
+
+  exitSort() {
+    this._dragIndex = -1;
+    this.setData({ sortMode: false, dragIndex: -1 });
+    this.refresh();
+    if (this._orderDirty) {
+      this._orderDirty = false;
+      wx.showToast({ title: '顺序已保存', icon: 'none' });
+    }
+  },
+
+  restoreAuto() {
+    S.resetCategoryOrder();
+    this.refresh();
+    wx.showToast({ title: '已恢复按最近使用排序', icon: 'none' });
+  },
+
+  measureRows() {
+    const that = this;
+    if (typeof wx === 'undefined' || !wx.createSelectorQuery) return;
+    wx.createSelectorQuery().in(that).selectAll('.line-item').boundingClientRect(function (rects) {
+      that._listRects = rects || [];
+    }).exec();
+  },
+
+  onListTouchStart(e) {
+    if (!this.data.sortMode) return;
+    const t = e.touches && e.touches[0];
+    if (!t) return;
+    const idx = R.hitIndex(this._listRects, t.clientX, t.clientY);
+    if (idx < 0 || idx >= this.data.items.length) return;
+    this._dragIndex = idx;
+    this._dragMoved = false;
+    this.setData({ dragIndex: idx });
+  },
+
+  onListTouchMove(e) {
+    if (!this.data.sortMode || this._dragIndex < 0) return;
+    const t = e.touches && e.touches[0];
+    if (!t) return;
+    const items = this.data.items;
+    const to = R.hitIndex(this._listRects, t.clientX, t.clientY);
+    if (to < 0 || to >= items.length || to === this._dragIndex) return;
+    const next = R.moveItem(items, this._dragIndex, to);
+    this._dragIndex = to;
+    this._dragMoved = true;
+    this.setData({ items: next, dragIndex: to });
+  },
+
+  onListTouchEnd() {
+    if (!this.data.sortMode) return;
+    const wasDragging = this._dragIndex >= 0 && this._dragMoved === true;
+    this._dragIndex = -1;
+    this.setData({ dragIndex: -1 });
+    if (!wasDragging) return;
+    S.reorderCategories(this.data.items.map(function (c) { return c.id; }));
+    this._orderDirty = true;
+  },
+
   openAdd() {
     this.setData({ sheet: true, editing: false, form: { id: '', name: '', icon: '📦', type: this.data.type, budget: '0' } });
   },
@@ -103,4 +181,4 @@ Page({
       },
     });
   },
-});
+}));

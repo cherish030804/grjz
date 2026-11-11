@@ -21,7 +21,8 @@
 .result-row { display: flex; flex-direction: row; align-items: center; min-height: 92rpx; border-bottom: 1rpx solid var(--line); }
 .result-key { width: 100rpx; flex-shrink: 0; font-size: 26rpx; color: var(--muted); }
 .result-val { font-size: 26rpx; text-align: right; }
-.result-input { height: 68rpx; background: var(--surface); border-radius: var(--r-sm); padding: 0 16rpx; font-size: 26rpx; }
+/* 结果行的备注是可编辑输入框，用白底 + 边框和卡片的灰底区分开 */
+.result-input { height: 68rpx; background: var(--bg); border: 1rpx solid var(--line-strong); border-radius: var(--r-sm); padding: 0 16rpx; font-size: 26rpx; }
 .result-missing { font-size: 22rpx; color: var(--amber); margin-top: 16rpx; line-height: 1.6; }
 .section { margin-top: 48rpx; }
 .list-card { padding: 0 var(--s3); }

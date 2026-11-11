@@ -58,7 +58,7 @@
 /* 统一筛选弹层 */
 .search-box { height: 64rpx; background: var(--surface); border-radius: var(--r-sm); display: flex; align-items: center; padding: 0 16rpx; }
 .search-glyph { font-size: 30rpx; color: var(--faint); margin-right: 8rpx; }
-.search-input { flex: 1; min-width: 0; font-size: 24rpx; }
+.search-input { flex: 1; min-width: 0; height: 64rpx; font-size: 24rpx; }
 .search-clear { color: var(--faint); font-size: 32rpx; padding-left: 12rpx; }
 .note-box { flex: none; width: 100%; box-sizing: border-box; }
 
@@ -75,3 +75,4 @@
 .field-tip { font-size: 22rpx; color: var(--faint); margin-left: 12rpx; }
 .filter-sheet .sheet-body { padding-right: 4rpx; }
 .filter-sheet .tag-chip { margin: 0 16rpx 16rpx 0; }
+.tag-scope { font-size: 19rpx; color: var(--faint); margin-left: 6rpx; }

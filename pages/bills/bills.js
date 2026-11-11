@@ -1,3 +1,4 @@
+const KB = require('../../utils/keyboard');
 const F = require('../../utils/format');
 const S = require('../../utils/store');
 const A = require('../../utils/analytics');
@@ -12,7 +13,7 @@ const QUICK_RANGES = [
   { key: 'year', label: '今年' },
 ];
 
-Page({
+Page(KB.withKeyboard({
   data: {
     month: '', monthLabel: '', navLabel: '',
     // 时间：按月（默认本月） / 自定义区间
@@ -23,7 +24,7 @@ Page({
     // 条件：账户 / 分类 / 标签 / 收支类型 / 备注，留空即不限
     accountId: '', accountLabel: '全部账户', accounts: [],
     categoryIds: [], categoryOptions: [],
-    tagIds: [], tagOptions: [], tagList: [], tagPanelOpen: false,
+    tagIds: [], tagOptions: [], tagList: [], tagPanelOpen: false, tagScopeText: '',
     typeFilter: '', noteKeyword: '',
     summary: { incomeText: '0.00', expenseText: '0.00', balanceText: '0.00', count: 0 },
     groups: [], hasAnyBills: false,
@@ -65,7 +66,8 @@ Page({
   refresh() {
     const d = this.data;
     const r = this.range();
-    const cats = S.getCategories(), tags = S.getTags(), accounts = S.getAccounts();
+    // 标签选项与记账页一致：最近用过的排前面
+    const cats = S.getCategories(), tags = S.getTagsOrdered(), accounts = S.getAccounts();
     const allBills = S.getBills();
     const decorated = A.decorate(allBills, cats, tags, accounts);
     // base = 除「标签」以外的全部筛选结果。标签收支面板基于它统计，
@@ -74,7 +76,13 @@ Page({
       start: r.start, end: r.end, accountId: d.accountId,
       categoryIds: d.categoryIds, noteKeyword: d.noteKeyword, type: d.typeFilter,
     });
-    const tagList = A.tagBreakdown(base, tags, d.tagIds);
+    // 两套标签可能在统计里同名，给每行补一个「支 / 收」标记
+    const tagList = A.tagBreakdown(base, tags, d.tagIds).map(function (t) {
+      const own = tags.find(function (x) { return x.id === t.id; });
+      return Object.assign({}, t, {
+        scopeMark: own ? (S.tagType(own) === 'income' ? '收' : '支') : '?',
+      });
+    });
     const filtered = d.tagIds.length
       ? A.filterBills(base, { tagIds: d.tagIds, tagMatch: 'any' })
       : base;
@@ -93,8 +101,18 @@ Page({
     const categoryOptions = cats.map(function (c) {
       return { id: c.id, name: c.name, selected: d.categoryIds.indexOf(c.id) >= 0 };
     });
-    const tagOptions = tags.map(function (t) {
-      return { id: t.id, name: t.name, selected: d.tagIds.indexOf(t.id) >= 0 };
+    // 选定「仅支出 / 仅收入」时，标签候选也只给对应的一套；
+    // 「全部」时两套并列，仍按最近使用顺序排。
+    const scopedTags = d.typeFilter
+      ? tags.filter(function (t) { return S.tagType(t) === d.typeFilter; })
+      : tags;
+    const tagOptions = scopedTags.map(function (t) {
+      return {
+        id: t.id, name: t.name, selected: d.tagIds.indexOf(t.id) >= 0,
+        // 「全部」时两套并列，同名标签靠这个小标记区分
+        showScope: !d.typeFilter,
+        scopeMark: S.tagType(t) === 'income' ? '收' : '支',
+      };
     });
     const namesOf = function (ids, list) {
       return ids.map(function (id) {
@@ -133,6 +151,8 @@ Page({
       groups: groups,
       tagList: tagList,
       tagOptions: tagOptions,
+      tagScopeText: d.typeFilter === 'income' ? '仅显示收入标签'
+        : (d.typeFilter === 'expense' ? '仅显示支出标签' : '支出与收入两套标签'),
       categoryOptions: categoryOptions,
       quickRanges: quickRanges,
       hasAnyBills: allBills.length > 0,
@@ -232,7 +252,14 @@ Page({
   },
   clearTags() { this.setData({ tagIds: [] }); this._offsets = {}; this.refresh(); },
   switchTypeFilter(e) {
-    this.setData({ typeFilter: e.currentTarget.dataset.type || '' });
+    const next = e.currentTarget.dataset.type || '';
+    const patch = { typeFilter: next };
+    // 换成另一套标签时，把不属于这套的已选标签清掉，避免出现看不见的筛选条件
+    if (next) {
+      const owned = S.getTags(next).map(function (t) { return t.id; });
+      patch.tagIds = this.data.tagIds.filter(function (id) { return owned.indexOf(id) >= 0; });
+    }
+    this.setData(patch);
     this._offsets = {};
     this.refresh();
   },
@@ -327,7 +354,7 @@ Page({
     wx.showToast({ title: '示例账本已载入', icon: 'none' });
   },
   goRecord() { wx.switchTab({ url: '/pages/index/index' }); },
-});
+}));
 
 function quickStart(key) {
   const today = F.today();

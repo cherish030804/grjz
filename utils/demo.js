@@ -58,10 +58,10 @@ function buildDemo() {
   for (let m = 0; m < 3; m++) {
     const d = F.addMonths(F.startOfMonth(today), -m);
     d.setDate(10);
-    if (d <= today) push(d, 'income', 'cat_i0', 1280000, '本月工资', [], 2);
+    if (d <= today) push(d, 'income', 'cat_i0', 1280000, '本月工资', ['tag_i0'], 2);
   }
-  push(F.addDays(today, -12), 'income', 'cat_i1', 68000, '周末兼职', [], 1);
-  push(F.addDays(today, -26), 'income', 'cat_i3', 18800, '节日红包', [], 0);
+  push(F.addDays(today, -12), 'income', 'cat_i1', 68000, '周末兼职', ['tag_i2'], 1);
+  push(F.addDays(today, -26), 'income', 'cat_i3', 18800, '节日红包', ['tag_i3'], 0);
 
   const accounts = [
     { id: 'acc_0', name: '微信', type: 'wechat', initial_balance: 1200000, sort: 0 },

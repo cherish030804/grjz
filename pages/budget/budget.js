@@ -1,8 +1,9 @@
+const KB = require('../../utils/keyboard');
 const F = require('../../utils/format');
 const S = require('../../utils/store');
 const A = require('../../utils/analytics');
 
-Page({
+Page(KB.withKeyboard({
   data: {
     month: '', monthLabel: '', totalInput: '0', items: [],
     preview: { isSet: false, isOver: false, state: 'ok', pct: 0, width: 0, spentText: '0.00', setText: '0.00' },
@@ -51,4 +52,4 @@ Page({
     this.refresh();
     wx.showToast({ title: '预算已保存', icon: 'none' });
   },
-});
+}));

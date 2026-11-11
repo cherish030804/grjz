@@ -40,7 +40,7 @@
     <view class="tag-panel card" wx:if="{{tagPanelOpen && tagList.length}}">
       <view class="tag-panel-head small muted">按当前筛选条件统计，点标签可进一步筛选</view>
       <view wx:for="{{tagList}}" wx:key="id" class="tag-stat-row {{item.selected ? 'is-on' : ''}}" data-id="{{item.id}}" bindtap="toggleTagFilter">
-        <text class="tag-stat-name ellipsis">{{item.selected ? '✓ ' : ''}}#{{item.name}}</text>
+        <text class="tag-stat-name ellipsis">{{item.selected ? '✓ ' : ''}}#{{item.name}}<text class="tag-scope">{{item.scopeMark}}</text></text>
         <text class="tag-stat-count small muted num">{{item.count}} 笔</text>
         <text class="tag-stat-num small num">支 {{item.expenseText}}</text>
         <text class="tag-stat-num small num income">收 {{item.incomeText}}</text>
@@ -89,7 +89,7 @@
 
   <!-- 统一筛选：时间 / 账户 / 分类 / 标签 / 收支类型 / 备注 -->
   <view class="mask" wx:if="{{filterSheet}}" bindtap="closeFilterSheet"></view>
-  <view class="sheet filter-sheet" wx:if="{{filterSheet}}">
+  <view class="sheet filter-sheet" wx:if="{{filterSheet}}" style="bottom:{{keyboardHeight}}px;max-height:{{sheetMaxHeight}}">
     <view class="sheet-head">
       <text class="sheet-title">筛选</text>
       <text class="sheet-close" bindtap="closeFilterSheet">完成</text>
@@ -146,16 +146,16 @@
         <view wx:for="{{categoryOptions}}" wx:key="id" class="chip tag-chip {{item.selected ? 'is-on' : ''}}" data-id="{{item.id}}" bindtap="toggleCategoryFilter">{{item.name}}</view>
       </view>
 
-      <text class="field-label field-gap">标签<text class="field-tip">可多选，命中任一即可</text></text>
+      <text class="field-label field-gap">标签<text class="field-tip">{{tagScopeText}} · 可多选，命中任一即可</text></text>
       <view class="tag-wrap">
         <view class="chip tag-chip {{tagIds.length ? '' : 'is-on'}}" bindtap="clearTags">不限</view>
-        <view wx:for="{{tagOptions}}" wx:key="id" class="chip tag-chip {{item.selected ? 'is-on' : ''}}" data-id="{{item.id}}" bindtap="toggleTagFilter">#{{item.name}}</view>
+        <view wx:for="{{tagOptions}}" wx:key="id" class="chip tag-chip {{item.selected ? 'is-on' : ''}}" data-id="{{item.id}}" bindtap="toggleTagFilter">#{{item.name}}<text wx:if="{{item.showScope}}" class="tag-scope">{{item.scopeMark}}</text></view>
       </view>
 
       <text class="field-label field-gap">备注<text class="field-tip">留空即不限</text></text>
       <view class="search-box note-box">
         <text class="search-glyph">⌕</text>
-        <input class="search-input" value="{{noteKeyword}}" placeholder="备注包含…" placeholder-style="color:#9ba19c" bindinput="onNoteKeyword" confirm-type="search" />
+        <input class="search-input" value="{{noteKeyword}}" placeholder="备注包含…" placeholder-style="color:#9ba19c" bindinput="onNoteKeyword" confirm-type="search" adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeightChange" />
         <text class="search-clear" wx:if="{{noteKeyword}}" bindtap="clearNoteKeyword">×</text>
       </view>
 
