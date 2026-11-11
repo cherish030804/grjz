@@ -90,8 +90,44 @@ step('index keypad + save', () => {
   p.closeSheet.call(p);
   const before = S.getBills().length;
   p.save.call(p);
-  if (S.getBills().length !== before + 1) throw new Error('save did not add a bill');
-  console.log(' ok save ->', S.getBills().length, 'bills');
+  if (S.getBills().length !== before) throw new Error('save wrote to store before confirmation');
+  if (!p.data.confirmSheet) throw new Error('confirm sheet not shown');
+  const c = p.data.confirm;
+  if (c.amountText !== '¥38.50') throw new Error('confirm amount wrong: ' + c.amountText);
+  if (c.typeText !== '支出' || c.okText !== '确认记下') throw new Error('confirm type/button wrong');
+  if (!c.categoryText || !c.accountText || !c.dateText) throw new Error('confirm detail missing');
+  if (c.noteText !== '冒烟测试') throw new Error('confirm note wrong: ' + c.noteText);
+  // 返回修改：不写库，表单原样保留
+  p.cancelConfirm.call(p);
+  if (p.data.confirmSheet) throw new Error('cancel did not close confirm sheet');
+  if (S.getBills().length !== before) throw new Error('cancel wrote to store');
+  if (p.data.amountText !== '38.50' || p.data.note !== '冒烟测试') throw new Error('cancel cleared the form');
+  // 再次保存并确认，才真正落库
+  p.save.call(p);
+  p.confirmSave.call(p);
+  if (S.getBills().length !== before + 1) throw new Error('confirmSave did not add a bill');
+  if (p.data.confirmSheet) throw new Error('confirmSave left sheet open');
+  if (p.data.amountText !== '0') throw new Error('form not reset after save');
+  console.log(' ok confirm save ->', S.getBills().length, 'bills');
+});
+step('index edit requires confirmation', () => {
+  const p = mount('index');
+  const bill = S.getBills()[0];
+  if (!bill) throw new Error('no bill to edit');
+  p.applyBill.call(p, bill, true);
+  const before = S.getBills().length;
+  p.save.call(p);
+  if (!p.data.confirmSheet) throw new Error('edit did not show confirm sheet');
+  if (p.data.confirm.title !== '确认修改这笔账' || p.data.confirm.okText !== '确认修改') {
+    throw new Error('edit confirm wording wrong');
+  }
+  if (S.getBills().length !== before) throw new Error('edit save wrote before confirmation');
+  p.cancelConfirm.call(p);
+  if (S.getBills().length !== before) throw new Error('edit cancel changed store');
+  p.save.call(p);
+  p.confirmSave.call(p);
+  if (S.getBills().length !== before) throw new Error('edit confirm should not add a bill');
+  console.log(' ok edit confirm, bills unchanged', before);
 });
 step('bills unified filter + list', () => {
   const p = pages.bills;

@@ -20,6 +20,8 @@ Page({
     isEdit: false, editId: '', keypadOn: true,
     source: 'manual', screenshot_path: '',
     heroHint: '',
+    // 保存前确认：confirmSheet 打开时表单冻结，只有确认后才真正写库
+    confirmSheet: false, confirm: {},
   },
 
   onLoad() {
@@ -29,6 +31,8 @@ Page({
 
   onShow() {
     this.refresh();
+    // 确认框等待用户核对时，不要用编辑/识别草稿覆盖当前表单
+    if (this.data.confirmSheet) return;
     this.consumePending();
   },
 
@@ -194,7 +198,9 @@ Page({
   onDateChange(e) { this.setData({ date: e.detail.value }); this.refresh(); },
   onTimeChange(e) { this.setData({ time: e.detail.value }); this.refresh(); },
 
+  // 第一步：校验后只弹出核对层，绝不写库
   save() {
+    if (this._confirmOpen) return;
     const d = this.data;
     const fen = F.yuanToFen(d.amountStr || '0');
     if (!fen || fen <= 0) { wx.showToast({ title: '先输入金额', icon: 'none' }); return; }
@@ -208,6 +214,45 @@ Page({
       source: d.source || 'manual', screenshot_path: d.screenshot_path || '',
     };
 
+    const cat = S.getCategories().find(function (c) { return c.id === d.categoryId; });
+    this._pendingPayload = payload;
+    this._confirmOpen = true;
+    this.setData({
+      sheet: '', confirmSheet: true,
+      confirm: {
+        title: d.isEdit ? '确认修改这笔账' : '确认记下这笔账',
+        okText: d.isEdit ? '确认修改' : '确认记下',
+        typeText: d.type === 'income' ? '收入' : '支出',
+        amountText: '¥' + F.money(fen),
+        isIncome: d.type === 'income',
+        categoryText: cat ? cat.name : '未分类',
+        accountText: d.accountName,
+        dateText: d.date + ' ' + d.time,
+        tagsText: d.tagsText || '无标签',
+        noteText: (d.note || '').trim() || '无备注',
+        hintText: d.isEdit
+          ? '确认后会覆盖这笔账单原来的内容；点「返回修改」不保存。'
+          : '请核对无误后再确认；点「返回修改」不会记下这笔账。',
+      },
+    });
+  },
+
+  // 返回修改 / 点遮罩：丢弃待写数据，表单原样保留
+  cancelConfirm() {
+    this._confirmOpen = false;
+    this._pendingPayload = null;
+    this.setData({ confirmSheet: false });
+  },
+
+  // 第二步：用户核对通过，才真正落库
+  confirmSave() {
+    const payload = this._pendingPayload;
+    if (!payload) { this.cancelConfirm(); return; }
+    const d = this.data;
+    this._confirmOpen = false;
+    this._pendingPayload = null;
+    this.setData({ confirmSheet: false });
+
     if (d.isEdit) {
       S.updateBill(d.editId, payload);
       wx.showToast({ title: '已更新', icon: 'success' });
@@ -217,7 +262,7 @@ Page({
     }
 
     S.addBill(payload);
-    wx.showToast({ title: '已记下 ' + F.money(fen), icon: 'none', duration: 1200 });
+    wx.showToast({ title: '已记下 ' + F.money(payload.amount), icon: 'none', duration: 1200 });
     // 金额、备注、标签清空，分类和账户留着，方便连续记
     this.setData({ amountStr: '', amountText: '0', amountFen: 0, note: '', noteDraft: '', tagIds: [], source: 'manual', screenshot_path: '' });
     this.refresh();

@@ -62,3 +62,16 @@
 .save-btn { height: 88rpx; }
 
 /* 弹层内容：通用样式在 app.wxss，这里只留本页差异 */
+
+/* 保存前核对弹层 */
+.confirm-amount-wrap { display: flex; flex-direction: column; align-items: center; padding: 8rpx 0 32rpx; border-bottom: 1rpx solid var(--line); }
+.confirm-type { font-size: 24rpx; color: var(--muted); }
+.confirm-amount { font-size: 76rpx; font-weight: 600; line-height: 1.35; margin-top: 8rpx; }
+.confirm-amount.income { color: var(--mint-deep); }
+.confirm-row { display: flex; flex-direction: row; align-items: center; min-height: 80rpx; border-bottom: 1rpx solid var(--line); }
+.confirm-key { width: 150rpx; flex-shrink: 0; font-size: 26rpx; color: var(--muted); }
+.confirm-val { flex: 1; min-width: 0; text-align: right; font-size: 26rpx; }
+.confirm-hint { font-size: 22rpx; color: var(--faint); line-height: 1.7; margin-top: 24rpx; }
+.confirm-foot { display: flex; flex-direction: row; align-items: center; }
+.confirm-foot button { flex: 1; width: auto; min-width: 0; }
+.confirm-ok { margin-left: 16rpx; }
