@@ -2,11 +2,13 @@ const KB = require('../../utils/keyboard');
 const F = require('../../utils/format');
 const S = require('../../utils/store');
 const A = require('../../utils/analytics');
+const INS = require('../../utils/insight');
 
 Page(KB.withKeyboard({
   data: {
     month: '', monthLabel: '', totalInput: '0', items: [],
     preview: { isSet: false, isOver: false, state: 'ok', pct: 0, width: 0, spentText: '0.00', setText: '0.00' },
+    carryOver: false, rolloverHint: '',
   },
   onLoad() { this.setData({ month: F.thisMonth() }); this.refresh(); },
   onShow() { if (this.data.month && !this._dirty) this.refresh(); },
@@ -19,14 +21,23 @@ Page(KB.withKeyboard({
       return { id: c.id, name: c.name, icon: c.icon, value: fen ? F.money(fen).replace(/,/g, '') : '' };
     });
     const preview = A.budgetProgress(month, S.getBills(), S.getCategories(), b).total;
+    const roll = INS.rollover(month, S.getBills(), S.getBudgets());
+    const daily = INS.dailyAvailable(month, roll.spent, roll.effective, F.today());
     const mk = month.split('-');
     this.setData({
       monthLabel: mk[0] + '年' + Number(mk[1]) + '月',
       totalInput: b.total_budget ? F.money(b.total_budget).replace(/,/g, '') : '',
       items: items, preview: preview,
+      carryOver: !!b.carry_over,
+      rolloverHint: roll.enabled
+        ? '上月结余 ' + roll.prevLeftoverText + ' 已滚入，本月可用 ' + roll.effectiveText
+          + '；剩下 ' + daily.remainingDays + ' 天，日均可用 ' + daily.perDayText + '。' + daily.paceHint
+        : '上月结余 ' + roll.prevLeftoverText + ' 未滚入。开启后本月额度 = 本月预算 + 上月未花完的部分（超支不滚负数）。',
     });
     this._dirty = false;
   },
+
+  toggleCarry() { this.setData({ carryOver: !this.data.carryOver }); this._dirty = true; },
 
   onMonth(e) { this.setData({ month: e.detail.value }); this.refresh(); },
   onTotal(e) { this.setData({ totalInput: e.detail.value }); this._dirty = true; },
@@ -48,7 +59,7 @@ Page(KB.withKeyboard({
       if (fen === null || fen < 0) { wx.showToast({ title: item.name + ' 的预算不对', icon: 'none' }); return; }
       if (fen > 0) map[item.id] = fen;
     }
-    S.setBudget(this.data.month, total, map);
+    S.setBudget(this.data.month, total, map, { carry_over: this.data.carryOver });
     this.refresh();
     wx.showToast({ title: '预算已保存', icon: 'none' });
   },

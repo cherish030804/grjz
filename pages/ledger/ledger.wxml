@@ -23,7 +23,7 @@
           <view class="line-icon">{{bill.icon}}</view>
           <view class="grow">
             <view class="row between"><text class="h3">{{bill.categoryName}}</text><text class="body num {{bill.isIncome ? 'income' : ''}}">{{bill.amountText}}</text></view>
-            <view class="small muted ellipsis"><text wx:if="{{bill.note}}">{{bill.note}} · </text>{{bill.accountName}} {{bill.timeText}}</view>
+            <view class="small muted ellipsis"><text wx:if="{{bill.isTransfer}}" class="transfer-badge">转账</text><text wx:if="{{bill.note}}">{{bill.note}} · </text>{{bill.accountName}} {{bill.timeText}}</view>
             <view class="tiny" wx:if="{{bill.tagsText}}">{{bill.tagsText}}</view>
           </view>
           <text class="legend-arrow">›</text>

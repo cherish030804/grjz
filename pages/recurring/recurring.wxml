@@ -1,0 +1,153 @@
+<scroll-view class="page recurring-page" scroll-y style="padding-bottom:{{keyboardHeight}}px">
+  <view class="wrap">
+    <view class="rules-head">
+      <text class="h1">周期账单</text>
+      <text class="small muted">房租、订阅、工资这类固定支出，漏了可以一次补回来</text>
+      <text class="rules-help" bindtap="goGuide">第一次用？看使用说明 ›</text>
+    </view>
+
+    <view class="segment rules-segment">
+      <view class="segment-item {{pane === 'templates' ? 'is-on' : ''}}" data-pane="templates" bindtap="switchPane">周期模板</view>
+      <view class="segment-item {{pane === 'board' ? 'is-on' : ''}}" data-pane="board" bindtap="switchPane">订阅看板</view>
+    </view>
+
+    <block wx:if="{{pane === 'templates'}}">
+      <view class="section">
+        <view class="section-head">
+          <text class="section-title">到期待补记</text>
+          <text class="caption">{{dueCount}} 期 · ¥{{dueTotalText}}</text>
+        </view>
+        <view class="card">
+          <view wx:for="{{dueRows}}" wx:key="id" class="rule-row">
+            <view class="grow">
+              <view class="row between"><text class="h3">{{item.name}}</text><text class="body num">¥{{item.amountText}}</text></view>
+              <text class="small muted">{{item.count}} 期 · {{item.datesText}}</text>
+            </view>
+            <view class="rule-actions">
+              <text class="rule-act" data-id="{{item.id}}" bindtap="generateDue" aria-label="补记这一条">补记</text>
+            </view>
+          </view>
+          <view wx:if="{{!dueRows.length}}" class="empty-inline">目前没有到期的周期账单。小程序没有后台定时，只在你打开时比对日期，由你确认后才写入账本。</view>
+        </view>
+      </view>
+      <button wx:if="{{dueRows.length}}" class="btn-primary rules-btn" bindtap="generateDue" aria-label="补记全部到期账单">＋ 补记全部 {{dueCount}} 期</button>
+
+      <view class="section">
+        <view class="section-head"><text class="section-title">本机模板</text><text class="caption">{{rows.length}} 条</text></view>
+        <view class="card">
+          <view wx:for="{{rows}}" wx:key="id" class="rule-row">
+            <view class="grow">
+              <view class="row between">
+                <text class="h3">{{item.name}}</text>
+                <text class="badge {{item.enabled ? 'badge-mint' : 'badge-line'}}" data-id="{{item.id}}" bindtap="toggleRow" aria-label="启用或停用模板">{{item.enabled ? '启用' : '停用'}}</text>
+              </view>
+              <text class="small muted">{{item.typeText}} · ¥{{item.amountText}} · {{item.cadenceText}}</text>
+              <text class="small muted">{{item.categoryText}} · {{item.accountText}}</text>
+              <text class="tiny">{{item.lastText}}<text wx:if="{{item.dueCount}}"> · 待补 {{item.dueCount}} 期</text></text>
+            </view>
+            <view class="rule-actions">
+              <text class="rule-act" data-id="{{item.id}}" bindtap="openEditor" aria-label="编辑模板">改</text>
+              <text class="rule-act warn" data-id="{{item.id}}" bindtap="deleteRow" aria-label="删除模板">删</text>
+            </view>
+          </view>
+          <view wx:if="{{!rows.length}}" class="empty-inline">还没有模板。把「房租」「会员」这类每月固定要记的存成模板，打开时漏了就能一次补记。</view>
+        </view>
+      </view>
+      <button class="btn-primary rules-btn" bindtap="openEditor" aria-label="新增周期模板">＋ 新增周期模板</button>
+      <view class="sheet-note">新建模板从今天起算到期，下一个周期才提醒，不会倒补历史账单。补记是一次整体操作，可以用「我的 → 撤销上一步」整体撤回。模板随账号隔离，切换账号自动换一套。</view>
+      <view class="sheet-note">金额单位为元；每月 29/30/31 日遇到小月会自动落到月末。停用的模板不参与补记，已记下的账单不受影响。</view>
+    </block>
+
+    <block wx:else>
+      <view class="section">
+        <view class="section-head"><text class="section-title">订阅年化估算</text><text class="caption">近 12 个月</text></view>
+        <view class="card board-total">
+          <text class="label">按实际扣费估算的年支出</text>
+          <text class="display num">¥{{subYearlyText}}</text>
+          <text class="small muted">{{subCount}} 个订阅 · 数据来自打了「订阅 / 会员 / 自动续费 / 包月 / 包年」标签的账单</text>
+        </view>
+      </view>
+      <view class="section">
+        <view class="section-head"><text class="section-title">按商户聚合</text><text class="caption">不含账户间转账</text></view>
+        <view class="card">
+          <view wx:for="{{subRows}}" wx:key="name" class="rule-row">
+            <view class="grow">
+              <view class="row between"><text class="h3">{{item.name}}</text><text class="body num">¥{{item.totalText}}</text></view>
+              <text class="small muted">{{item.count}} 笔 · 平均 ¥{{item.avgText}} · 年化 ¥{{item.yearlyText}}</text>
+              <text class="tiny">最近 {{item.last}} · 预计下次 {{item.next}}</text>
+            </view>
+          </view>
+          <view wx:if="{{!subRows.length}}" class="empty-inline">近 12 个月没有识别到订阅支出。给这类账单打上「订阅」标签，这里就会自动汇总年化金额与下次扣费日。</view>
+        </view>
+      </view>
+      <view class="sheet-note">看板只读、估算：用同一商户近 12 个月的扣费间隔推算下次扣费日，不联网、不读取任何订阅服务，也不会自动扣款或改写账单。</view>
+    </block>
+
+    <view class="page-tail"></view>
+  </view>
+</scroll-view>
+
+<view class="mask" wx:if="{{showEditor}}" bindtap="closeEditor"></view>
+<view class="sheet" wx:if="{{showEditor}}" style="bottom:{{keyboardHeight}}px;max-height:{{sheetMaxHeight}}">
+  <view class="sheet-head">
+    <text class="sheet-title">{{editId ? '编辑周期模板' : '新增周期模板'}}</text>
+    <text class="sheet-close" bindtap="closeEditor" aria-label="取消">取消</text>
+  </view>
+  <scroll-view class="sheet-body" scroll-y>
+    <view class="field">
+      <text class="field-label">名称</text>
+      <input class="field-input" value="{{form.name}}" data-field="name" placeholder="例如：房租、云会员、工资" placeholder-style="color:#9ba19c" bindinput="onFormInput" maxlength="16" adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeightChange" />
+    </view>
+    <view class="field">
+      <text class="field-label">金额（元）</text>
+      <input class="field-input num" type="digit" value="{{form.amount}}" data-field="amount" placeholder="0.00" placeholder-style="color:#9ba19c" bindinput="onFormInput" adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeightChange" />
+    </view>
+    <view class="field">
+      <text class="field-label">收支类型</text>
+      <view class="segment">
+        <view class="segment-item {{form.type === 'expense' ? 'is-on' : ''}}" data-type="expense" bindtap="pickType">支出</view>
+        <view class="segment-item {{form.type === 'income' ? 'is-on' : ''}}" data-type="income" bindtap="pickType">收入</view>
+      </view>
+    </view>
+    <view class="field">
+      <text class="field-label">周期</text>
+      <view class="segment">
+        <view class="segment-item {{form.cadence === 'monthly' ? 'is-on' : ''}}" data-cadence="monthly" bindtap="pickCadence">每月</view>
+        <view class="segment-item {{form.cadence === 'weekly' ? 'is-on' : ''}}" data-cadence="weekly" bindtap="pickCadence">每周</view>
+      </view>
+    </view>
+    <view class="field">
+      <text class="field-label">{{form.cadence === 'weekly' ? '星期几' : '每月几号'}}</text>
+      <picker mode="selector" range="{{dayNames}}" value="{{dayIndex}}" bindchange="onDay">
+        <view class="field-pick">{{dayNames[dayIndex] || '暂未选择'}}</view>
+      </picker>
+    </view>
+    <view class="field">
+      <text class="field-label">每隔几{{form.cadence === 'weekly' ? '周' : '月'}}（1–12）</text>
+      <input class="field-input num" type="number" value="{{form.interval}}" data-field="interval" placeholder="1" placeholder-style="color:#9ba19c" bindinput="onFormInput" adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeightChange" />
+    </view>
+    <view class="field">
+      <text class="field-label">分类</text>
+      <picker mode="selector" range="{{categoryNames}}" value="{{categoryIndex}}" bindchange="onCategory">
+        <view class="field-pick">{{categoryNames[categoryIndex] || '暂未选择'}}</view>
+      </picker>
+    </view>
+    <view class="field">
+      <text class="field-label">账户</text>
+      <picker mode="selector" range="{{accountNames}}" value="{{accountIndex}}" bindchange="onAccount">
+        <view class="field-pick">{{accountNames[accountIndex] || '暂未选择'}}</view>
+      </picker>
+    </view>
+    <view class="field">
+      <text class="field-label">备注（写进补记账单）</text>
+      <input class="field-input" value="{{form.note}}" data-field="note" placeholder="可留空，默认用模板名" placeholder-style="color:#9ba19c" bindinput="onFormInput" maxlength="60" adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeightChange" />
+    </view>
+    <view class="field">
+      <text class="field-label">状态</text>
+      <view class="chip {{form.enabled ? 'is-on' : 'is-outline'}}" bindtap="toggleEnabled" aria-label="启用或停用">{{form.enabled ? '已启用' : '已停用'}}</view>
+    </view>
+    <view class="form-error" wx:if="{{formError}}">{{formError}}</view>
+    <view class="sheet-note">模板只存这台手机，随当前账号的账本一起隔离，不上传、不联网、不设置后台提醒。</view>
+  </scroll-view>
+  <view class="sheet-foot"><button class="btn-primary" bindtap="saveEditor">保存</button></view>
+</view>

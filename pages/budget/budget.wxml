@@ -29,8 +29,19 @@
       <view class="preview-note" wx:if="{{!preview.isSet}}">还没设总预算，设了才能看整体进度。</view>
     </view>
 
+    <view class="card rollover-card">
+      <view class="row between">
+        <view class="grow">
+          <text class="h3">滚存上月结余</text>
+          <text class="small muted">把上月没花完的预算加到本月额度</text>
+        </view>
+        <view class="chip {{carryOver ? 'is-on' : 'is-outline'}}" bindtap="toggleCarry">{{carryOver ? '已开启' : '未开启'}}</view>
+      </view>
+      <text class="tiny muted rollover-hint">{{rolloverHint}}</text>
+    </view>
+
     <button class="btn-primary save-btn" bindtap="save">保存这个月的预算</button>
-    <view class="sheet-note">预算只按月份存，每月 1 号会是一个新的月份。超支只做提醒，不阻止记账。</view>
+    <view class="sheet-note">预算只按月份存，每月 1 号会是一个新的月份。超支只做提醒，不阻止记账；滚存开关也按月保存。</view>
     <view class="page-tail"></view>
   </view>
 </scroll-view>

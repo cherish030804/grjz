@@ -29,22 +29,30 @@
         <text class="sum-value num">{{summary.balanceText}}</text>
       </view>
     </view>
-    <view class="count-line"><text class="count-scope ellipsis">{{summary.count}} 笔 · {{scopeText}}</text><text class="nowrap">左滑可编辑或删除</text></view>
+    <view class="count-line"><text class="count-scope ellipsis">{{summary.count}} 笔 · {{scopeText}}</text><text class="nowrap">左滑：详情 / 编辑 / 删除</text></view>
     <view class="tag-toggle row between" wx:if="{{tagList.length}}" bindtap="toggleTagPanel">
-      <text>标签收支 · {{tagList.length}} 个标签</text>
+      <text>标签收支 · {{tagList.length}} 个标签（支出 / 收入分开）</text>
       <text class="link-more">{{tagPanelOpen ? '收起 ▴' : '展开 ▾'}}</text>
     </view>
   </view>
 
   <scroll-view class="list" scroll-y enhanced show-scrollbar="{{false}}">
     <view class="tag-panel card" wx:if="{{tagPanelOpen && tagList.length}}">
-      <view class="tag-panel-head small muted">按当前筛选条件统计，点标签可进一步筛选</view>
-      <view wx:for="{{tagList}}" wx:key="id" class="tag-stat-row {{item.selected ? 'is-on' : ''}}" data-id="{{item.id}}" bindtap="toggleTagFilter">
-        <text class="tag-stat-name ellipsis">{{item.selected ? '✓ ' : ''}}#{{item.name}}<text class="tag-scope">{{item.scopeMark}}</text></text>
-        <text class="tag-stat-count small muted num">{{item.count}} 笔</text>
-        <text class="tag-stat-num small num">支 {{item.expenseText}}</text>
-        <text class="tag-stat-num small num income">收 {{item.incomeText}}</text>
-      </view>
+      <view class="tag-panel-head small muted">按当前筛选条件统计，两套标签分开列，点标签可进一步筛选</view>
+      <block wx:for="{{tagStatGroups}}" wx:for-item="group" wx:key="key">
+        <view wx:if="{{group.items.length}}" class="scope-group-head">
+          <text class="scope-group-title">{{group.label}}</text>
+          <text class="field-tip">{{group.count}} 个</text>
+        </view>
+        <view wx:for="{{group.items}}" wx:for-item="tag" wx:key="id"
+              class="tag-stat-row {{tag.selected ? 'is-on' : ''}}"
+              data-id="{{tag.id}}" data-group="{{group.key}}" bindtap="toggleTagFilter">
+          <text class="tag-stat-name ellipsis">{{tag.selected ? '✓ ' : ''}}#{{tag.name}}</text>
+          <text class="tag-stat-count small muted num">{{tag.count}} 笔</text>
+          <text class="tag-stat-num small num">支 {{tag.expenseText}}</text>
+          <text class="tag-stat-num small num income">收 {{tag.incomeText}}</text>
+        </view>
+      </block>
       <view class="tag-panel-foot small muted" wx:if="{{tagIds.length}}">已选 {{tagIds.length}} 个标签 · <text class="link-more" bindtap="clearTags">清除标签筛选</text></view>
     </view>
 
@@ -56,6 +64,7 @@
         </view>
         <view wx:for="{{item.items}}" wx:for-item="bill" wx:for-index="bi" wx:key="id" class="bill-wrap">
           <view class="bill-actions">
+            <view class="act act-detail" data-id="{{bill.id}}" catchtap="openDetail">详情</view>
             <view class="act act-edit" data-id="{{bill.id}}" catchtap="editBill">编辑</view>
             <view class="act act-del" data-id="{{bill.id}}" catchtap="deleteBill">删除</view>
           </view>
@@ -68,7 +77,7 @@
                 <text class="bill-cat">{{bill.categoryName}}</text>
                 <text class="bill-amount num {{bill.isIncome ? 'income' : ''}}">{{bill.amountText}}</text>
               </view>
-              <view class="bill-sub ellipsis"><text wx:if="{{bill.source === 'ocr'}}" class="ocr-badge">识别</text><text wx:if="{{bill.note}}">{{bill.note}} · </text>{{bill.accountName}} {{bill.timeText}}</view>
+              <view class="bill-sub ellipsis"><text wx:if="{{bill.isTransfer}}" class="transfer-badge">转账 · 不计收支</text><text wx:if="{{bill.source === 'ocr'}}" class="ocr-badge">识别</text><text wx:if="{{bill.note}}">{{bill.note}} · </text>{{bill.accountName}} {{bill.timeText}}</view>
               <view class="bill-tags ellipsis" wx:if="{{bill.tagsText}}">{{bill.tagsText}}</view>
             </view>
           </view>
@@ -140,17 +149,37 @@
         <view class="segment-item {{typeFilter === 'income' ? 'is-on' : ''}}" data-type="income" bindtap="switchTypeFilter">仅收入</view>
       </view>
 
-      <text class="field-label field-gap">分类<text class="field-tip">可多选，留空即不限</text></text>
-      <view class="tag-wrap">
-        <view class="chip tag-chip {{categoryIds.length ? '' : 'is-on'}}" bindtap="clearCategories">不限</view>
-        <view wx:for="{{categoryOptions}}" wx:key="id" class="chip tag-chip {{item.selected ? 'is-on' : ''}}" data-id="{{item.id}}" bindtap="toggleCategoryFilter">{{item.name}}</view>
-      </view>
+      <text class="field-label field-gap">分类<text class="field-tip">支出与收入分开选，各自可多选</text></text>
+      <block wx:for="{{categoryGroups}}" wx:for-item="group" wx:key="key">
+        <view class="scope-group-head">
+          <text class="scope-group-title">{{group.label}}</text>
+          <text class="field-tip">{{group.countText}}</text>
+        </view>
+        <view class="tag-wrap">
+          <view class="chip tag-chip {{group.selectedCount ? '' : 'is-on'}} {{group.disabled ? 'is-disabled' : ''}}"
+                data-group="{{group.key}}" bindtap="clearCategories">不限</view>
+          <view wx:for="{{group.options}}" wx:for-item="opt" wx:key="id"
+                class="chip tag-chip {{opt.selected ? 'is-on' : ''}} {{group.disabled ? 'is-disabled' : ''}}"
+                data-id="{{opt.id}}" data-group="{{group.key}}" bindtap="toggleCategoryFilter">{{opt.name}}</view>
+          <text wx:if="{{!group.options.length}}" class="scope-group-empty">这一套还没有分类</text>
+        </view>
+      </block>
 
-      <text class="field-label field-gap">标签<text class="field-tip">{{tagScopeText}} · 可多选，命中任一即可</text></text>
-      <view class="tag-wrap">
-        <view class="chip tag-chip {{tagIds.length ? '' : 'is-on'}}" bindtap="clearTags">不限</view>
-        <view wx:for="{{tagOptions}}" wx:key="id" class="chip tag-chip {{item.selected ? 'is-on' : ''}}" data-id="{{item.id}}" bindtap="toggleTagFilter">#{{item.name}}<text wx:if="{{item.showScope}}" class="tag-scope">{{item.scopeMark}}</text></view>
-      </view>
+      <text class="field-label field-gap">标签<text class="field-tip">支出与收入分开选，各自可多选</text></text>
+      <block wx:for="{{tagGroups}}" wx:for-item="group" wx:key="key">
+        <view class="scope-group-head">
+          <text class="scope-group-title">{{group.label}}</text>
+          <text class="field-tip">{{group.countText}}</text>
+        </view>
+        <view class="tag-wrap">
+          <view class="chip tag-chip {{group.selectedCount ? '' : 'is-on'}} {{group.disabled ? 'is-disabled' : ''}}"
+                data-group="{{group.key}}" bindtap="clearTags">不限</view>
+          <view wx:for="{{group.options}}" wx:for-item="opt" wx:key="id"
+                class="chip tag-chip {{opt.selected ? 'is-on' : ''}} {{group.disabled ? 'is-disabled' : ''}}"
+                data-id="{{opt.id}}" data-group="{{group.key}}" bindtap="toggleTagFilter">#{{opt.name}}</view>
+          <text wx:if="{{!group.options.length}}" class="scope-group-empty">这一套还没有标签</text>
+        </view>
+      </block>
 
       <text class="field-label field-gap">备注<text class="field-tip">留空即不限</text></text>
       <view class="search-box note-box">
@@ -159,8 +188,129 @@
         <text class="search-clear" wx:if="{{noteKeyword}}" bindtap="clearNoteKeyword">×</text>
       </view>
 
-      <view class="sheet-note">条件即时生效：汇总卡片、标签收支和账单列表会同步更新。分类 / 标签 / 备注可以单独指定，也可以任意组合；不设条件即表示不限。</view>
+      <view class="sheet-note">条件即时生效：汇总卡片、标签收支和账单列表会同步更新。分类与标签按支出 / 收入分成两套，各自独立多选、各自「不限」；收支选「仅支出 / 仅收入」时另一套会置灰并自动清掉已选。备注可以单独指定，也可以任意组合；不设条件即表示不限。</view>
     </scroll-view>
     <view class="sheet-foot"><button class="btn-secondary" bindtap="clearFilters">重置全部筛选（回到本月）</button></view>
+  </view>
+
+  <!-- 就地编辑：不跳首页，独立表单，改完只动这一笔 -->
+  <view class="mask" wx:if="{{editSheet}}" bindtap="closeEdit"></view>
+  <view class="sheet edit-sheet" wx:if="{{editSheet}}" style="bottom:{{keyboardHeight}}px;max-height:{{sheetMaxHeight}}">
+    <view class="sheet-head">
+      <text class="sheet-title">编辑这笔账单</text>
+      <text class="sheet-close" bindtap="closeEdit">取消</text>
+    </view>
+    <scroll-view class="sheet-body" scroll-y>
+      <view class="edit-amount">
+        <view class="segment edit-type">
+          <view class="segment-item {{edit.type === 'expense' ? 'is-on' : ''}}" data-type="expense" bindtap="editSwitchType">支出</view>
+          <view class="segment-item {{edit.type === 'income' ? 'is-on' : ''}}" data-type="income" bindtap="editSwitchType">收入</view>
+        </view>
+        <view class="edit-amount-line">
+          <text class="edit-cny">¥</text>
+          <text class="edit-num num {{edit.amountStr ? '' : 'is-zero'}}">{{edit.amountStr || '0'}}</text>
+        </view>
+        <view class="edit-keys">
+          <view wx:for="{{keys}}" wx:key="*this" class="edit-key {{item === '⌫' ? 'is-fn' : ''}}" data-key="{{item}}" bindtap="editPressKey">{{item}}</view>
+        </view>
+      </view>
+
+      <text class="field-label">分类</text>
+      <view class="tag-wrap">
+        <view wx:for="{{edit.categories}}" wx:key="id" class="chip tag-chip {{item.selected ? 'is-on' : ''}}" data-id="{{item.id}}" bindtap="editChooseCategory">{{item.name}}</view>
+      </view>
+
+      <text class="field-label field-gap">账户</text>
+      <view class="tag-wrap">
+        <view wx:for="{{edit.accounts}}" wx:key="id" class="chip tag-chip {{item.selected ? 'is-on' : ''}}" data-id="{{item.id}}" bindtap="editChooseAccount">{{item.name}}</view>
+      </view>
+
+      <text class="field-label field-gap">标签<text class="field-tip">可多选，留空即无</text></text>
+      <view class="tag-wrap" wx:if="{{edit.tags.length}}">
+        <view wx:for="{{edit.tags}}" wx:key="id" class="chip tag-chip {{item.selected ? 'is-on' : ''}}" data-id="{{item.id}}" bindtap="editToggleTag">{{item.name}}</view>
+      </view>
+      <view class="sheet-note" wx:else>这一套还没有标签，可在「我的 → 规则与模板」或标签管理里新增。</view>
+
+      <text class="field-label field-gap">日期与时间</text>
+      <view class="edit-time-row">
+        <picker mode="date" value="{{edit.date}}" bindchange="editOnDate">
+          <view class="custom-pick num">{{edit.date}}</view>
+        </picker>
+        <picker mode="time" value="{{edit.time}}" bindchange="editOnTime">
+          <view class="custom-pick num">{{edit.time}}</view>
+        </picker>
+      </view>
+
+      <text class="field-label field-gap">备注</text>
+      <view class="search-box note-box">
+        <input class="search-input" value="{{edit.note}}" placeholder="写点什么，方便以后找" placeholder-style="color:#9ba19c" maxlength="60"
+               bindinput="editOnNote" adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeightChange" />
+        <text class="search-clear" wx:if="{{edit.note}}" bindtap="editClearNote">×</text>
+      </view>
+
+      <view class="edit-error" wx:if="{{edit.error}}">{{edit.error}}</view>
+      <view class="sheet-note">只改这一笔，不会影响首页正在填的内容；保存后可在「我的 → 撤销上一步」还原。</view>
+    </scroll-view>
+    <view class="sheet-foot detail-foot">
+      <button class="btn-secondary grow" bindtap="closeEdit">取消</button>
+      <button class="btn-primary grow" bindtap="saveEdit">保存</button>
+    </view>
+  </view>
+
+  <!-- 保存前的二次确认 -->
+  <view class="mask" wx:if="{{editConfirm}}" bindtap="cancelEditConfirm"></view>
+  <view class="sheet confirm-sheet" wx:if="{{editConfirm}}" style="bottom:{{keyboardHeight}}px;max-height:{{sheetMaxHeight}}">
+    <view class="sheet-head">
+      <text class="sheet-title">确认修改这笔账</text>
+      <text class="sheet-close" bindtap="cancelEditConfirm">返回修改</text>
+    </view>
+    <scroll-view class="sheet-body" scroll-y>
+      <view class="confirm-amount-wrap">
+        <text class="confirm-type">{{editConfirmData.typeText}}</text>
+        <text class="confirm-amount num {{editConfirmData.isIncome ? 'income' : ''}}">{{editConfirmData.amountText}}</text>
+      </view>
+      <view class="confirm-row"><text class="confirm-key">分类</text><text class="confirm-val ellipsis">{{editConfirmData.categoryText}}</text></view>
+      <view class="confirm-row"><text class="confirm-key">账户</text><text class="confirm-val ellipsis">{{editConfirmData.accountText}}</text></view>
+      <view class="confirm-row"><text class="confirm-key">日期时间</text><text class="confirm-val num">{{editConfirmData.dateText}}</text></view>
+      <view class="confirm-row"><text class="confirm-key">标签</text><text class="confirm-val ellipsis">{{editConfirmData.tagsText}}</text></view>
+      <view class="confirm-row"><text class="confirm-key">备注</text><text class="confirm-val ellipsis">{{editConfirmData.noteText}}</text></view>
+      <view class="confirm-hint">确认后覆盖这笔账单原来的内容；点「返回修改」不保存。</view>
+    </scroll-view>
+    <view class="sheet-foot detail-foot">
+      <button class="btn-secondary grow" bindtap="cancelEditConfirm">返回修改</button>
+      <button class="btn-primary grow" bindtap="confirmEdit">确认修改</button>
+    </view>
+  </view>
+
+  <!-- 账单详情：备注、账户、时间等完整展示，长文本不截断 -->
+  <view class="mask" wx:if="{{detailSheet}}" bindtap="closeDetail"></view>
+  <view class="sheet detail-sheet" wx:if="{{detailSheet}}">
+    <view class="sheet-head">
+      <text class="sheet-title">账单详情</text>
+      <text class="sheet-close" bindtap="closeDetail">关闭</text>
+    </view>
+    <scroll-view class="sheet-body" scroll-y>
+      <view class="detail-hero">
+        <view class="detail-icon">{{detail.icon}}</view>
+        <view class="grow">
+          <text class="detail-cat">{{detail.categoryName}}</text>
+          <text class="detail-hero-sub">{{detail.kindText}}<text wx:if="{{detail.isTransfer}}"> · 不计收支</text></text>
+        </view>
+        <text class="detail-amount {{detail.isIncome ? 'income' : ''}}">{{detail.amountText}}</text>
+      </view>
+
+      <view class="detail-rows">
+        <view wx:for="{{detail.rows}}" wx:key="label" class="detail-row {{item.multiline ? 'is-multiline' : ''}}">
+          <text class="detail-label">{{item.label}}</text>
+          <text class="detail-value {{item.strong ? 'is-strong' : ''}}">{{item.value}}</text>
+        </view>
+      </view>
+
+      <view class="detail-tip" wx:if="{{detail.isTransfer}}">转账由一进一出两条组成，另一条在对方账户里，合计不影响收支。</view>
+    </scroll-view>
+    <view class="sheet-foot detail-foot">
+      <button class="btn-secondary grow" bindtap="closeDetail">关闭</button>
+      <button class="btn-primary grow {{detail.isTransfer ? 'is-disabled' : ''}}" bindtap="editFromDetail">编辑</button>
+    </view>
   </view>
 </view>

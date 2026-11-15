@@ -113,7 +113,7 @@ Page(KB.withKeyboard({
   },
 
   openAdd() {
-    this.setData({ sheet: true, editing: false, form: { id: '', name: '', icon: '📦', type: this.data.type, budget: '0' } });
+    this.setData({ sheet: true, editing: false, form: { id: '', name: '', icon: '类', type: this.data.type, budget: '0' } });
   },
   openEdit(e) {
     const id = e.currentTarget.dataset.id;
@@ -145,7 +145,7 @@ Page(KB.withKeyboard({
     const exists = S.getCategories().some(function (c) { return c.name === name && c.id !== f.id && c.type === f.type; });
     if (exists) { wx.showToast({ title: '已经有同名分类了', icon: 'none' }); return; }
 
-    const payload = { name: name, icon: (f.icon || '').trim() || '📦', type: f.type };
+    const payload = { name: name, icon: (f.icon || '').trim() || '类', type: f.type };
     const res = f.id ? S.updateCategory(f.id, payload) : S.addCategory(payload);
     if (!res.ok) { wx.showToast({ title: '保存失败', icon: 'none' }); return; }
     const id = res.data.id;
@@ -163,9 +163,16 @@ Page(KB.withKeyboard({
 
   remove() {
     const id = this.data.form.id;
+    const name = (this.data.form.name || '').trim() || '这个分类';
     const that = this;
     wx.showModal({
-      title: '删除这个分类？', content: '有账单的分类不能删除。', confirmText: '删除', confirmColor: '#CF4327',
+      // 1.7：把「归档」说在前面。用户最怕的是删了分类后历史账变成「未分类」，
+      // 这里明说历史名字会被冻结保留，删除的只是「以后还能不能选它」。
+      title: '归档并删除这个分类？',
+      content: '删除后「' + name + '」不再出现在记账选项里，已记的账不会变：'
+        + '这些账单会保留当时的分类名「' + name + '」，在明细、统计和 Excel 导出里仍按原分类显示，'
+        + '不会被改成「其他」或「未分类」。以后新记账不能再选它。',
+      confirmText: '归档并删除', confirmColor: '#CF4327',
       success(res) {
         if (!res.confirm) return;
         const out = S.removeCategory(id);
@@ -177,7 +184,7 @@ Page(KB.withKeyboard({
         S.setBudget(month, b.total_budget, cb);
         that.setData({ sheet: false });
         that.refresh();
-        wx.showToast({ title: '已删除', icon: 'none' });
+        wx.showToast({ title: '已归档并删除，历史账未变', icon: 'none' });
       },
     });
   },

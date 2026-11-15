@@ -1,0 +1,139 @@
+<scroll-view class="page rules-page" scroll-y style="padding-bottom:{{keyboardHeight}}px">
+  <view class="wrap">
+    <view class="rules-head">
+      <text class="h1">规则与模板</text>
+      <text class="small muted">只影响预填，不改写你已经确认过的内容</text>
+    </view>
+
+    <view class="segment rules-segment">
+      <view class="segment-item {{pane === 'rules' ? 'is-on' : ''}}" data-pane="rules" bindtap="switchPane">自动分类规则</view>
+      <view class="segment-item {{pane === 'templates' ? 'is-on' : ''}}" data-pane="templates" bindtap="switchPane">常用模板</view>
+    </view>
+
+    <block wx:if="{{pane === 'rules'}}">
+      <view class="section">
+        <view class="section-head"><text class="section-title">本机规则</text><text class="caption">{{ruleRows.length}} 条</text></view>
+        <view class="card">
+          <view wx:for="{{ruleRows}}" wx:key="id" class="rule-row">
+            <view class="grow">
+              <view class="row between">
+                <text class="h3">{{item.keyword}}</text>
+                <text class="badge {{item.enabled ? 'badge-mint' : 'badge-line'}}" data-id="{{item.id}}" bindtap="toggleRule">{{item.enabled ? '启用' : '停用'}}</text>
+              </view>
+              <text class="small muted">{{item.typeText}} · {{item.matchText}} · {{item.effectText}}</text>
+              <text class="tiny">命中 {{item.hitCount}} 次 · 优先级 {{item.priority}}</text>
+            </view>
+            <view class="rule-actions">
+              <text class="rule-act" data-kind="rule" data-id="{{item.id}}" bindtap="openEditor">改</text>
+              <text class="rule-act warn" data-kind="rule" data-id="{{item.id}}" bindtap="deleteRow">删</text>
+            </view>
+          </view>
+          <view wx:if="{{!ruleRows.length}}" class="empty-inline">还没有规则。加一条「备注包含 X → 分类 Y」，记账和截图识别时会自动预填。</view>
+        </view>
+      </view>
+      <button class="btn-primary rules-btn" data-kind="rule" bindtap="openEditor">＋ 新增规则</button>
+      <button class="btn-secondary rules-btn" bindtap="seedRules">载入常用规则</button>
+      <view class="sheet-note">规则按优先级从高到低匹配第一条，只填空的分类 / 账户、补标签，不会覆盖你手动选过的值。规则表随账号隔离，切换账号自动换一套。</view>
+    </block>
+
+    <block wx:else>
+      <view class="section">
+        <view class="section-head"><text class="section-title">常用模板</text><text class="caption">{{tplRows.length}} 条</text></view>
+        <view class="card">
+          <view wx:for="{{tplRows}}" wx:key="id" class="rule-row">
+            <view class="grow">
+              <view class="row between"><text class="h3">{{item.name}}</text><text class="body num">¥{{item.amountText}}</text></view>
+              <text class="small muted">{{item.typeText}} · {{item.categoryText}} · {{item.accountText}}</text>
+              <text class="tiny">{{item.note}} · 用过 {{item.useCount}} 次</text>
+            </view>
+            <view class="rule-actions">
+              <text class="rule-act" data-id="{{item.id}}" bindtap="useTemplate">用</text>
+              <text class="rule-act" data-kind="template" data-id="{{item.id}}" bindtap="openEditor">改</text>
+              <text class="rule-act warn" data-kind="template" data-id="{{item.id}}" bindtap="deleteRow">删</text>
+            </view>
+          </view>
+          <view wx:if="{{!tplRows.length}}" class="empty-inline">还没有模板。把每天都要记的那笔存成模板，点「用」即可带回记账页。</view>
+        </view>
+      </view>
+      <button class="btn-primary rules-btn" data-kind="template" bindtap="openEditor">＋ 新增模板</button>
+      <button class="btn-secondary rules-btn" bindtap="copyLast">复制上一笔</button>
+      <view class="sheet-note">模板与「复制上一笔」都只是把内容填进表单，仍要你核对后再确认保存，不会直接写进账本。</view>
+    </block>
+
+    <view class="page-tail"></view>
+  </view>
+</scroll-view>
+
+<view class="mask" wx:if="{{showEditor}}" bindtap="closeEditor"></view>
+<view class="sheet" wx:if="{{showEditor}}" style="bottom:{{keyboardHeight}}px;max-height:{{sheetMaxHeight}}">
+  <view class="sheet-head">
+    <text class="sheet-title">{{editor === 'rule' ? (editId ? '编辑规则' : '新增规则') : (editId ? '编辑模板' : '新增模板')}}</text>
+    <text class="sheet-close" bindtap="closeEditor">取消</text>
+  </view>
+  <scroll-view class="sheet-body" scroll-y>
+    <block wx:if="{{editor === 'rule'}}">
+      <view class="field">
+        <text class="field-label">备注里包含什么词</text>
+        <input class="field-input" value="{{form.keyword}}" data-field="keyword" placeholder="例如：包子、滴滴、工资" placeholder-style="color:#9ba19c" bindinput="onFormInput" maxlength="20" adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeightChange" />
+      </view>
+    </block>
+    <block wx:else>
+      <view class="field">
+        <text class="field-label">模板名称</text>
+        <input class="field-input" value="{{form.name}}" data-field="name" placeholder="例如：午饭、地铁通勤" placeholder-style="color:#9ba19c" bindinput="onFormInput" maxlength="16" adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeightChange" />
+      </view>
+      <view class="field">
+        <text class="field-label">金额（元）</text>
+        <input class="field-input num" type="digit" value="{{form.amount}}" data-field="amount" placeholder="0.00" placeholder-style="color:#9ba19c" bindinput="onFormInput" adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeightChange" />
+      </view>
+    </block>
+
+    <view class="field">
+      <text class="field-label">收支类型</text>
+      <view class="segment">
+        <view class="segment-item {{form.type === 'expense' ? 'is-on' : ''}}" data-type="expense" bindtap="pickType">支出</view>
+        <view class="segment-item {{form.type === 'income' ? 'is-on' : ''}}" data-type="income" bindtap="pickType">收入</view>
+      </view>
+    </view>
+    <view class="field">
+      <text class="field-label">分类</text>
+      <picker mode="selector" range="{{categoryNames}}" value="{{categoryIndex}}" bindchange="onCategory">
+        <view class="field-pick">{{categoryNames[categoryIndex] || '暂未选择'}}</view>
+      </picker>
+    </view>
+    <view class="field">
+      <text class="field-label">账户</text>
+      <picker mode="selector" range="{{accountNames}}" value="{{accountIndex}}" bindchange="onAccount">
+        <view class="field-pick">{{accountNames[accountIndex] || '暂未选择'}}</view>
+      </picker>
+    </view>
+
+    <block wx:if="{{editor === 'rule'}}">
+      <view class="field">
+        <text class="field-label">补上的标签（可多选）</text>
+        <view class="tag-wrap">
+          <view wx:for="{{tagOptions}}" wx:key="id" class="chip tag-chip {{item.selected ? 'is-on' : ''}}" data-id="{{item.id}}" bindtap="toggleTag">#{{item.name}}</view>
+        </view>
+        <text class="tiny muted" wx:if="{{!tagOptions.length}}">这个类型下还没有标签，可以先去「标签管理」加。</text>
+      </view>
+      <view class="field">
+        <text class="field-label">优先级（数字越大越先匹配）</text>
+        <input class="field-input num" type="number" value="{{form.priority}}" data-field="priority" placeholder="0" placeholder-style="color:#9ba19c" bindinput="onFormInput" adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeightChange" />
+      </view>
+      <view class="field">
+        <text class="field-label">状态</text>
+        <view class="chip {{form.enabled ? 'is-on' : 'is-outline'}}" bindtap="toggleEnabled">{{form.enabled ? '已启用' : '已停用'}}</view>
+      </view>
+    </block>
+    <block wx:else>
+      <view class="field">
+        <text class="field-label">备注（可留空）</text>
+        <input class="field-input" value="{{form.note}}" data-field="note" placeholder="例如：公司楼下" placeholder-style="color:#9ba19c" bindinput="onFormInput" maxlength="60" adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeightChange" />
+      </view>
+    </block>
+
+    <view class="form-error" wx:if="{{formError}}">{{formError}}</view>
+    <view class="sheet-note">规则与模板都只存这台手机，随当前账号的账本一起隔离，不上传。</view>
+  </scroll-view>
+  <view class="sheet-foot"><button class="btn-primary" bindtap="saveEditor">保存</button></view>
+</view>

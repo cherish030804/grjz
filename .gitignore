@@ -9,3 +9,6 @@ node_modules/
 
 # 开发者工具缓存
 .miniprogram/
+
+# 另一套 AI 工具的本地记忆（与 .workbuddy/memory 重复，不入库）
+.workbuddy-ai/

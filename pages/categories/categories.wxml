@@ -16,7 +16,7 @@
     <view class="list-wrap">
       <view class="card list-card">
         <view wx:for="{{items}}" wx:key="id" class="line-item {{dragIndex === index ? 'is-dragging' : ''}}" data-id="{{item.id}}" bindtap="openEdit">
-          <view class="line-icon cat-emoji">{{item.icon}}</view>
+          <view class="line-icon cat-icon">{{item.icon}}</view>
           <view class="grow"><view class="h3">{{item.name}}</view><view class="small muted">{{item.subText}}</view></view>
           <text wx:if="{{sortMode}}" class="drag-handle">⠿</text>
           <text wx:else class="legend-arrow">›</text>
@@ -40,7 +40,7 @@
   <view class="sheet-head"><text class="sheet-title">{{editing ? '编辑分类' : '新增分类'}}</text><text class="sheet-close" bindtap="closeSheet">取消</text></view>
   <scroll-view class="sheet-body" scroll-y>
     <view class="field"><text class="field-label">名称</text><input class="field-input" value="{{form.name}}" placeholder="比如：宠物" placeholder-style="color:#9ba19c" bindinput="onName" maxlength="8" adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeightChange" /></view>
-    <view class="field"><text class="field-label">图标（一个 emoji）</text><input class="field-input" value="{{form.icon}}" placeholder="🐾" placeholder-style="color:#9ba19c" bindinput="onIcon" maxlength="6" adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeightChange" /></view>
+    <view class="field"><text class="field-label">图标（建议用一个汉字，部分安卓机型显示 emoji 会错位）</text><input class="field-input" value="{{form.icon}}" placeholder="宠" placeholder-style="color:#9ba19c" bindinput="onIcon" maxlength="4" aria-label="分类图标" adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeightChange" /></view>
     <view class="field">
       <text class="field-label">类型</text>
       <view class="segment">

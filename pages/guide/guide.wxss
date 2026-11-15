@@ -1,0 +1,43 @@
+.guide-page { padding-bottom: 0; }
+.wrap { padding: 0 var(--edge); }
+
+.guide-head { padding: 24rpx 0 8rpx; display: flex; flex-direction: column; }
+.guide-head .h1 { margin-bottom: 10rpx; }
+
+.guide-tools { min-height: 80rpx; align-items: center; }
+.guide-tool-gap { margin-left: 28rpx; }
+
+.guide-card { padding: 8rpx 24rpx; margin-bottom: 20rpx; }
+
+.guide-title-row { display: flex; flex-direction: row; align-items: center; min-height: 96rpx; }
+.guide-title-row:active { opacity: 0.7; }
+.guide-glyph {
+  width: 56rpx; height: 56rpx; margin-right: 16rpx; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--surface); border-radius: var(--r-md); font-size: 28rpx; color: var(--mint-deep);
+}
+.guide-title { font-size: 30rpx; font-weight: 600; letter-spacing: -0.3rpx; }
+.guide-caret { font-size: 22rpx; color: var(--muted); flex-shrink: 0; margin-left: 12rpx; }
+
+.guide-what {
+  font-size: 26rpx; line-height: 1.75; color: var(--ink);
+  padding: 16rpx 20rpx; background: var(--surface); border-radius: var(--r-md); margin: 0 0 8rpx;
+}
+
+.guide-block { padding-top: 22rpx; }
+.guide-label { display: block; font-size: 22rpx; color: var(--mint-deep); letter-spacing: 1rpx; margin-bottom: 10rpx; }
+
+.guide-step { display: flex; flex-direction: row; align-items: flex-start; padding: 8rpx 0; }
+.guide-num {
+  width: 34rpx; height: 34rpx; line-height: 34rpx; text-align: center; flex-shrink: 0;
+  margin-right: 14rpx; margin-top: 6rpx;
+  background: var(--mint); color: var(--mint-deep); border-radius: 50%; font-size: 20rpx;
+}
+.guide-bullet { display: flex; flex-direction: row; align-items: flex-start; padding: 6rpx 0; }
+.guide-dot { width: 22rpx; flex-shrink: 0; color: var(--faint); font-size: 26rpx; line-height: 1.7; }
+.guide-text { font-size: 25rpx; line-height: 1.75; color: var(--ink); word-break: break-word; }
+
+.guide-note { margin-top: 20rpx; padding: 18rpx 20rpx; background: var(--surface); border-radius: var(--r-md); }
+.guide-note .guide-label { margin-bottom: 6rpx; }
+
+.guide-foot { padding: 8rpx 0 24rpx; }

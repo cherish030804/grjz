@@ -9,8 +9,12 @@ const app = { globalData: {} };
 let lastPage = null;
 let kbHandler = null;
 let chosenFile = null;
+let clipboard = '';
 const shared = [];
 const opened = [];
+const navs = [];
+const modals = [];
+const toasts = [];
 
 function setPath(obj, key, value) {
   const parts = key.replace(/\[(\d+)\]/g, '.$1').split('.');
@@ -27,11 +31,11 @@ global.wx = {
   setStorageSync: (k, v) => { mem[k] = v; },
   removeStorageSync: (k) => { delete mem[k]; },
   getSystemInfoSync: () => ({ windowWidth: 375, windowHeight: 700, pixelRatio: 2 }),
-  showToast: () => {}, showLoading: () => {}, hideLoading: () => {},
-  showModal: (o) => { if (o.success) o.success({ confirm: false }); },
-  switchTab: () => {}, navigateTo: () => {}, setNavigationBarTitle: () => {},
+  showToast: (o) => { toasts.push(o); }, showLoading: () => {}, hideLoading: () => {},
+  showModal: (o) => { modals.push(o); if (o.success) o.success({ confirm: false }); },
+  switchTab: () => {}, navigateTo: (o) => { navs.push(o && o.url); }, setNavigationBarTitle: () => {},
   setClipboardData: (o) => { if (o.success) o.success(); },
-  getClipboardData: (o) => { if (o.success) o.success({ data: '' }); },
+  getClipboardData: (o) => { if (o.success) o.success({ data: clipboard }); },
   createSelectorQuery: () => {
     const q = {
       in: () => q, select: () => q, selectAll: () => q,
@@ -46,6 +50,17 @@ global.wx = {
     readFileSync: (p) => (p in disk ? disk[p] : ''),
     writeFileSync: (p, data) => { disk[p] = data; },
     unlinkSync: (p) => { delete disk[p]; },
+    // 1.7：导出文件看板需要列目录与取大小；桩件按 disk 的 key 模拟真实文件系统。
+    readdirSync: (dir) => {
+      const prefix = String(dir).replace(/[\\/]+$/, '') + '/';
+      return Object.keys(disk).filter((p) => p.indexOf(prefix) === 0).map((p) => p.slice(prefix.length));
+    },
+    statSync: (p) => {
+      const b = disk[p];
+      const size = b && b.byteLength !== undefined ? b.byteLength
+        : (b && b.length !== undefined ? b.length : 0);
+      return { size: size, isDirectory: () => false };
+    },
   }),
   chooseMessageFile: (o) => { chosenFile ? o.success && o.success({ tempFiles: [chosenFile] }) : o.fail && o.fail({ errMsg: 'cancel' }); },
   shareFileMessage: (o) => { shared.push(o.fileName); if (o.success) o.success(); },
@@ -65,6 +80,10 @@ const R = require(path.join(root, 'utils/reorder'));
 const DEMO = require(path.join(root, 'utils/demo'));
 const EB = require(path.join(root, 'utils/excel-bills'));
 const XLSX = require(path.join(root, 'utils/xlsx'));
+const ZIP = require(path.join(root, 'utils/zip'));
+const BT = require(path.join(root, 'utils/bill-time'));
+const AN = require(path.join(root, 'utils/analytics'));
+const BE = require(path.join(root, 'utils/bill-edit'));
 const { inflateRaw } = require(path.join(root, 'utils/inflate'));
 S.init();
 S.applySeed(DEMO.buildDemo());
@@ -80,14 +99,21 @@ function mount(name, options) {
   require(file);
   const cfg = lastPage;
   if (!cfg) throw new Error('Page() not called in ' + name);
-  const page = Object.assign({}, cfg, { data: JSON.parse(JSON.stringify(cfg.data || {})) });
+  const page = Object.assign({}, cfg, {
+    data: JSON.parse(JSON.stringify(cfg.data || {})),
+    options: options || {}, // 真机 Page 实例带 this.options，guide 的 ?key= 深链依赖它
+  });
   page.setData = function (patch) { Object.keys(patch).forEach((k) => setPath(page.data, k, patch[k])); };
   page.onLoad && page.onLoad.call(page, options || {});
   page.onShow && page.onShow.call(page);
   return page;
 }
 const evt = (ds) => ({ currentTarget: { dataset: ds || {} }, detail: { value: '' }, touches: [{ clientX: 0, clientY: 0 }] });
-const PAGES = ['index', 'bills', 'stats', 'mine', 'ocr', 'ledger', 'accounts', 'categories', 'tags', 'budget', 'about'];
+// 分类 / 标签按支出、收入分组后的扁平视图，仅供断言取值
+const flatOptions = (groups) => (groups || []).reduce((out, g) => out.concat(g.options || []), []);
+const groupOf = (groups, key) => (groups || []).find((g) => g.key === key);
+const PAGES = JSON.parse(fs.readFileSync(path.join(root, 'app.json'), 'utf8')).pages
+  .map((p) => p.split('/').pop());
 
 console.log('--- mount all pages ---');
 const pages = {};
@@ -202,6 +228,155 @@ step('bills unified filter + list', () => {
   p.onTouchEnd.call(p);
   console.log(' ok bills groups', p.data.groups.length);
 });
+step('1.5: bill detail sheet keeps full note, transfer flag, edit path', () => {
+  const FMT = require(path.join(root, 'utils/format'));
+  const p = pages.bills;
+  const cats = S.getCategories(), accs = S.getAccounts();
+  // 备注故意长到会被列表省略号截断，详情里必须原样完整返回
+  const longNote = '赖记包子 2026111323001436981427238170 支付宝交易单号 2026111322001436981427238170 长备注不截断';
+  const bill = S.addBill({
+    type: 'expense', amount: 488, category_id: cats[0].id, account_id: accs[0].id,
+    date: FMT.today(), note: longNote, tags: [],
+  });
+  p.refresh();
+  p.openDetail({ currentTarget: { dataset: { id: bill.id } } });
+  if (!p.data.detailSheet) throw new Error('detail sheet not opened');
+  const noteRow = p.data.detail.rows.filter(function (x) { return x.label === '备注'; })[0];
+  if (!noteRow || noteRow.value !== longNote) throw new Error('detail note truncated');
+  if (!noteRow.multiline) throw new Error('long note should render multiline');
+  ['来源', '记录 ID', '账户', '日期'].forEach(function (label) {
+    if (!p.data.detail.rows.some(function (x) { return x.label === label; })) throw new Error('detail missing row: ' + label);
+  });
+  if (p.data.detail.isTransfer) throw new Error('normal bill flagged as transfer');
+  p.editFromDetail();
+  if (p.data.detailSheet) throw new Error('detail sheet not closed after edit');
+  // 就地编辑：不跳首页、不写 pendingEdit
+  if (getApp().globalData.pendingEdit) throw new Error('edit must not route through index page');
+  if (!p.data.editSheet) throw new Error('edit sheet not opened');
+  if (p.data.edit.id !== bill.id) throw new Error('edit sheet bound to wrong bill');
+  if (p.data.edit.note !== longNote) throw new Error('edit form should keep full note');
+  p.closeEdit();
+
+  // 转账：详情标出「不计收支」，且不允许从详情进单条编辑
+  const pair = S.addTransferPair({
+    amount: 10000, from_account_id: accs[0].id,
+    to_account_id: (accs[1] || accs[0]).id, date: FMT.today(), note: '转到另一张卡',
+  });
+  const outBill = pair.data.filter(function (b) { return b.transfer_side === 'out'; })[0];
+  p.openDetail({ currentTarget: { dataset: { id: outBill.id } } });
+  if (!p.data.detail.isTransfer) throw new Error('transfer detail missing flag');
+  if (!p.data.detail.rows.some(function (x) { return x.label === '转账'; })) throw new Error('transfer row missing');
+  p.editFromDetail();
+  if (p.data.editSheet) throw new Error('transfer must not open edit sheet');
+  p.closeDetail();
+  S.removeTransferPair(pair.pair_id);
+
+  p.openDetail({ currentTarget: { dataset: { id: bill.id } } });
+  p.closeDetail();
+  if (p.data.detailSheet) throw new Error('closeDetail failed');
+  S.removeBill(bill.id);
+  p.refresh();
+});
+
+step('1.5: in-place bill edit sheet + index form reset', () => {
+  const FMT = require(path.join(root, 'utils/format'));
+  const p = pages.bills;
+  const cats = S.getCategories(), accs = S.getAccounts();
+  const bill = S.addBill({
+    type: 'expense', amount: 2500, category_id: cats[0].id, account_id: accs[0].id,
+    date: FMT.today(), note: '原始备注', tags: [],
+  });
+  p.refresh();
+  p.editBill({ currentTarget: { dataset: { id: bill.id } } });
+  if (!p.data.editSheet || p.data.edit.amountStr !== '25.00') throw new Error('edit sheet not prefilled');
+  if ((p.data.edit.categories || []).length === 0 || (p.data.edit.accounts || []).length === 0) throw new Error('edit options empty');
+  p.editPressKey({ currentTarget: { dataset: { key: '⌫' } } });
+  p.editPressKey({ currentTarget: { dataset: { key: '⌫' } } });
+  p.editPressKey({ currentTarget: { dataset: { key: '⌫' } } });
+  if (p.data.edit.amountStr !== '25') throw new Error('backspace broken: ' + p.data.edit.amountStr);
+  p.editPressKey({ currentTarget: { dataset: { key: '.' } } });
+  p.editPressKey({ currentTarget: { dataset: { key: '5' } } });
+  p.editPressKey({ currentTarget: { dataset: { key: '0' } } }); // 第三位小数应被拒
+  if (p.data.edit.amountStr !== '25.50') throw new Error('keypad decimal guard broken: ' + p.data.edit.amountStr);
+  p.editOnNote({ detail: { value: '改过的备注' } });
+  p.editChooseAccount({ currentTarget: { dataset: { id: accs[(accs.length > 1 ? 1 : 0)].id } } });
+  if (!p.data.edit.accounts.some(function (a) { return a.selected; })) throw new Error('account select broken');
+
+  // 空金额不允许保存，且不进入确认层
+  while (p.data.edit.amountStr) p.editPressKey({ currentTarget: { dataset: { key: '⌫' } } });
+  if (p.data.edit.amountStr !== '') throw new Error('amount not cleared');
+  p.saveEdit();
+  if (p.data.editConfirm || !p.data.edit.error) throw new Error('empty amount should be blocked');
+
+  p.editPressKey({ currentTarget: { dataset: { key: '3' } } });
+  p.editPressKey({ currentTarget: { dataset: { key: '0' } } });
+  p.saveEdit();
+  if (!p.data.editConfirm) throw new Error('edit confirm not shown');
+  if (S.getBills().find(function (b) { return b.id === bill.id; }).amount !== 2500) throw new Error('bill written before confirm');
+  p.cancelEditConfirm();
+  if (!p.data.editSheet || p.data.editConfirm) throw new Error('cancel should return to form');
+  p.saveEdit();
+  p.confirmEdit();
+  const after = S.getBills().find(function (b) { return b.id === bill.id; });
+  if (after.amount !== 3000) throw new Error('amount not updated');
+  if (after.note !== '改过的备注') throw new Error('note not updated');
+  if (after.id !== bill.id || after.created_at !== bill.created_at) throw new Error('id/created_at must be kept');
+  if (p.data.editSheet || p.data.editConfirm || p.data.edit.id) throw new Error('edit sheet not closed after save');
+
+  // 首页表单重置：只清当前这笔，不动已有账单
+  const ip = pages.index;
+  ip.setData({ amountStr: '99.9', amountText: '99.9', amountFen: 9990, note: '首页草稿', tagIds: [] });
+  ip.refresh();
+  const billsBefore = S.getBills().length;
+  ip.openReset();
+  if (!ip.data.resetSheet) throw new Error('reset sheet not opened');
+  ip.confirmReset();
+  if (!ip.data.resetSheet) throw new Error('reset must require confirmation');
+  if (ip.data.amountStr !== '99.9') throw new Error('form cleared without confirm');
+  ip.toggleResetConfirm();
+  ip.confirmReset();
+  if (ip.data.resetSheet || ip.data.resetChecked) throw new Error('reset sheet not closed');
+  if (ip.data.amountStr !== '' || ip.data.note !== '' || ip.data.type !== 'expense') throw new Error('form not reset');
+  if (ip.data.tagIds.length || ip.data.isEdit) throw new Error('reset left stale state');
+  if (S.getBills().length !== billsBefore) throw new Error('reset must not touch bills');
+  S.removeBill(bill.id);
+  p.refresh();
+});
+
+step('1.5: guide page covers each feature, entries wired', () => {
+  const g = pages.guide;
+  const keys = g.data.sections.map(function (s) { return s.key; });
+  ['recurring', 'board', 'transfer', 'undo', 'health', 'rules'].forEach(function (k) {
+    if (keys.indexOf(k) < 0) throw new Error('guide missing section: ' + k);
+  });
+  g.data.sections.forEach(function (s) {
+    if (!s.what || s.what.length < 20) throw new Error('section without explanation: ' + s.key);
+    if (!s.how.length) throw new Error('section without usage steps: ' + s.key);
+    if (!s.clean.length) throw new Error('section without cleanup: ' + s.key);
+    s.how.forEach(function (row, i) { if (row.key !== 'h' + i) throw new Error('step key broken'); });
+  });
+  const first = g.data.sections[0];
+  if (!first.isOpen) throw new Error('default section should be open');
+  g.toggle({ currentTarget: { dataset: { key: 'transfer' } } });
+  if (!g.data.sections.filter(function (s) { return s.key === 'transfer'; })[0].isOpen) throw new Error('toggle open failed');
+  if (g.data.sections[0].isOpen) throw new Error('accordion should close others');
+  g.expandAll();
+  if (g.data.sections.some(function (s) { return !s.isOpen; })) throw new Error('expandAll failed');
+  g.collapseAll();
+  if (g.data.sections.some(function (s) { return s.isOpen; })) throw new Error('collapseAll failed');
+
+  // 入口：我的页与周期页都能进来，并带上对应小节
+  const mp = pages.mine;
+  const before = navs.length;
+  mp.goGuide({ currentTarget: { dataset: { key: 'board' } } });
+  const rp = pages.recurring;
+  rp.switchPane({ currentTarget: { dataset: { pane: 'board' } } });
+  rp.goGuide();
+  if (navs.length < before + 2) throw new Error('guide entries not wired');
+  if (!navs.some(function (u) { return /pages\/guide\/guide/.test(String(u)); })) throw new Error('guide not opened');
+  if (!navs.some(function (u) { return /key=board/.test(String(u)); })) throw new Error('guide section param missing');
+});
+
 step('bills custom range + tag breakdown', () => {
   const p = pages.bills;
   p.openFilterSheet.call(p);
@@ -243,8 +418,9 @@ step('bills unified sheet defaults + category/note/account', () => {
   p.applyMonthQuick.call(p, evt({ key: 'last' }));
   p.applyMonthQuick.call(p, evt({ key: 'this' }));
 
-  // 分类多选：命中任一，留空不限
-  const c1 = p.data.categoryOptions[0].id, c2 = p.data.categoryOptions[1].id;
+  // 分类多选：同一个支出分组里选两个，命中任一；两组分开后仍只算一项生效条件
+  const expenseCats = groupOf(p.data.categoryGroups, 'expense').options;
+  const c1 = expenseCats[0].id, c2 = expenseCats[1].id;
   p.toggleCategoryFilter.call(p, evt({ id: c1 }));
   const one = p.data.summary.count;
   if (one > total) throw new Error('category filter widened result');
@@ -270,7 +446,7 @@ step('bills unified sheet defaults + category/note/account', () => {
   if (p.data.accountLabel !== acc.name) throw new Error('account label not updated');
   if (p.data.summary.count > total) throw new Error('account filter widened result');
   p.toggleCategoryFilter.call(p, evt({ id: c1 }));
-  p.toggleTagFilter.call(p, evt({ id: p.data.tagOptions[0].id }));
+  p.toggleTagFilter.call(p, evt({ id: flatOptions(p.data.tagGroups)[0].id }));
   if (p.data.activeCount < 3) throw new Error('combined filters not counted');
   if (p.data.activeSummary.indexOf(acc.name) < 0) throw new Error('summary missing account');
 
@@ -284,7 +460,7 @@ step('bills unified sheet defaults + category/note/account', () => {
 step('tag breakdown follows active filters', () => {
   const p = mount('bills');
   const countBefore = p.data.tagList.reduce((n, t) => n + t.count, 0);
-  p.toggleCategoryFilter.call(p, evt({ id: p.data.categoryOptions[0].id }));
+  p.toggleCategoryFilter.call(p, evt({ id: flatOptions(p.data.categoryGroups)[0].id }));
   const countAfter = p.data.tagList.reduce((n, t) => n + t.count, 0);
   if (countAfter > countBefore) throw new Error('tag breakdown did not follow category filter');
   const tagId = p.data.tagList.length ? p.data.tagList[0].id : '';
@@ -294,6 +470,79 @@ step('tag breakdown follows active filters', () => {
     p.clearTags.call(p);
   }
   console.log(' ok tag breakdown', countBefore, '->', countAfter);
+});
+step('scope split everywhere: bills filters / tag panel / stats boards', () => {
+  const b = mount('bills');
+  const st = mount('stats');
+  const cats = S.getCategories(), tags = S.getTags();
+  const expenseCats = cats.filter((c) => S.scopeOf(c) === 'expense').map((c) => c.id);
+  const incomeCats = cats.filter((c) => S.scopeOf(c) === 'income').map((c) => c.id);
+  const expenseTags = tags.filter((t) => S.scopeOf(t) === 'expense').map((t) => t.id);
+  const incomeTags = tags.filter((t) => S.scopeOf(t) === 'income').map((t) => t.id);
+  if (!expenseCats.length || !incomeCats.length || !expenseTags.length || !incomeTags.length) throw new Error('demo missing one scope');
+
+  // 账单筛选：分类与标签各拆成支出 / 收入两组，组内不能串套
+  ['categoryGroups', 'tagGroups'].forEach((field) => {
+    const groups = b.data[field];
+    if (!groups || groups.length !== 2) throw new Error(field + ' not split into two groups');
+    if (groups[0].key !== 'expense' || groups[1].key !== 'income') throw new Error(field + ' group order wrong');
+  });
+  const cg = groupOf(b.data.categoryGroups, 'expense'), cig = groupOf(b.data.categoryGroups, 'income');
+  const tg = groupOf(b.data.tagGroups, 'expense'), tig = groupOf(b.data.tagGroups, 'income');
+  if (cg.options.some((o) => incomeCats.indexOf(o.id) >= 0)) throw new Error('expense category group mixed income cats');
+  if (cig.options.some((o) => expenseCats.indexOf(o.id) >= 0)) throw new Error('income category group mixed expense cats');
+  if (tg.options.some((o) => incomeTags.indexOf(o.id) >= 0)) throw new Error('expense tag group mixed income tags');
+  if (tig.options.some((o) => expenseTags.indexOf(o.id) >= 0)) throw new Error('income tag group mixed expense tags');
+
+  // 两套各选一个：摘要分开写、角标各算一项
+  b.toggleCategoryFilter.call(b, evt({ id: cg.options[0].id, group: 'expense' }));
+  b.toggleCategoryFilter.call(b, evt({ id: cig.options[0].id, group: 'income' }));
+  b.toggleTagFilter.call(b, evt({ id: tg.options[0].id, group: 'expense' }));
+  b.toggleTagFilter.call(b, evt({ id: tig.options[0].id, group: 'income' }));
+  if (b.data.categoryIds.length !== 2 || b.data.tagIds.length !== 2) throw new Error('cross-scope selection not kept');
+  ['支出分类', '收入分类', '支出标签', '收入标签'].forEach((w) => {
+    if (b.data.activeSummary.indexOf(w) < 0) throw new Error('summary not split by scope: ' + w);
+  });
+  if (b.data.activeCount !== 4) throw new Error('activeCount should count each scope group separately');
+
+  // 分组「不限」只清本组，不影响另一套
+  b.clearCategories.call(b, evt({ group: 'expense' }));
+  if (b.data.categoryIds.length !== 1 || b.data.categoryIds[0] !== cig.options[0].id) throw new Error('per-group unlimited cleared the other scope');
+  b.clearTags.call(b, evt({ group: 'income' }));
+  if (b.data.tagIds.length !== 1 || b.data.tagIds[0] !== tg.options[0].id) throw new Error('per-group tag unlimited cleared the other scope');
+
+  // 两套各再选回一个，切「仅收入」时只清掉支出那一套，收入那套的已选要保留
+  b.toggleCategoryFilter.call(b, evt({ id: cg.options[0].id, group: 'expense' }));
+  b.toggleTagFilter.call(b, evt({ id: tig.options[0].id, group: 'income' }));
+  b.switchTypeFilter.call(b, evt({ type: 'income' }));
+  if (b.data.categoryIds.length !== 1 || b.data.categoryIds[0] !== cig.options[0].id) throw new Error('income category should be kept after prune');
+  if (b.data.tagIds.length !== 1 || b.data.tagIds[0] !== tig.options[0].id) throw new Error('income tag should be kept after prune');
+  if (!groupOf(b.data.categoryGroups, 'expense').disabled || !groupOf(b.data.tagGroups, 'expense').disabled) throw new Error('expense groups not disabled');
+  if (groupOf(b.data.categoryGroups, 'income').disabled) throw new Error('income group should stay enabled');
+  const toastBefore = toasts.length;
+  b.toggleCategoryFilter.call(b, evt({ id: cg.options[0].id, group: 'expense' }));
+  b.toggleTagFilter.call(b, evt({ id: tg.options[0].id, group: 'expense' }));
+  if (b.data.categoryIds.length !== 1 || b.data.tagIds.length !== 1) throw new Error('disabled group still selectable');
+  if (toasts.length <= toastBefore) throw new Error('disabled group gave no feedback');
+  b.clearFilters.call(b);
+
+  // 标签收支面板也要分区，且不再靠「支 / 收」小标记混排
+  const statGroups = b.data.tagStatGroups;
+  if (!statGroups || statGroups.length !== 2) throw new Error('tag stat panel not split');
+  if (statGroups[0].items.some((t) => incomeTags.indexOf(t.id) >= 0)) throw new Error('expense tag stat group mixed');
+  if (statGroups[1].items.some((t) => expenseTags.indexOf(t.id) >= 0)) throw new Error('income tag stat group mixed');
+  if (b.data.tagList.some((t) => t.scopeMark)) throw new Error('bills legacy scope mark still used');
+
+  // 统计页：标签榜分区 + 收入分类独立成榜 + 支出环形图不串套
+  if (!st.data.tagGroups || st.data.tagGroups.length !== 2) throw new Error('stats tag board not split');
+  if (st.data.tagGroups[0].items.some((t) => incomeTags.indexOf(t.id) >= 0)) throw new Error('stats expense tag group mixed');
+  if (st.data.tagGroups[1].items.some((t) => expenseTags.indexOf(t.id) >= 0)) throw new Error('stats income tag group mixed');
+  st.data.tagGroups.forEach((g) => { if (g.items.length > 12) throw new Error('stats tag group not capped'); });
+  if (st.data.tagList.some((t) => t.scopeMark)) throw new Error('stats legacy scope mark still used');
+  if (!Array.isArray(st.data.incomeCatList)) throw new Error('stats income category board missing');
+  if (st.data.incomeCatList.some((c) => expenseCats.indexOf(c.id) >= 0)) throw new Error('stats income board mixed expense cats');
+  if (st.data.catList.some((c) => incomeCats.indexOf(c.id) >= 0)) throw new Error('stats expense donut mixed income cats');
+  console.log(' ok split, cats', cg.options.length, '/', cig.options.length, 'tags', tg.options.length, '/', tig.options.length);
 });
 step('stats modes + drilldown', () => {
   const p = pages.stats;
@@ -392,6 +641,65 @@ step('ocr-parse: 备注 = 付款对象 + 交易单号', () => {
   console.log(' ok ocr note ->', pdd.note);
 });
 
+step('ocr-parse: 优惠券订单按实付金额记账（4.88 而不是 5.00）', () => {
+  const OCR = require(path.join(root, 'utils/ocr-parse'));
+  const cases = [
+    ['SAMPLE_DISCOUNT', 488, 500, 12, '赖记包子'],
+    ['SAMPLE_WECHAT_COUPON', 488, 500, 12, '巷口咖啡（南山店）'],
+    ['SAMPLE_BANK_SMS', 488, 500, 12, ''],
+    ['SAMPLE_DERIVE', 488, 500, 12, ''],
+  ];
+  cases.forEach((row) => {
+    const p = OCR.parse(OCR[row[0]], { accounts: [], categories: [] });
+    if (!p.ok || p.amountFen !== row[1]) throw new Error(row[0] + ' paid amount wrong: ' + p.amountFen);
+    if (p.amountDetail.orderFen !== row[2] || p.amountDetail.discountFen !== row[3]) {
+      throw new Error(row[0] + ' detail wrong: ' + JSON.stringify(p.amountDetail));
+    }
+    if (!/实付|推算/.test(p.amountHint)) throw new Error(row[0] + ' missing paid hint');
+    if (row[4] && p.merchant !== row[4]) throw new Error(row[0] + ' merchant wrong: ' + p.merchant);
+  });
+  if (!OCR.parse(OCR.SAMPLE_DERIVE, {}).amountDetail.derived) throw new Error('derive flag missing');
+  // 普通截图不受影响
+  if (OCR.parse(OCR.SAMPLE, {}).amountFen !== 3850) throw new Error('plain wechat sample regressed');
+  if (OCR.parse(OCR.SAMPLE_ORDER, {}).amountFen !== 13200) throw new Error('order sample regressed');
+  // 没有优惠信息时，订单金额本身就是付款金额
+  const noCoupon = OCR.parse('账单详情\n订单金额 5.00\n支付时间 2026-11-13 08:56', {});
+  if (noCoupon.amountFen !== 500 || noCoupon.amountHint) throw new Error('no-coupon order amount wrong');
+  // 标签与金额被 OCR 拆成两行，仍要认出实付和优惠
+  const split = OCR.parse('账单详情\n赖记包子\n-4.88\n订单金额\n5.00\n到店支付立减券\n-0.12', {});
+  if (split.amountFen !== 488 || split.amountDetail.discountFen !== 12) {
+    throw new Error('split lines wrong: ' + JSON.stringify(split.amountDetail));
+  }
+  // 实付 / 订单 / 优惠 / 余额挤在一行
+  const mixed = OCR.parse('微信支付 支出4.88元 订单金额5.00元 优惠0.12元 余额999.00元', {});
+  if (mixed.amountFen !== 488 || mixed.amountDetail.discountFen !== 12) throw new Error('mixed line wrong');
+  // 余额、积分、尾号、单号都不能当金额
+  const balance = OCR.parse('【银行】您尾号1234卡余额1234.56元，立即领取2积分\n订单号 2026111323001436981427', {});
+  if (balance.amountFen) throw new Error('balance mistaken for amount: ' + balance.amountFen);
+  if (OCR.parse('支付成功\n¥1,286.40\n交易单号 4200002398202611088812', {}).amountFen !== 128640) {
+    throw new Error('thousands separator wrong');
+  }
+
+  // 核对页：展示实付提示，且金额可就地修改后再填表
+  const p = pages.ocr;
+  p.setData({ text: OCR.SAMPLE_DISCOUNT, stage: 'pick' });
+  p.parseText.call(p);
+  if (p.data.stage !== 'result' || p.data.result.amountFen !== 488) throw new Error('result page amount wrong');
+  if (!/实付/.test(p.data.result.amountHint)) throw new Error('result page hint missing');
+  p.fillForm.call(p);
+  if (!app.globalData.pendingDraft || app.globalData.pendingDraft.amount !== 488) throw new Error('draft not paid amount');
+  p.onAmount.call(p, { detail: { value: '6.66' } });
+  if (p.data.result.amountFen !== 666) throw new Error('amount edit not applied');
+  p.onAmountBlur.call(p);
+  if (p.data.result.amountText !== '6.66') throw new Error('blur normalize wrong: ' + p.data.result.amountText);
+  p.fillForm.call(p);
+  if (app.globalData.pendingDraft.amount !== 666) throw new Error('edited amount not written to draft');
+  p.onAmount.call(p, { detail: { value: '' } });
+  p.fillForm.call(p);
+  if (app.globalData.pendingDraft.amount !== 666) throw new Error('empty amount should not be written');
+  console.log(' ok discount orders -> 4.88 paid, not 5.00');
+});
+
 step('tags: recent-first order + add/delete from index sheet and manage page', () => {
   const bills = S.getBills();
   const last = R.tagLastUsed(bills);
@@ -408,7 +716,13 @@ step('tags: recent-first order + add/delete from index sheet and manage page', (
   if (S.getTagsOrdered('expense').map((t) => t.id).join() !== expenseOrdered.map((t) => t.id).join()) throw new Error('expense tag order mismatch');
   if (S.getTagsOrdered('income').map((t) => t.id).join() !== incomeOrdered.map((t) => t.id).join()) throw new Error('income tag order mismatch');
   const b = mount('bills');
-  if (b.data.tagOptions.map((t) => t.id).join() !== ordered.map((t) => t.id).join()) throw new Error('bills filter tags not recent-first');
+  // 账单筛选里两套各自按最近使用排序，分组内顺序与 orderTags 一致
+  ['expense', 'income'].forEach((scope) => {
+    const expected = R.orderTags(S.getTags(scope), bills).map((t) => t.id).join();
+    const group = groupOf(b.data.tagGroups, scope);
+    if (!group) throw new Error('bills tag group missing: ' + scope);
+    if (group.options.map((t) => t.id).join() !== expected) throw new Error('bills ' + scope + ' tags not recent-first');
+  });
 
   const p = mount('index');
   // 记账页当前是「支出」，只应看到支出这一套
@@ -504,14 +818,22 @@ step('tags: 支出/收入两套独立，管理与排序规则一致', () => {
   if (S.getTags('income').some((t) => t.id === b.data.id)) throw new Error('income tag not deleted');
   if (!S.getTags('expense').some((t) => t.id === a.data.id)) throw new Error('deleting income tag removed expense tag');
 
-  // 账单筛选切「仅收入」时收窄候选，并清掉不再适用的已选标签
+  // 账单筛选切「仅收入」时，两套分类/标签都只留收入那一套，支出组禁用
   const bl = mount('bills');
-  bl.toggleTagFilter.call(bl, evt({ id: a.data.id }));
+  bl.toggleTagFilter.call(bl, evt({ id: a.data.id, group: 'expense' }));
   if (bl.data.tagIds.indexOf(a.data.id) < 0) throw new Error('bills filter did not select expense tag');
+  const anExpenseCat = S.getCategories().find((c) => S.scopeOf(c) === 'expense');
+  bl.toggleCategoryFilter.call(bl, evt({ id: anExpenseCat.id, group: 'expense' }));
   bl.switchTypeFilter.call(bl, evt({ type: 'income' }));
   if (bl.data.tagIds.length) throw new Error('bills filter kept expense tag after switching to income');
-  if (bl.data.tagOptions.some((t) => S.getTags('expense').some((e) => e.id === t.id))) throw new Error('bills filter still lists expense tags');
-  if (!/收入标签/.test(bl.data.tagScopeText)) throw new Error('bills filter scope text missing');
+  if (bl.data.categoryIds.length) throw new Error('bills filter kept expense category after switching to income');
+  const incomeTagGroup = groupOf(bl.data.tagGroups, 'income');
+  const expenseTagGroup = groupOf(bl.data.tagGroups, 'expense');
+  const expenseCatGroup = groupOf(bl.data.categoryGroups, 'expense');
+  if (incomeTagGroup.label !== '收入标签') throw new Error('bills income tag group label missing');
+  if (incomeTagGroup.options.some((t) => S.getTags('expense').some((e) => e.id === t.id))) throw new Error('bills income tag group still lists expense tags');
+  if (incomeTagGroup.disabled || !expenseTagGroup.disabled || !expenseCatGroup.disabled) throw new Error('bills scope groups not disabled correctly');
+  if (expenseTagGroup.countText !== '当前收支下不可用') throw new Error('disabled group missing state text');
   console.log(' ok two tag sets isolated, identical CRUD/order rules');
 });
 
@@ -779,6 +1101,74 @@ step('excel: xlsx 往返保留中文 / emoji / 特殊字符 / 数字', () => {
   console.log(' ok xlsx round trip', bytes.length, 'bytes');
 });
 
+step('excel: 日期/时间列按文本格式导出，编辑后不会被重新解析', () => {
+  const rows = [
+    EB.COLUMNS.map((c) => c.label),
+    ['2026-11-14', '11:47', '支出', 28.5, '餐饮', '微信', '必要', '午餐', 'bill_demo_1'],
+    ['2026-11-13', '', '支出', 4.88, '餐饮', '微信', '', '晚饭', 'bill_demo_2'],
+  ];
+  const bytes = XLSX.buildXlsx([{
+    name: '账单', rows: rows, boldRows: [0], numCols: [3],
+    textCols: [0, 1, 4, 5, 6, 7, 8],
+  }]);
+  const files = ZIP.readZip(bytes);
+  const styles = ZIP.readText(files, 'xl/styles.xml');
+  if (!/cellXfs count="4"/.test(styles)) throw new Error('样式表缺第 4 个 xf');
+  if (!/numFmtId="49"/.test(styles)) throw new Error('没有 @ 文本格式');
+  if (!/quotePrefix="1"/.test(styles)) throw new Error('没有 quotePrefix，编辑后仍会被 Excel 重新解析');
+
+  const xml = ZIP.readText(files, 'xl/worksheets/sheet1.xml');
+  if (!/<c r="A2" s="3" t="inlineStr"><is><t[^>]*>2026-11-14<\/t>/.test(xml)) throw new Error('日期不是文本样式');
+  if (!/<c r="B2" s="3" t="inlineStr"><is><t[^>]*>11:47<\/t>/.test(xml)) throw new Error('时间不是文本样式');
+  if (!/<c r="D2" s="2"><v>28\.5<\/v><\/c>/.test(xml)) throw new Error('金额被误设成文本，会失去求和能力');
+  if (!/<c r="A1" s="1"/.test(xml)) throw new Error('表头粗体丢了');
+  if (!/<c r="B3" s="3"\/>/.test(xml)) throw new Error('空时间格没继承文本样式，补填仍会被解析');
+  // 值本身不能塞可见的前缀引号 / 空格，否则判重键与回导契约都被破坏
+  if (/&apos;2026|&#39;2026|>[\s']+2026-11-14/.test(xml)) throw new Error('日期被塞了可见前缀');
+
+  const back = XLSX.readXlsx(bytes);
+  if (back.rows[1][0] !== '2026-11-14' || back.rows[1][1] !== '11:47' || back.rows[1][3] !== 28.5) {
+    throw new Error('文本样式破坏了往返读值');
+  }
+  if (back.rows[2][1] !== '') throw new Error('空时间格读回不是空字符串');
+  console.log(' ok date/time cells forced to text,', bytes.length, 'bytes');
+});
+
+step('excel: 三页日期列都是文本 + 已被改成序列号的历史文件仍可回导', () => {
+  const ctx = {
+    categories: [{ id: 'c1', name: '餐饮', type: 'expense' }],
+    accounts: [{ id: 'a1', name: '微信' }],
+    tags: [], bills: [],
+  };
+  const bills = [
+    { id: 'b1', date: '2026-11-14', time: '11:47', type: 'expense', amount: 2880, category_id: 'c1', account_id: 'a1', tags: [], note: '午餐' },
+    { id: 'b2', date: '2026-11-13', time: '', type: 'expense', amount: 488, category_id: 'gone', category_name: '餐饮', account_id: 'a1', tags: [], note: '晚饭' },
+  ];
+  const bytes = EB.buildWorkbook(bills, ctx, { filterText: '仅支出' });
+  const files = ZIP.readZip(bytes);
+  const main = ZIP.readText(files, 'xl/worksheets/sheet1.xml');
+  if (!/<c r="A2" s="3" t="inlineStr">/.test(main)) throw new Error('账单页日期没设文本');
+  if (!/<c r="B2" s="3" t="inlineStr">/.test(main)) throw new Error('账单页时间没设文本');
+  if (!/<c r="D2" s="2"><v>28\.8<\/v><\/c>/.test(main)) throw new Error('账单页金额不是数值');
+  const intro = ZIP.readText(files, 'xl/worksheets/sheet2.xml');
+  if (!/<c r="C2" s="3" t="inlineStr">/.test(intro)) throw new Error('说明页示例日期没设文本');
+  if (!/日期与时间格式/.test(intro) || !/文本格式/.test(intro)) throw new Error('说明页没写格式口径');
+  const refs = ZIP.readText(files, 'xl/worksheets/sheet3.xml');
+  if (!/<c r="A2" s="3" t="inlineStr">/.test(refs)) throw new Error('引用异常页日期没设文本');
+
+  // 旧文件：用户已经把日期编辑成真日期、时间编辑成时间小数，回导仍要认得
+  const edited = [
+    EB.COLUMNS.map((c) => c.label),
+    [46340, 0.4909722222222222, '支出', 28.8, '餐饮', '微信', '', '午餐', ''],
+  ];
+  const plan = EB.planImport(edited, ctx, {});
+  if (!plan.ok || plan.total !== 1) throw new Error('序列号文件没导入成功：' + (plan.message || JSON.stringify(plan.invalid)));
+  if (plan.records[0].date !== '2026-11-14' || plan.records[0].time !== '11:47') {
+    throw new Error('序列号没还原：' + JSON.stringify(plan.records[0]));
+  }
+  console.log(' ok 3 sheets text-formatted, edited serial date/time still importable');
+});
+
 step('excel: 导出按时间段筛选并写出 .xlsx', () => {
   S.applySeed(DEMO.buildDemo());
   const m = mount('mine');
@@ -810,8 +1200,368 @@ step('excel: 导出按时间段筛选并写出 .xlsx', () => {
   const book = XLSX.readXlsx(disk[written[0]]);
   if (book.rows[0].join() !== EB.COLUMNS.map((c) => c.label).join()) throw new Error('表头与 COLUMNS 不一致');
   if (book.rows.length !== S.getBills().length + 1) throw new Error('导出行数不对：' + book.rows.length);
-  if (book.sheets.map((s) => s.name).join() !== '账单,说明') throw new Error('缺少说明页');
+  // 前两页固定是「账单」「说明」；只有存在失效引用时才追加「引用异常」页。
+  if (book.sheets.slice(0, 2).map((s) => s.name).join() !== '账单,说明') throw new Error('缺少说明页');
+  if (book.sheets.length > 2 && book.sheets[2].name !== '引用异常') throw new Error('第三页应为引用异常');
   console.log(' ok export', expect, 'rows ->', written[0].split('/').pop());
+});
+
+step('excel: 0 笔不静默 + 分享留在 tap 手势内 + 失败有反馈', () => {
+  const seed = DEMO.buildDemo();
+  // 全部账单挪到很久以前：默认「近 3 个月」会被筛成 0 笔
+  const oldBills = seed.bills.map((b) => Object.assign({}, b, { date: '2020-01-01' }));
+  S.applySeed(Object.assign({}, seed, { bills: oldBills }));
+
+  const m = mount('mine');
+  let before = modals.length;
+  m.openExportExcel.call(m);
+  if (m.data.exportRange !== 'all') throw new Error('0 笔时没有自动回退到「全部」');
+  if (m.data.exportCount !== oldBills.length) throw new Error('回退后笔数不对');
+
+  // 用户手动选回近 3 个月 -> 0 笔，但按钮不再被禁用，点下去必须有明确反馈
+  m.pickExportRange.call(m, evt({ key: '3m' }));
+  if (m.data.exportCount !== 0 || !m.data.exportEmptyHint) throw new Error('0 笔没给出提示');
+  if (!m.data.exportCanPickAll) throw new Error('没有「选全部」快捷入口');
+  m.doExport.call(m);
+  if (modals.length !== before + 1) throw new Error('0 笔时仍然静默返回');
+  if (!/账单/.test(String(modals[modals.length - 1].title))
+      || !/放宽/.test(String(modals[modals.length - 1].content))) throw new Error('0 笔提示文案不对');
+  if (m.data.exportDone) throw new Error('0 笔却生成了文件');
+
+  m.pickExportAll.call(m);
+  if (m.data.exportRange !== 'all' || m.data.exportCount !== oldBills.length) throw new Error('「选全部」没生效');
+  before = modals.length;
+  const sharedBefore = shared.length;
+  m.doExport.call(m);
+  if (!m.data.exportDone || !m.data.exportFilePath || m.data.exportSheet) throw new Error('成功后没进结果弹层');
+  // 关键回归点：生成文件这一步绝不能再弹 wx.showModal 来承接分享（异步回调会丢手势）
+  if (modals.length !== before) throw new Error('doExport 仍在用 showModal 承接导出后动作');
+  if (shared.length !== sharedBefore) throw new Error('分享 API 仍在 doExport 内被间接调用');
+
+  m.shareExportFile.call(m);
+  if (shared.length !== sharedBefore + 1) throw new Error('点「发送到聊天」没有触发分享');
+  if (m.data.exportDone) throw new Error('分享成功后结果弹层没关');
+
+  const openedBefore = opened.length;
+  m.doExport.call(m);
+  m.previewExportFile.call(m);
+  if (opened.length !== openedBefore + 1) throw new Error('点「本机打开」没有触发 openDocument');
+
+  // 空账本：也要给明路，不能只剩一个点了没反应的按钮
+  S.applySeed(Object.assign({}, seed, { bills: [] }));
+  const empty = mount('mine');
+  before = modals.length;
+  empty.openExportExcel.call(empty);
+  if (!/还没有账单/.test(empty.data.exportEmptyHint)) throw new Error('空账本提示不对');
+  empty.doExport.call(empty);
+  if (modals.length !== before + 1) throw new Error('空账本点生成文件没有反馈');
+
+  // 写文件失败（例如宿主没有 USER_DATA_PATH）：要弹错误并复位 exporting，不能卡在「正在生成…」
+  S.applySeed(seed);
+  const savedBase = global.wx.env.USER_DATA_PATH;
+  global.wx.env.USER_DATA_PATH = '';
+  const failPage = mount('mine');
+  before = modals.length;
+  failPage.openExportExcel.call(failPage);
+  failPage.doExport.call(failPage);
+  global.wx.env.USER_DATA_PATH = savedBase;
+  if (modals.length !== before + 1 || !/导出失败/.test(String(modals[modals.length - 1].title))) {
+    throw new Error('写文件失败没有明确反馈');
+  }
+  if (failPage.data.exporting || failPage.data.exportDone) throw new Error('失败后状态没复位');
+
+  // 静态护栏：防止以后又退回「按钮禁用 + 静默 return + modal 回调里分享」
+  const js = fs.readFileSync(path.join(root, 'pages/mine/mine.js'), 'utf8');
+  const wxml = fs.readFileSync(path.join(root, 'pages/mine/mine.wxml'), 'utf8');
+  if (/disabled="\{\{exporting \|\| !exportCount\}\}"/.test(wxml)) throw new Error('生成文件按钮又被 0 笔禁用了');
+  if (/if \(this\.data\.exporting \|\| !this\.data\.exportCount\)/.test(js)) throw new Error('doExport 又出现静默 return');
+  const doBlock = js.slice(js.indexOf('doExport() {'), js.indexOf('closeExportDone() {'));
+  if (/shareFileMessage|cancelText/.test(doBlock)) throw new Error('分享又在 doExport / modal 回调里了');
+
+  S.applySeed(DEMO.buildDemo());
+  console.log(' ok empty range hinted, share on tap, failures reported');
+});
+
+step('excel: 导出筛选纯函数（分类/标签/备注/收支/账户/金额/转账/日期）', () => {
+  const bills = [
+    { id: 'b1', date: '2026-11-10', type: 'expense', amount: 2850, category_id: 'c1', account_id: 'a1', tags: ['t1'], note: '午餐 KFC 拼多多' },
+    { id: 'b2', date: '2026-11-09', type: 'income', amount: 30000, category_id: 'c2', account_id: 'a2', tags: ['t2'], note: '副业结算' },
+    { id: 'b3', date: '2026-10-01', type: 'expense', amount: 12000, category_id: 'c1', account_id: 'a1', tags: ['t1', 't2'], note: '超市 SHOPPING' },
+    { id: 'b4', date: '2026-11-08', type: 'expense', amount: 500, category_id: 'c3', account_id: 'a2', tags: [], note: '', pair_id: 'p1' },
+  ];
+  const ctx = {
+    categories: [{ id: 'c1', name: '餐饮' }, { id: 'c2', name: '工资' }, { id: 'c3', name: '交通' }],
+    accounts: [{ id: 'a1', name: '微信' }, { id: 'a2', name: '银行卡' }],
+    tags: [{ id: 't1', name: '必要' }, { id: 't2', name: '副业' }],
+  };
+  const ids = (f) => EB.filterExportBills(bills, f).map((b) => b.id).join(',');
+  if (EB.filterExportBills(bills, {}).length !== 4) throw new Error('无条件应返回全部');
+  if (ids({ type: 'expense' }) !== 'b1,b3,b4') throw new Error('收支筛选不对');
+  if (ids({ categoryIds: ['c1'] }) !== 'b1,b3') throw new Error('分类筛选不对');
+  if (ids({ tagIds: ['t1', 't2'] }) !== 'b1,b2,b3') throw new Error('标签应命中任一');
+  if (ids({ noteKeyword: 'kfc' }) !== 'b1') throw new Error('备注包含不区分大小写');
+  if (ids({ noteKeyword: 'shopping' }) !== 'b3') throw new Error('备注包含不对');
+  if (ids({ accountIds: ['a1'] }) !== 'b1,b3') throw new Error('账户筛选不对');
+  if (ids({ minAmount: '20', maxAmount: '30' }) !== 'b1') throw new Error('金额区间按元换算不对');
+  if (ids({ minAmount: '100', maxAmount: '20' }) !== 'b1') throw new Error('金额上下限填反没自动对调');
+  if (ids({ excludeTransfer: true }) !== 'b1,b2,b3') throw new Error('排除转账不对');
+  if (ids({ start: '2026-11-01' }) !== 'b1,b2,b4') throw new Error('时间段起点不对');
+  if (ids({ dateFrom: '2026-11-01', dateTo: '2026-11-09' }) !== 'b2,b4') throw new Error('精确起止不对');
+  if (ids({ type: 'expense', categoryIds: ['c1'], noteKeyword: 'KFC' }) !== 'b1') throw new Error('条件应取交集');
+
+  const desc = EB.describeExportFilters({ type: 'expense', categoryIds: ['c1'], noteKeyword: 'KFC' }, ctx);
+  if (desc.count !== 3 || !/仅支出/.test(desc.summary) || !/分类 餐饮/.test(desc.summary) || !/备注含「KFC」/.test(desc.summary)) {
+    throw new Error('筛选摘要不对：' + desc.summary);
+  }
+  const bytes = EB.buildWorkbook(bills, ctx, { filterText: desc.summary });
+  const intro = XLSX.readXlsx(bytes, { index: 1 }).rows;
+  if (!intro.some((r) => r[0] === '本次导出条件' && /仅支出/.test(String(r[1])))) {
+    throw new Error('说明页没写导出条件');
+  }
+  console.log(' ok filterExportBills 14 assertions, conditions written to intro sheet');
+});
+
+step('excel: 组合筛选计数与 xlsx 内容一致 + 切账号清空条件', () => {
+  const seed = DEMO.buildDemo();
+  const bills = seed.bills.map(function (b, i) {
+    return Object.assign({}, b, { date: '2026-11-10', note: i % 2 ? '午餐AA' : '咖啡BB' });
+  });
+  S.applySeed(Object.assign({}, seed, { bills: bills }));
+  const m = mount('mine');
+  m.openExportExcel.call(m);
+  m.toggleExportFilterPanel.call(m);
+  if (!m.data.exportFilterOpen) throw new Error('筛选面板没展开');
+  if (!m.data.exportCategoryGroups.length || !m.data.exportTagGroups.length || !m.data.exportAccountOptions.length) {
+    throw new Error('分类/标签/账户选项没生成');
+  }
+  const total = m.data.exportCount;
+  if (total !== bills.length) throw new Error('无筛选时笔数不对：' + total);
+
+  m.onExportNote.call(m, { detail: { value: '午餐' } });
+  const noteCount = m.data.exportCount;
+  if (noteCount <= 0 || noteCount >= total) throw new Error('备注包含没生效：' + noteCount);
+  if (m.data.exportFilterCount !== 1 || !/备注含/.test(m.data.exportFilterSummary)) throw new Error('筛选摘要没更新');
+
+  m.switchExportType.call(m, evt({ type: 'expense' }));
+  if (m.data.exportCount > noteCount) throw new Error('收支筛选没叠加');
+  if (m.data.exportFilterCount !== 2) throw new Error('条件数不对');
+
+  m.toggleExportCategory.call(m, evt({ id: m.data.exportCategoryGroups[0].options[0].id, group: 'expense' }));
+  m.toggleExportTag.call(m, evt({ id: m.data.exportTagGroups[0].options[0].id, group: 'expense' }));
+  m.toggleExportAccount.call(m, evt({ id: m.data.exportAccountOptions[0].id }));
+  if (!m.data.exportCategoryIds.length || !m.data.exportTagIds.length || !m.data.exportAccountIds.length) {
+    throw new Error('多选条件没写进 data');
+  }
+  m.onExportAmount.call(m, { currentTarget: { dataset: { key: 'min' } }, detail: { value: '1' } });
+  m.onExportAmount.call(m, { currentTarget: { dataset: { key: 'max' } }, detail: { value: '99999' } });
+  m.onExportDate.call(m, { currentTarget: { dataset: { key: 'from' } }, detail: { value: '2026-11-01' } });
+  m.toggleExcludeTransfer.call(m);
+  if (m.data.exportFilterCount !== 8) throw new Error('应有 8 项生效条件：' + m.data.exportFilterCount);
+
+  m.resetExportFilters.call(m);
+  if (m.data.exportCount !== total || m.data.exportFilterCount !== 0) throw new Error('清空筛选没恢复');
+
+  // 预览笔数、xlsx 行数、说明页条件、结果弹层四者必须一致
+  m.onExportNote.call(m, { detail: { value: '咖啡' } });
+  const expect = m.data.exportCount;
+  if (!expect) throw new Error('备注「咖啡」没筛出数据');
+  const before = modals.length;
+  m.doExport.call(m);
+  if (modals.length !== before || !m.data.exportDone) throw new Error('筛选后导出失败');
+  if (m.data.exportDoneCount !== expect) throw new Error('结果弹层笔数与预览不一致');
+  if (!/备注含/.test(m.data.exportDoneFilter) || !/备注含/.test(String(m.data.exportFilterText))) {
+    throw new Error('导出条件文案缺失');
+  }
+  const book = XLSX.readXlsx(disk[m.data.exportFilePath]);
+  if (book.rows.length !== expect + 1) throw new Error('xlsx 行数与筛选笔数不一致');
+  if (!book.rows.slice(1).every((r) => String(r[7]).indexOf('咖啡') >= 0)) throw new Error('xlsx 里有不符合条件的行');
+  const intro = XLSX.readXlsx(disk[m.data.exportFilePath], { index: 1 }).rows;
+  if (!intro.some((r) => r[0] === '本次导出条件' && /备注含/.test(String(r[1])))) throw new Error('说明页没写筛选条件');
+
+  m.onAccountSwitch.call(m);
+  if (m.data.exportNoteKeyword || m.data.exportCategoryIds.length || m.data.exportType) {
+    throw new Error('切账号没清筛选条件');
+  }
+  S.applySeed(DEMO.buildDemo());
+  console.log(' ok 8 conditions, preview = xlsx rows = result sheet');
+});
+
+step('excel: 分类/标签按收支分开管理，切收支自动清理另一套', () => {
+  const clone = (v) => JSON.parse(JSON.stringify(v));
+  S.applySeed(DEMO.buildDemo());
+  const snap = {
+    categories: clone(S.getCategories()), tags: clone(S.getTags()),
+    accounts: clone(S.getAccounts()), rules: clone(S.getRules()), undo: clone(S.getUndo()),
+  };
+  // 确保两套都有数据可点；用完恢复，避免污染后面的用例
+  S.addCategory({ name: '测试收入分类', type: 'income', icon: '收' });
+  S.addTag({ name: '测试收入标签', type: 'income' });
+
+  const m = mount('mine');
+  m.openExportExcel.call(m);
+  const groups = m.data.exportCategoryGroups;
+  const tg = m.data.exportTagGroups;
+  if (groups.length !== 2 || groups[0].key !== 'expense' || groups[1].key !== 'income') throw new Error('分类没分成两套');
+  if (groups[0].label !== '支出分类' || groups[1].label !== '收入分类') throw new Error('分类分组标题不对');
+  if (tg.length !== 2 || tg[0].label !== '支出标签' || tg[1].label !== '收入标签') throw new Error('标签分组标题不对');
+  if (!groups[0].options.length || !groups[1].options.length || !tg[0].options.length || !tg[1].options.length) {
+    throw new Error('四个分组都应可点');
+  }
+  // 分组纯净：支出组不能混进 income，收入组必须全是 income
+  const cats = S.getCategories(), tags = S.getTagsOrdered();
+  const typeOf = (list, id) => ((list.find((x) => x.id === id) || {}).type);
+  if (groups[0].options.some((o) => typeOf(cats, o.id) === 'income')) throw new Error('支出分类组混进了收入分类');
+  if (groups[1].options.some((o) => typeOf(cats, o.id) !== 'income')) throw new Error('收入分类组混进了支出分类');
+  if (tg[0].options.some((o) => typeOf(tags, o.id) === 'income')) throw new Error('支出标签组混进了收入标签');
+  if (tg[1].options.some((o) => typeOf(tags, o.id) !== 'income')) throw new Error('收入标签组混进了支出标签');
+
+  const expCat = groups[0].options[0], incCat = groups[1].options[0];
+  const expTag = tg[0].options[0], incTag = tg[1].options[0];
+  // 「全部」下两套可同时选，摘要分开写、各算一项条件
+  m.toggleExportCategory.call(m, evt({ id: expCat.id, group: 'expense' }));
+  m.toggleExportCategory.call(m, evt({ id: incCat.id, group: 'income' }));
+  m.toggleExportTag.call(m, evt({ id: expTag.id, group: 'expense' }));
+  m.toggleExportTag.call(m, evt({ id: incTag.id, group: 'income' }));
+  if (m.data.exportCategoryIds.length !== 2 || m.data.exportTagIds.length !== 2) throw new Error('两套选中没有各自保留');
+  if (!/支出分类/.test(m.data.exportFilterSummary) || !/收入分类/.test(m.data.exportFilterSummary)) throw new Error('分类摘要没分组');
+  if (!/支出标签/.test(m.data.exportFilterSummary) || !/收入标签/.test(m.data.exportFilterSummary)) throw new Error('标签摘要没分组');
+  if (m.data.exportFilterCount !== 4) throw new Error('四组条件应各计一项：' + m.data.exportFilterCount);
+
+  // 切到「仅支出」：收入侧自动清空并禁用，支出侧保留
+  m.switchExportType.call(m, evt({ type: 'expense' }));
+  if (m.data.exportCategoryIds.length !== 1 || m.data.exportCategoryIds[0] !== expCat.id) throw new Error('切收支没清掉收入分类');
+  if (m.data.exportTagIds.length !== 1 || m.data.exportTagIds[0] !== expTag.id) throw new Error('切收支没清掉收入标签');
+  const after = m.data.exportCategoryGroups, afterTags = m.data.exportTagGroups;
+  if (!after[1].disabled || after[1].selectedCount !== 0 || !afterTags[1].disabled) throw new Error('收入分组没禁用/没清空');
+  if (after[0].disabled || after[0].selectedCount !== 1) throw new Error('支出分组状态不对');
+
+  // 禁用组的 chip 不可点，且要有明确反馈
+  const t = toasts.length;
+  m.toggleExportCategory.call(m, evt({ id: incCat.id, group: 'income' }));
+  if (toasts.length !== t + 1) throw new Error('点禁用组没有反馈');
+  if (m.data.exportCategoryIds.length !== 1) throw new Error('禁用组的选项被选进去了');
+
+  // 各组的「不限」只清本组，不动另一套
+  m.switchExportType.call(m, evt({ type: '' }));
+  m.toggleExportCategory.call(m, evt({ id: incCat.id, group: 'income' }));
+  m.clearExportIds.call(m, evt({ key: 'exportCategoryIds', group: 'income' }));
+  if (m.data.exportCategoryIds.indexOf(expCat.id) < 0 || m.data.exportCategoryIds.indexOf(incCat.id) >= 0) {
+    throw new Error('按组「不限」误清了另一套');
+  }
+
+  wx.setStorageSync(S.K.categories, snap.categories);
+  wx.setStorageSync(S.K.tags, snap.tags);
+  wx.setStorageSync(S.K.accounts, snap.accounts);
+  wx.setStorageSync(S.K.rules, snap.rules);
+  wx.setStorageSync(S.K.undo, snap.undo);
+  S.applySeed(DEMO.buildDemo());
+  console.log(' ok 4 groups isolated, scope switch prunes the other side');
+});
+
+step('import: 剪贴板表格解析（TSV / 引号 / CSV / 空值）', () => {
+  const head = EB.COLUMNS.map((c) => c.label).join('\t');
+  const tsv = head + '\n'
+    + '2026-11-11\t09:30\t支出\t28.5\t咖啡\t微信\t提神\t"手冲, 加冰"\tid_1\n'
+    + '2026-11-10\t20:10\t收入\t300\t副业\t银行卡\t\t"含""引号""的备注"\tid_2\n\n';
+  const rows = EB.parseClipboardRows(tsv);
+  if (rows.length !== 3) throw new Error('尾部空行没去掉：' + rows.length);
+  if (rows[0][0] !== '日期' || rows[0][8] !== '记录ID') throw new Error('表头列数不对');
+  if (rows[1][7] !== '手冲, 加冰') throw new Error('引号里的逗号被误当分隔符：' + rows[1][7]);
+  if (rows[2][7] !== '含"引号"的备注') throw new Error('双引号转义没还原：' + rows[2][7]);
+  if (rows[2][6] !== '') throw new Error('空单元格没保留');
+  const csv = EB.parseClipboardRows('日期,金额,收支,分类,账户\n2026-11-11,28.5,支出,咖啡,微信\n');
+  if (csv.length !== 2 || csv[1][1] !== '28.5') throw new Error('CSV 逗号分隔没识别');
+  const multi = EB.parseClipboardRows('A\tB\n"跨\n行备注"\t2\n');
+  if (multi.length !== 2 || multi[1][0] !== '跨\n行备注') throw new Error('引号内换行没保留');
+  if (EB.parseClipboardRows('  \n ').length !== 0) throw new Error('空剪贴板应返回空数组');
+  console.log(' ok clipboard TSV/CSV/quoted cells');
+});
+
+step('import: 失败路径都有反馈 + 粘贴导入兜底通道可用', () => {
+  S.applySeed(DEMO.buildDemo());
+  // buildDemo 不含分类/标签，applySeed 会保留现有这套；先留快照，用例结束还原，
+  // 否则这里新建的分类会污染后面的导入判重断言。
+  const clone = (v) => JSON.parse(JSON.stringify(v));
+  const snap = {
+    categories: clone(S.getCategories()), tags: clone(S.getTags()),
+    accounts: clone(S.getAccounts()), rules: clone(S.getRules()),
+  };
+  const m = mount('mine');
+  const savedChoose = global.wx.chooseMessageFile;
+
+  // 1) API 不存在：旧代码会直接抛 TypeError，页面「点了没反应」
+  delete global.wx.chooseMessageFile;
+  let n = modals.length;
+  m.importExcel.call(m);
+  if (modals.length !== n + 1 || !/选不了聊天文件/.test(String(modals[n].title))) throw new Error('API 缺失时没有反馈');
+
+  // 2) success 但 tempFiles 为空 / path 缺失
+  global.wx.chooseMessageFile = (o) => o.success && o.success({ tempFiles: [] });
+  n = modals.length;
+  m.importExcel.call(m);
+  if (modals.length !== n + 1) throw new Error('空 tempFiles 仍静默返回');
+
+  // 3) 非 cancel 的 fail
+  global.wx.chooseMessageFile = (o) => o.fail && o.fail({ errMsg: 'chooseMessageFile:fail auth deny' });
+  n = modals.length;
+  m.importExcel.call(m);
+  if (modals.length !== n + 1) throw new Error('fail 没有明确反馈');
+
+  // 4) 调用本身抛异常
+  global.wx.chooseMessageFile = () => { throw new Error('boom'); };
+  n = modals.length;
+  m.importExcel.call(m);
+  if (modals.length !== n + 1) throw new Error('同步异常没被兜住');
+
+  // 5) 主动取消仍然静默（不打扰用户）
+  global.wx.chooseMessageFile = (o) => o.fail && o.fail({ errMsg: 'chooseMessageFile:fail cancel' });
+  n = modals.length;
+  m.importExcel.call(m);
+  if (modals.length !== n) throw new Error('用户取消不该弹提示');
+  global.wx.chooseMessageFile = savedChoose;
+
+  // 6) 非 .xlsx 文件要在解析前就说明白
+  chosenFile = { path: '/tmp/import.csv', name: '账单.csv' };
+  n = modals.length;
+  m.importExcel.call(m);
+  if (modals.length !== n + 1 || !/只支持/.test(String(modals[n].title))) throw new Error('非 xlsx 没提前说明');
+  chosenFile = null;
+
+  // 7) 0 笔可导入时按钮不再禁用，点「导入」要弹出明确结论与出路
+  const empty = mount('mine');
+  const n0 = modals.length;
+  empty.doImport.call(empty);
+  if (modals.length !== n0 + 1 || !/没有新增记录/.test(String(modals[n0].title))) {
+    throw new Error('0 笔时没有明确反馈');
+  }
+  const importWxml = fs.readFileSync(path.join(root, 'pages/mine/mine.wxml'), 'utf8');
+  if (/bindtap="doImport"[^>]*disabled=/.test(importWxml)) throw new Error('导入按钮又被 0 笔禁用了');
+
+  // 8) 兜底通道：复制表格区域 → 预览 → 写入，完全不依赖 chooseMessageFile
+  const head = EB.COLUMNS.map((c) => c.label).join('\t');
+  clipboard = head + '\n2026-11-12\t10:00\t支出\t12.5\t粘贴专用分类\t微信\t\t粘贴测试备注\tpaste_1\n';
+  n = modals.length;
+  const p = mount('mine');
+  p.importExcelText.call(p);
+  if (modals.length !== n) throw new Error('粘贴导入不该弹错误：' + String(modals[n] && modals[n].title));
+  if (!p.data.importSheet || p.data.importValid !== 1) throw new Error('粘贴导入没进预览：' + p.data.importValid);
+  const before = S.getBills().length;
+  p.doImport.call(p);
+  if (S.getBills().length !== before + 1) throw new Error('粘贴导入没写入账本');
+  if (!S.getBills().some((b) => b.note === '粘贴测试备注')) throw new Error('粘贴的备注丢失');
+
+  // 9) 空剪贴板也有明确提示
+  clipboard = '';
+  n = modals.length;
+  p.importExcelText.call(p);
+  if (modals.length !== n + 1 || !/剪贴板里没有表格/.test(String(modals[n].title))) throw new Error('空剪贴板没提示');
+
+  wx.setStorageSync(S.K.categories, snap.categories);
+  wx.setStorageSync(S.K.tags, snap.tags);
+  wx.setStorageSync(S.K.accounts, snap.accounts);
+  wx.setStorageSync(S.K.rules, snap.rules);
+  S.applySeed(DEMO.buildDemo());
+  console.log(' ok every import failure reports, clipboard fallback writes 1 bill');
 });
 
 step('excel: 导入预览 → 自动建分类/标签/账户 → 追加写入并判重', () => {
@@ -867,6 +1617,1547 @@ step('index tag sheet: 说明收进 ?、新增收进 ＋、无常驻小字', () 
   if (!/tag-add-line" wx:if="\{\{tagAdding\}\}"/.test(block)) throw new Error('新增输入行应默认隐藏');
   if (/sheet-note/.test(block)) throw new Error('标签弹层又塞回小字说明了');
   console.log(' ok tag sheet structure');
+});
+
+// ---- 本机账号：登录 / 切换 / 退出 三态，以及整套账本隔离 ----
+const I = require(path.join(root, 'utils/identity'));
+const addNote = (note) => S.addBill({
+  type: 'expense', amount: 1000,
+  category_id: S.getCategories()[0].id,
+  account_id: S.getAccounts()[0].id,
+  note: note,
+});
+
+step('identity: first login carries over existing local bills (no copy, no loss)', () => {
+  // 模拟老用户：有本地账本、没有 identity key
+  S.applySeed(DEMO.buildDemo());
+  delete mem['fenli.v1.identity'];
+  Object.keys(mem).forEach((k) => { if (k.indexOf('fenli.v1.profile.') === 0) delete mem[k]; });
+  const oldCount = S.getBills().length;
+  const oldIds = S.getBills().map((b) => b.id).join(',');
+  if (!oldCount) throw new Error('seed produced no bills');
+
+  I.init();
+  if (I.isLoggedIn() || I.describe().state !== 'guest') throw new Error('fresh install must start logged out');
+  if (S.getBills().length !== oldCount) throw new Error('init() changed existing local bills');
+
+  const res = I.login({ nickName: '阿明', avatarUrl: '' });
+  if (!res.ok) throw new Error('login failed: ' + res.error);
+  if (!I.isLoggedIn() || I.describe().state !== 'logged') throw new Error('logged state wrong');
+  if (S.getBills().length !== oldCount || S.getBills().map((b) => b.id).join(',') !== oldIds) {
+    throw new Error('existing bills were rewritten or lost on first login');
+  }
+  if (S.archiveBillCount(I.GUEST) !== 0) throw new Error('guest ledger should be blank after carry-over');
+  if (S.archiveBillCount(I.activeId()) !== oldCount) throw new Error('profile archive should hold the old ledger');
+  if (I.describe().list.length !== 1) throw new Error('login should create exactly one profile');
+  console.log(' ok first login carried', oldCount, 'bills into one profile');
+});
+
+step('identity: switching isolates whole ledger, no cross-talk / duplicate / loss', () => {
+  const A = I.activeId();
+  addNote('A-ONLY');
+  const countA = S.getBills().length;
+
+  const r2 = I.login({ nickName: '小美', avatarUrl: '' });
+  if (!r2.ok) throw new Error('add profile failed: ' + r2.error);
+  const B = I.activeId();
+  if (B === A) throw new Error('new profile id reused');
+  if (S.getBills().length !== 0) throw new Error('new profile must start with a blank ledger');
+  if (!S.getCategories().length || !S.getAccounts().length) throw new Error('new profile missing default categories/accounts');
+  if (S.getBills().some((b) => b.note === 'A-ONLY')) throw new Error('bill leaked from A to B');
+
+  addNote('B-1');
+  addNote('B-2');
+  if (S.getBills().length !== 2) throw new Error('B bills not written');
+
+  let back = I.switchTo(A);
+  if (!back.ok) throw new Error('switch back to A failed: ' + back.error);
+  const billsA = S.getBills();
+  if (billsA.length !== countA) throw new Error('A bills lost on switch back: ' + billsA.length + ' vs ' + countA);
+  if (!billsA.some((b) => b.note === 'A-ONLY')) throw new Error('A-only bill missing');
+  if (billsA.some((b) => b.note === 'B-1' || b.note === 'B-2')) throw new Error('B bills leaked into A');
+  const ids = billsA.map((b) => b.id);
+  if (new Set(ids).size !== ids.length) throw new Error('duplicate bill ids after switching');
+
+  back = I.switchTo(B);
+  if (!back.ok) throw new Error('switch back to B failed');
+  const billsB = S.getBills();
+  if (billsB.length !== 2) throw new Error('B bills lost: ' + billsB.length);
+  if (billsB.filter((b) => b.note === 'B-1').length !== 1 || billsB.filter((b) => b.note === 'B-2').length !== 1) {
+    throw new Error('B bills duplicated');
+  }
+  // 账单的分类/账户引用必须仍指向当前账号自己的档案
+  const catIds = S.getCategories().map((c) => c.id);
+  const accIds = S.getAccounts().map((a) => a.id);
+  billsB.forEach((b) => {
+    if (catIds.indexOf(b.category_id) < 0) throw new Error('bill references a category from another account');
+    if (accIds.indexOf(b.account_id) < 0) throw new Error('bill references an account from another account');
+  });
+  console.log(' ok isolated A(' + countA + ') / B(2), no cross-talk, no duplicate, no loss');
+});
+
+step('identity: logout -> guest ledger, re-login does not create profiles', () => {
+  const B = I.activeId();
+  const profileCount = I.list().length;
+  const out = I.logout();
+  if (!out.ok) throw new Error('logout failed: ' + out.error);
+  if (I.isLoggedIn() || I.describe().state !== 'guest') throw new Error('guest state wrong after logout');
+  if (S.getBills().length !== 0) throw new Error('guest ledger should be blank');
+
+  addNote('GUEST-1');
+  if (S.getBills().length !== 1) throw new Error('guest cannot record bills');
+
+  const sw = I.switchTo(B);
+  if (!sw.ok) throw new Error('re-login failed: ' + sw.error);
+  if (!I.isLoggedIn()) throw new Error('not logged in after re-login');
+  if (I.list().length !== profileCount) throw new Error('switching must not create new profiles');
+  if (S.getBills().some((b) => b.note === 'GUEST-1')) throw new Error('guest bill leaked into profile');
+
+  I.switchTo(I.GUEST);
+  if (!S.getBills().some((b) => b.note === 'GUEST-1')) throw new Error('guest bill lost');
+  console.log(' ok logout / guest bookkeeping / re-login keeps both ledgers');
+});
+
+step('identity: mine page shows guest / logged / switching states', () => {
+  const m = mount('mine');
+  if (m.data.idLogged || m.data.idState !== 'guest') throw new Error('mine guest state wrong');
+  m.openSwitch.call(m);
+  if (!m.data.switchSheet || m.data.idState !== 'switching') throw new Error('mine switching state missing');
+  m.closeSwitch.call(m);
+  if (m.data.switchSheet || m.data.idState !== 'guest') throw new Error('mine did not leave switching state');
+
+  const A = I.list()[0].id;
+  m.pickIdentity.call(m, { currentTarget: { dataset: { id: A } } });
+  if (!m.data.idLogged || m.data.idState !== 'logged') throw new Error('mine logged state wrong after pick');
+  if (m.data.switchSheet) throw new Error('switch sheet left open');
+  m.doLogout.call(m);
+  if (m.data.idLogged) throw new Error('mine did not return to guest after logout');
+  console.log(' ok mine guest / switching / logged states');
+});
+
+step('identity: switch clears stale drafts and filters on other tabs', () => {
+  const idx = mount('index');
+  const bl = mount('bills');
+  const st = mount('stats');
+  idx.setData({ amountStr: '99.00', note: 'OLD', categoryId: 'cat_from_A', tagIds: ['tag_from_A'] });
+  bl.setData({ accountId: 'acc_from_A', categoryIds: ['cat_from_A'], tagIds: ['tag_from_A'] });
+  st.setData({ accountId: 'acc_from_A' });
+  getApp().globalData.pendingEdit = 'bill_from_other_account';
+  getApp().globalData.pendingDraft = { note: 'stale' };
+  global.getCurrentPages = () => [idx, bl, st];
+
+  const A = I.list()[0].id;
+  const r = I.switchTo(A);
+  if (!r.ok) throw new Error('switch failed: ' + r.error);
+  if (getApp().globalData.pendingEdit !== null || getApp().globalData.pendingDraft !== null) {
+    throw new Error('cross-account edit/OCR drafts not cleared');
+  }
+  if (idx.data.amountStr !== '' || idx.data.note !== '' || idx.data.tagIds.length) throw new Error('stale index form not cleared');
+  if (bl.data.accountId !== '' || bl.data.categoryIds.length || bl.data.tagIds.length) throw new Error('stale bill filters not cleared');
+  if (st.data.accountId !== '') throw new Error('stale stats filter not cleared');
+  console.log(' ok stale drafts / filters cleared on account switch');
+});
+
+step('identity: local-only profile, zero network upload code', () => {
+  // 只检查真实代码，注释里说明「不做什么」的句子不算调用
+  const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+  ['utils/identity.js', 'utils/store.js', 'pages/mine/mine.js', 'app.js'].forEach((f) => {
+    const src = strip(fs.readFileSync(path.join(root, f), 'utf8'));
+    if (/wx\.login\b/.test(src)) throw new Error(f + ' calls wx.login');
+    if (/wx\.request\b|wx\.uploadFile\b|wx\.cloud\b|uploadFile\s*\(/.test(src)) {
+      throw new Error(f + ' contains network upload logic');
+    }
+  });
+  const state = I.state();
+  if (!state.profiles.length) throw new Error('no local profiles');
+  state.profiles.forEach((p) => {
+    if (p.openid || p.unionid || p.session_key) throw new Error('profile stores wechat identity secrets');
+    if (!p.code || !p.id) throw new Error('profile missing local identifier');
+  });
+  if (!mem['fenli.v1.identity']) throw new Error('identity state not stored locally');
+  console.log(' ok profiles stored locally, no wx.login / request / cloud code');
+});
+
+step('1.3: legacy storage without new keys is safe', () => {
+  S.applySeed(DEMO.buildDemo());
+  ['rules', 'templates', 'recurring', 'undo'].forEach((k) => delete mem[S.K[k]]);
+  if (S.getRules().length || S.getTemplates().length || S.getRecurring().length || S.getUndo().length) {
+    throw new Error('missing new keys did not fall back to empty arrays');
+  }
+  const before = S.getBills().length;
+  S.init();
+  ['rules', 'templates', 'recurring', 'undo'].forEach((k) => {
+    if (!Array.isArray(mem[S.K[k]])) throw new Error(k + ' not initialized');
+  });
+  if (S.getBills().length !== before) throw new Error('init changed existing bills');
+  console.log(' ok legacy data works without new keys');
+});
+
+step('1.3: undo add / update / remove bill', () => {
+  S.applySeed(DEMO.buildDemo());
+  const n = S.getBills().length;
+  const cat = S.getCategories().find((c) => c.type === 'expense');
+  const acc = S.getAccounts()[0];
+  S.addBill({ type: 'expense', amount: 1234, category_id: cat.id, account_id: acc.id, date: '2026-11-13', time: '2026-11-13 12:00:00', note: '撤销测试' });
+  if (S.getBills().length !== n + 1) throw new Error('addBill did not write');
+  if (!S.undoLast().ok || S.getBills().length !== n) throw new Error('undo add failed');
+
+  const target = S.getBills()[0];
+  const oldNote = target.note;
+  S.updateBill(target.id, { note: '改过' });
+  if (S.getBills().find((b) => b.id === target.id).note !== '改过') throw new Error('updateBill did not write');
+  S.undoLast();
+  if (S.getBills().find((b) => b.id === target.id).note !== oldNote) throw new Error('undo update failed');
+
+  S.removeBill(target.id);
+  if (S.getBills().some((b) => b.id === target.id)) throw new Error('removeBill did not delete');
+  S.undoLast();
+  if (!S.getBills().some((b) => b.id === target.id) || S.getBills().length !== n) throw new Error('undo remove failed');
+  console.log(' ok undo add / update / remove, bill count restored');
+});
+
+step('1.3: undo batch import + clear-all checkpoint', () => {
+  S.applySeed(DEMO.buildDemo());
+  const n = S.getBills().length;
+  const cat = S.getCategories().find((c) => c.type === 'expense');
+  const acc = S.getAccounts()[0];
+  const one = { type: 'expense', amount: 900, category_id: cat.id, account_id: acc.id, date: '2026-11-13', note: '批量1' };
+  S.addBills([one, Object.assign({}, one, { amount: 800, note: '批量2' })]);
+  if (S.getBills().length !== n + 2) throw new Error('addBills did not write');
+  S.undoLast();
+  if (S.getBills().length !== n) throw new Error('undo batch import failed');
+
+  S.resetAll();
+  if (S.getBills().length !== 0) throw new Error('resetAll did not clear');
+  const r = S.undoLast();
+  if (!r.ok) throw new Error('undo clear-all failed: ' + r.error);
+  if (S.getBills().length !== n) throw new Error('checkpoint did not restore bills: ' + S.getBills().length);
+  console.log(' ok undo batch import + clear-all restored', n, 'bills from checkpoint');
+});
+
+step('1.3: undo log cleared on account switch', () => {
+  S.applySeed(DEMO.buildDemo());
+  const cat = S.getCategories().find((c) => c.type === 'expense');
+  const acc = S.getAccounts()[0];
+  S.addBill({ type: 'expense', amount: 700, category_id: cat.id, account_id: acc.id, date: '2026-11-13', note: 'A 的操作' });
+  if (!S.undoInfo().available) throw new Error('undo log missing before switch');
+  const other = I.activeId() === I.GUEST ? (I.list()[0] && I.list()[0].id) : I.GUEST;
+  if (!other) throw new Error('no profile to switch to');
+  const r = I.switchTo(other);
+  if (!r.ok) throw new Error('switch failed: ' + r.error);
+  if (S.undoInfo().available) throw new Error('undo log survived account switch');
+  console.log(' ok undo log isolated per account');
+});
+
+step('1.3: export schema + backward-compatible import', () => {
+  S.applySeed(DEMO.buildDemo());
+  mem[S.K.rules] = [{ id: 'r1', keyword: '包子', category_id: 'cat_e0', enabled: true }];
+  const json = S.exportAll();
+  const data = JSON.parse(json);
+  if (data.schema !== 1 || !Array.isArray(data.fields) || data.fields.indexOf('rules') < 0) throw new Error('schema/fields missing');
+  if (!Array.isArray(data.rules) || data.rules.length !== 1) throw new Error('rules not exported');
+  const legacy = JSON.stringify({
+    app: '分厘', version: 1, bills: data.bills, categories: data.categories,
+    tags: data.tags, accounts: data.accounts, budgets: data.budgets,
+  });
+  const r1 = S.importAll(legacy);
+  if (!r1.ok || r1.schema !== 0) throw new Error('legacy import misdetected schema');
+  if (S.getRules().length) throw new Error('legacy import kept another ledger rules');
+  const r2 = S.importAll(json);
+  if (!r2.ok || S.getRules().length !== 1) throw new Error('schema import did not restore rules');
+  console.log(' ok schema versioned export, legacy import safe');
+});
+
+step('1.3: integrity check + storage usage', () => {
+  const H = require(path.join(root, 'utils/health'));
+  const clean = {
+    bills: [{ id: 'b1', type: 'expense', amount: 100, date: '2026-11-13', category_id: 'c1', account_id: 'a1', tags: [] }],
+    categories: [{ id: 'c1' }], accounts: [{ id: 'a1' }], tags: [], budgets: [],
+  };
+  if (!H.checkIntegrity(clean).ok) throw new Error('clean ledger flagged');
+  const bad = Object.assign({}, clean, {
+    bills: [
+      { id: 'x', type: 'expense', amount: 1.5, date: '2026-13-99', category_id: 'gone', account_id: 'gone', tags: ['nope'] },
+      { id: 'x', type: 'weird', amount: 100, date: '2026-11-13', category_id: 'c1', account_id: 'a1', tags: [], pair_id: 'p1' },
+    ],
+  });
+  const r = H.checkIntegrity(bad);
+  const kinds = r.issues.map((i) => i.kind);
+  ['BAD_AMOUNT', 'BAD_DATE', 'MISSING_CATEGORY', 'MISSING_ACCOUNT', 'MISSING_TAG', 'DUPLICATE_ID', 'BAD_TYPE', 'BROKEN_PAIR']
+    .forEach((k) => { if (kinds.indexOf(k) < 0) throw new Error('missing issue kind ' + k); });
+  const u = H.usage([{ key: 'bills', label: '账单', value: bad.bills }]);
+  if (!u.rows.length || !u.limitText || typeof u.pct !== 'number') throw new Error('usage report incomplete');
+  console.log(' ok integrity detected', r.issueCount, 'issues; usage', u.pct + '%');
+});
+
+step('1.3: beancount / ledger text export', () => {
+  const B = require(path.join(root, 'utils/beancount'));
+  const ctx = {
+    categories: [{ id: 'cat_e0', name: '餐饮' }, { id: 'cat_i0', name: '工资' }],
+    accounts: [{ id: 'acc_1', name: '支付宝', type: 'alipay' }, { id: 'acc_2', name: '银行卡', type: 'bank' }],
+    tags: [{ id: 'tag_0', name: '必要' }],
+  };
+  const bills = [
+    { id: 'b1', type: 'expense', amount: 488, date: '2026-11-13', time: '2026-11-13 08:56:00', note: '赖记包子', category_id: 'cat_e0', account_id: 'acc_1', tags: ['tag_0'] },
+    { id: 'b2', type: 'income', amount: 500000, date: '2026-11-01', time: '2026-11-01 09:00:00', note: '工资', category_id: 'cat_i0', account_id: 'acc_2', tags: [] },
+    { id: 't1', type: 'expense', amount: 10000, date: '2026-11-05', time: '2026-11-05 10:00:00', note: '转出', category_id: 'cat_e0', account_id: 'acc_1', tags: [], pair_id: 'pair_1' },
+    { id: 't2', type: 'income', amount: 10000, date: '2026-11-05', time: '2026-11-05 10:00:00', note: '转入', category_id: 'cat_i0', account_id: 'acc_2', tags: [], pair_id: 'pair_1' },
+  ];
+  const r = B.build(bills, ctx, { format: 'beancount' });
+  if (r.entries !== 3) throw new Error('transfer pair not merged: ' + r.entries);
+  if (!/Expenses:Food:Dining\s+4\.88\s+CNY/.test(r.text)) throw new Error('expense posting wrong');
+  if (!/Income:Salary\s+-5000\.00\s+CNY/.test(r.text)) throw new Error('income posting wrong');
+  if (!/#transfer/.test(r.text)) throw new Error('transfer tag missing');
+  if (!/^#tag_tag0$/m.test('#tag_tag0')) throw new Error('sanity');
+  const l = B.build(bills, ctx, { format: 'ledger' });
+  if (!/2026\/11\/13/.test(l.text) || !/¥4\.88/.test(l.text)) throw new Error('ledger format wrong');
+  const unk = B.build([Object.assign({}, bills[0], { account_id: 'gone' })], ctx, { format: 'beancount' });
+  if (unk.unknownAccounts !== 1 || !/Assets:Unknown/.test(unk.text)) throw new Error('unknown account fallback missing');
+  console.log(' ok beancount/ledger postings, transfer merged, unknown-account fallback');
+});
+
+step('1.4: rules prefill on manual save, manual choice wins', () => {
+  const RU = require(path.join(root, 'utils/rules'));
+  S.applySeed(DEMO.buildDemo());
+  const cats = S.getCategories();
+  const dining = cats.find((c) => c.type === 'expense' && c.name === '餐饮');
+  const other = cats.find((c) => c.type === 'expense' && c.id !== dining.id);
+  const tag = S.getTags('expense')[0];
+  S.setRules([RU.makeRule({ keyword: '包子', type: 'expense', category_id: dining.id, tag_ids: [tag.id] })]);
+  const idx = mount('index');
+  idx.setData({ amountStr: '4.88', note: '赖记包子' });
+  idx.save.call(idx);
+  if (!idx.data.confirmSheet) throw new Error('confirm sheet did not open');
+  if (idx.data.confirm.categoryText !== '餐饮') throw new Error('rule did not prefill category');
+  if (!/规则/.test(idx.data.confirm.hintText)) throw new Error('rule hint missing');
+  if (!/#/.test(idx.data.confirm.tagsText)) throw new Error('rule did not prefill tag');
+  if (S.getRules()[0].hit_count !== 1) throw new Error('hit count not bumped');
+  idx.cancelConfirm.call(idx);
+
+  idx.chooseCategory.call(idx, { currentTarget: { dataset: { id: other.id } } });
+  idx.setData({ amountStr: '9.00', note: '赖记包子' });
+  idx.save.call(idx);
+  if (idx.data.confirm.categoryText !== other.name) throw new Error('rule overwrote user category choice');
+  idx.cancelConfirm.call(idx);
+  console.log(' ok rules prefill + manual choice respected');
+});
+
+step('1.4: rule/template CRUD, use-template and copy-last drafts', () => {
+  const RU = require(path.join(root, 'utils/rules'));
+  S.applySeed(DEMO.buildDemo());
+  const p = mount('rules');
+  p.seedRules.call(p);
+  if (!S.getRules().length || !p.data.ruleRows.length) throw new Error('preset rules not loaded');
+  p.toggleRule.call(p, { currentTarget: { dataset: { id: S.getRules()[0].id } } });
+  if (S.getRules()[0].enabled !== false) throw new Error('rule toggle failed');
+
+  p.openEditor.call(p, { currentTarget: { dataset: { kind: 'template' } } });
+  p.onFormInput.call(p, { currentTarget: { dataset: { field: 'name' } }, detail: { value: '午饭' } });
+  p.onFormInput.call(p, { currentTarget: { dataset: { field: 'amount' } }, detail: { value: '18.50' } });
+  p.saveEditor.call(p);
+  const tpl = S.getTemplates()[0];
+  if (!tpl || tpl.name !== '午饭' || tpl.amount !== 1850) throw new Error('template not saved');
+  p.useTemplate.call(p, { currentTarget: { dataset: { id: tpl.id } } });
+  const draft = getApp().globalData.pendingDraft;
+  if (!draft || draft.amount !== 1850 || draft.source !== 'template') throw new Error('template draft wrong');
+  if (S.getTemplates()[0].use_count !== 1) throw new Error('template use count wrong');
+  getApp().globalData.pendingDraft = null;
+  p.copyLast.call(p);
+  if (!getApp().globalData.pendingDraft || !getApp().globalData.pendingDraft.amount) throw new Error('copy-last draft empty');
+  getApp().globalData.pendingDraft = null;
+  console.log(' ok rules/templates CRUD + use-template + copy-last');
+});
+
+step('1.4: chinese bill import wizard (wechat / alipay / non-flow / refund)', () => {
+  const EB = require(path.join(root, 'utils/excel-bills'));
+  const ctx = { categories: S.getCategories(), accounts: S.getAccounts(), tags: S.getTags(), bills: [] };
+  const head = ['交易时间', '交易类型', '交易对方', '商品', '收/支', '金额(元)', '支付方式', '当前状态', '交易单号', '商户单号', '备注'];
+  const wxRows = [
+    ['微信支付账单明细'], ['导出时间：2026-11-13'], ['共 4 笔'], head,
+    ['2026-11-13 08:56:00', '商户消费', '赖记包子', '包子', '支出', '¥4.88', '零钱', '支付成功', '4200002398202611130001', '', ''],
+    ['2026-11-12 12:00:00', '转账', '朋友', '', '不计收支', '¥100.00', '零钱', '已存入零钱', '4200002398202611120002', '', ''],
+    ['2026-11-11 09:00:00', '退款', '某店', '', '退款', '¥12.00', '零钱', '已退款', '4200002398202611110003', '', ''],
+    ['2026-11-10 18:00:00', '商户消费', '公司', '工资', '收入', '¥5,000.00', '银行卡', '支付成功', '4200002398202611100004', '', ''],
+  ];
+  const plan = EB.planImport(wxRows, ctx, {});
+  if (plan.source !== 'wechat' || plan.skippedRows !== 3) throw new Error('wechat header/source detection wrong');
+  if (plan.total !== 2 || plan.skippedNonFlow !== 1 || plan.refundCount !== 1) throw new Error('non-flow/refund filtering wrong');
+  if (!/备注←交易对方/.test(plan.mappingText)) throw new Error('merchant column fallback missing');
+  if (!plan.records.some((r) => r.note === '赖记包子')) throw new Error('merchant name lost');
+  if (!plan.records.some((r) => r.type === 'income' && r.amount === 500000)) throw new Error('income row mis-typed');
+  const dup = EB.planImport(wxRows, Object.assign({}, ctx, {
+    bills: [{ id: 'x', date: '2026-11-13', time: '08:56', type: 'expense', amount: 488, note: '赖记包子 4200002398202611130001', category_id: '', account_id: '' }],
+  }), {});
+  if (dup.total !== 1 || dup.duplicates !== 1) throw new Error('trade-no dedupe failed');
+  const aliRows = [
+    ['支付宝交易明细'],
+    ['交易时间', '交易分类', '交易对方', '商品说明', '收/支', '金额', '收/付款方式', '交易状态', '交易订单号', '商家订单号', '备注'],
+    ['2026-11-09 10:00:00', '餐饮美食', '食堂', '午饭', '支出', '¥12.50', '余额宝', '交易成功', '2026110922001470000001', '', ''],
+  ];
+  const ali = EB.planImport(aliRows, ctx, {});
+  if (ali.source !== 'alipay' || ali.total !== 1) throw new Error('alipay detection wrong');
+  console.log(' ok chinese bill wizard: source, mapping, non-flow, refund, trade-no dedupe');
+});
+
+step('1.4: budget rollover + daily available + insight', () => {
+  const F = require(path.join(root, 'utils/format'));
+  const INS = require(path.join(root, 'utils/insight'));
+  S.applySeed(DEMO.buildDemo());
+  const month = F.thisMonth(), pm = INS.prevMonth(month);
+  const bills = [
+    { type: 'income', amount: 1000000, date: pm + '-01', category_id: '', account_id: '' },
+    { type: 'expense', amount: 300000, date: pm + '-15', category_id: '', account_id: '' },
+    { type: 'expense', amount: 100000, date: month + '-05', category_id: '', account_id: '' },
+  ];
+  const budgets = [
+    { month: pm, total_budget: 500000, category_budgets: {} },
+    { month: month, total_budget: 400000, category_budgets: {}, carry_over: true },
+  ];
+  const roll = INS.rollover(month, bills, budgets);
+  if (roll.prevLeftover !== 200000 || roll.carryOver !== 200000 || roll.effective !== 600000) throw new Error('rollover math wrong');
+  const daily = INS.dailyAvailable(month, roll.spent, roll.effective, month + '-05');
+  if (daily.rest !== 500000 || daily.perDay <= 0 || daily.remainingDays < 1) throw new Error('daily available wrong');
+  const legacy = INS.rollover(month, bills, [budgets[0], { month: month, total_budget: 400000, category_budgets: {} }]);
+  if (legacy.enabled || legacy.carryOver !== 0) throw new Error('legacy budget did not default to no rollover');
+
+  const bp = mount('budget');
+  bp.toggleCarry.call(bp);
+  bp.setData({ totalInput: '100.00' });
+  bp.save.call(bp);
+  if (!S.getBudget(month).carry_over) throw new Error('carry_over not persisted');
+
+  const mom = INS.momCompare([
+    { type: 'expense', amount: 30000, date: month + '-03', category_id: 'cat_e0' },
+    { type: 'expense', amount: 20000, date: pm + '-03', category_id: 'cat_e0' },
+  ], month);
+  if (mom.expensePct !== 50) throw new Error('mom comparison wrong');
+  const heat = INS.calendarHeat(bills, month, month + '-05');
+  if (heat.cells.filter((c) => !c.blank).length !== INS.daysInMonth(month)) throw new Error('heat cells count wrong');
+  if (!heat.cells.some((c) => c.level > 0 && c.isToday)) throw new Error('heat level/today wrong');
+  const flow = INS.cashFlow([
+    { type: 'income', amount: 100000, date: month + '-02', category_id: 'cat_i0' },
+    { type: 'expense', amount: 30000, date: month + '-03', category_id: 'cat_e0' },
+  ], month, [{ id: 'cat_i0', name: '工资' }, { id: 'cat_e0', name: '餐饮' }]);
+  if (flow.totalIncome !== 100000 || flow.totalExpense !== 30000 || flow.balance !== 70000) throw new Error('cash flow wrong');
+  const st = mount('stats');
+  if (!st.data.insight || st.data.insight.perDayText === undefined) throw new Error('stats insight missing');
+  if (!st.data.heatCells.length || st.data.weekNames.length !== 7) throw new Error('stats heat missing');
+  console.log(' ok rollover, daily available, mom, heat, cashflow, stats wired');
+});
+
+step('1.4: rules/templates isolated per account', () => {
+  const RU = require(path.join(root, 'utils/rules'));
+  S.applySeed(DEMO.buildDemo());
+  S.setRules([RU.makeRule({ keyword: 'A 专属', type: 'expense' })]);
+  S.setTemplates([RU.makeTemplate({ name: 'A 模板', amount: 1000 })]);
+  const cur = I.activeId();
+  const other = I.list().map((p) => p.id).find((id) => id !== cur) || I.GUEST;
+  if (other === cur) throw new Error('no second account to test');
+  I.switchTo(other);
+  if (S.getRules().length || S.getTemplates().length) throw new Error('rules/templates leaked across accounts');
+  S.setRules([RU.makeRule({ keyword: 'B 专属', type: 'expense' })]);
+  I.switchTo(cur);
+  const back = S.getRules();
+  if (back.length !== 1 || back[0].keyword !== 'A 专属') throw new Error('A rules not restored after switch back');
+  if (S.getTemplates().length !== 1 || S.getTemplates()[0].name !== 'A 模板') throw new Error('A templates not restored');
+  console.log(' ok new keys isolated per account, no cross-talk');
+});
+
+step('1.5: default icon migration is idempotent and keeps custom icons', () => {
+  const legacy = S.getCategories().map(function (c) {
+    return c.is_default ? Object.assign({}, c, { icon: '🍚' }) : c;
+  }).concat([{ id: 'cat_custom_icon', name: '宠物', type: 'expense', icon: '🐾', is_default: false, sort: 99 }]);
+  const meta = Object.assign({}, S.getMeta());
+  delete meta.icon_version;
+  wx.setStorageSync(S.K.meta, meta);
+  wx.setStorageSync(S.K.categories, legacy);
+  S.init();
+  const after = S.getCategories();
+  if (after.find(function (c) { return c.id === 'cat_e0'; }).icon !== '食') throw new Error('default expense icon not migrated');
+  if (after.find(function (c) { return c.id === 'cat_i0'; }).icon !== '薪') throw new Error('default income icon not migrated');
+  if (after.find(function (c) { return c.id === 'cat_custom_icon'; }).icon !== '🐾') throw new Error('custom icon was overwritten');
+  if (Number(S.getMeta().icon_version) !== 2) throw new Error('icon_version not persisted');
+  const snapshot = JSON.stringify(after);
+  S.init();
+  S.migrateDefaultIcons();
+  if (JSON.stringify(S.getCategories()) !== snapshot) throw new Error('migration is not idempotent');
+  wx.setStorageSync(S.K.categories, after.filter(function (c) { return c.id !== 'cat_custom_icon'; }));
+  console.log(' ok default icons migrated once, custom icon untouched');
+});
+
+step('1.5: transfer pair write, stat exclusion, balances, pair delete + undo', () => {
+  const TR = require(path.join(root, 'utils/transfer'));
+  const AN = require(path.join(root, 'utils/analytics'));
+  const INS = require(path.join(root, 'utils/insight'));
+  const H = require(path.join(root, 'utils/health'));
+  const F = require(path.join(root, 'utils/format'));
+  S.applySeed(DEMO.buildDemo());
+  const accs = S.getAccounts(), cats = S.getCategories();
+  // 桩件的 getStorageSync 直接返回同一数组引用，这里必须拷贝一份再比较写入前后。
+  const baseBills = S.getBills().slice();
+  const baseSum = AN.summary(baseBills);
+  const balanceBefore = AN.accountBalances(accs, baseBills);
+  const totalBefore = balanceBefore.reduce(function (s, a) { return s + a.balance; }, 0);
+  const catE = cats.find(function (c) { return c.type === 'expense' && c.name === '其他'; });
+  const catI = cats.find(function (c) { return c.type === 'income' && c.name === '其他'; });
+  const input = {
+    amount: 12345, from_account_id: accs[0].id, to_account_id: accs[1].id,
+    expense_category_id: catE.id, income_category_id: catI.id, note: '冒烟转账',
+  };
+  const made = S.addTransferPair(input);
+  const afterBills = S.getBills();
+  const pair = afterBills.filter(function (b) { return b.pair_id === made.pair_id; });
+  if (!made.ok || afterBills.length !== baseBills.length + 2 || pair.length !== 2) throw new Error('pair not written as two bills');
+  if (!pair.some(function (b) { return b.transfer_side === 'out'; }) || !pair.some(function (b) { return b.transfer_side === 'in'; })) throw new Error('transfer sides missing');
+  if (pair[0].amount !== 12345 || pair[1].amount !== 12345) throw new Error('pair amounts differ');
+  const sum = AN.summary(afterBills);
+  if (sum.income !== baseSum.income || sum.expense !== baseSum.expense || sum.count !== baseSum.count) throw new Error('transfer leaked into summary');
+  if (AN.excludeTransfers(afterBills).length !== baseBills.length) throw new Error('excludeTransfers wrong');
+  if (AN.byCategory(afterBills, cats, 'expense').length !== AN.byCategory(baseBills, cats, 'expense').length) throw new Error('transfer leaked into category totals');
+  if (INS.sumOf(INS.inMonth(afterBills, F.thisMonth())).expense !== INS.sumOf(INS.inMonth(baseBills, F.thisMonth())).expense) throw new Error('transfer leaked into insight');
+  const balanceAfter = AN.accountBalances(accs, afterBills);
+  if (balanceAfter.reduce(function (s, a) { return s + a.balance; }, 0) !== totalBefore) throw new Error('total balance changed by transfer');
+  const bf = balanceBefore.find(function (a) { return a.id === accs[0].id; });
+  const bt = balanceBefore.find(function (a) { return a.id === accs[1].id; });
+  const af = balanceAfter.find(function (a) { return a.id === accs[0].id; });
+  const at = balanceAfter.find(function (a) { return a.id === accs[1].id; });
+  if (af.balance !== bf.balance - 12345 || at.balance !== bt.balance + 12345) throw new Error('account balances not moved');
+  const decorated = AN.decorate(afterBills, cats, S.getTags(), accs);
+  const groups = AN.groupByDay(decorated);
+  const shown = [].concat.apply([], groups.map(function (g) { return g.items; })).filter(function (b) { return b.isTransfer; });
+  if (shown.length !== 2 || shown[0].transferBadge !== '转账') throw new Error('transfer not visible in bill list');
+  const dayTotal = groups.reduce(function (s, g) { return s + g.income + g.expense; }, 0);
+  const baseDayTotal = AN.groupByDay(AN.decorate(baseBills, cats, S.getTags(), accs))
+    .reduce(function (s, g) { return s + g.income + g.expense; }, 0);
+  if (dayTotal !== baseDayTotal) throw new Error('day totals inflated by transfer');
+  const check = H.checkIntegrity({ bills: afterBills, categories: cats, tags: S.getTags(), accounts: accs, budgets: S.getBudgets() });
+  if (check.counts.BROKEN_PAIR || check.counts.PAIR_AMOUNT_MISMATCH) throw new Error('valid pair flagged by integrity check');
+  S.removeBill(pair[0].id);
+  if (S.getBills().filter(function (b) { return b.pair_id === made.pair_id; }).length) throw new Error('single delete did not remove the whole pair');
+  if (!S.undoLast().ok || S.getBills().filter(function (b) { return b.pair_id === made.pair_id; }).length !== 2) throw new Error('undo did not restore pair');
+  S.clearUndo();
+  const made2 = S.addTransferPair(input);
+  if (!S.undoLast().ok || S.getBills().filter(function (b) { return b.pair_id === made2.pair_id; }).length) throw new Error('addTransferPair undo failed');
+  const broken = TR.makePair(input);
+  broken[0].amount = 1;
+  const badCheck = H.checkIntegrity({ bills: broken, categories: cats, tags: S.getTags(), accounts: accs, budgets: [] });
+  if (!badCheck.counts.PAIR_AMOUNT_MISMATCH) throw new Error('mismatched pair not detected');
+  console.log(' ok pair write, stat exclusion, balance, pair delete, undo, integrity');
+});
+
+step('1.5: recurring due dates, atomic generation + undo, subscription board', () => {
+  const RC = require(path.join(root, 'utils/recurring'));
+  const AN = require(path.join(root, 'utils/analytics'));
+  const F = require(path.join(root, 'utils/format'));
+  const biweekly = RC.makeRecurring({ name: '双周订阅', amount: 1999, cadence: 'weekly', day: 0, interval: 2, last_generated: '2026-11-01' });
+  if (biweekly.day !== 0) throw new Error('weekly day 0 (Sunday) swallowed');
+  const wd = RC.dueDates(biweekly, '2026-12-31');
+  if (wd[0] !== '2026-11-15' || wd[1] !== '2026-11-29') throw new Error('weekly interval wrong: ' + wd.join(','));
+  const monthly = RC.makeRecurring({ name: '房租', amount: 200000, cadence: 'monthly', day: 31, last_generated: '2026-01-31' });
+  const md = RC.dueDates(monthly, '2026-04-30');
+  if (md[0] !== '2026-02-28') throw new Error('month-end clamp wrong: ' + md.join(','));
+
+  S.applySeed(DEMO.buildDemo());
+  const oldDate = F.formatDate(F.addDays(new Date(), -70));
+  const tpl = RC.makeRecurring({
+    name: '房租', amount: 200000, cadence: 'monthly', day: 1,
+    category_id: 'cat_e3', account_id: 'acc_2', note: '房租', last_generated: oldDate,
+  });
+  S.setRecurring([tpl]);
+  const due = RC.dueTemplates(S.getRecurring(), F.today());
+  if (!due.length || !due[0].count) throw new Error('no due templates found');
+  const before = S.getBills().length;
+  const page = mount('recurring');
+  const gen = page.applyDue.call(page, null);
+  if (!gen.ok || S.getBills().length !== before + due[0].count) throw new Error('generation count wrong');
+  const generated = S.getBills().filter(function (b) { return b.recurring_id === tpl.id; });
+  if (generated.length !== due[0].count || generated.some(function (b) { return b.source !== 'recurring'; })) throw new Error('recurring id/source missing');
+  if (S.getRecurring()[0].last_generated !== due[0].dates[due[0].dates.length - 1]) throw new Error('last_generated not advanced');
+  if (RC.dueTemplates(S.getRecurring(), F.today()).length) throw new Error('same period still due after generation');
+  if (!S.undoLast().ok) throw new Error('undo generation failed');
+  if (S.getBills().length !== before) throw new Error('undo did not remove generated bills');
+  if (S.getRecurring()[0].last_generated !== oldDate) throw new Error('undo did not roll back last_generated');
+  if (!RC.dueTemplates(S.getRecurring(), F.today()).length) throw new Error('cannot regenerate after undo');
+  S.setRecurring([]);
+
+  const tags = [{ id: 'tag_sub', name: '订阅' }];
+  const thisMonth = F.thisMonth();
+  const lastMonth = F.formatDate(F.addMonths(new Date(), -1)).slice(0, 7) + '-02';
+  const subBills = [
+    { id: 's1', type: 'expense', amount: 1500, date: thisMonth + '-02', tags: ['tag_sub'], note: '云会员', category_id: 'cat_e7', account_id: 'acc_0' },
+    { id: 's2', type: 'expense', amount: 1500, date: lastMonth, tags: ['tag_sub'], note: '云会员', category_id: 'cat_e7', account_id: 'acc_0' },
+    { id: 's3', type: 'expense', amount: 99999, date: thisMonth + '-03', tags: ['tag_sub'], note: '转账', pair_id: 'px', category_id: 'cat_e7', account_id: 'acc_0' },
+  ];
+  const board = RC.subscriptionBoard(subBills.slice(0, 2), tags, F.today());
+  if (board.count !== 1 || board.rows[0].total !== 3000 || board.rows[0].yearly <= 0) throw new Error('subscription board wrong');
+  const dirty = RC.subscriptionBoard(subBills, tags, F.today());
+  if (dirty.count !== 2) throw new Error('transfer row is not visible when not excluded');
+  const clean = RC.subscriptionBoard(AN.statBills(subBills), tags, F.today());
+  if (clean.count !== 1 || clean.rows[0].total !== 3000) throw new Error('transfer leaked into subscription board');
+  console.log(' ok weekly/monthly due dates, atomic generation + undo, subscription board');
+});
+
+step('1.5: recurring / transfer pages wired, form validation, pair delete', () => {
+  const TR = require(path.join(root, 'utils/transfer'));
+  const F = require(path.join(root, 'utils/format'));
+  const inp = function (field, value) { return { currentTarget: { dataset: { field: field } }, detail: { value: value } }; };
+  S.applySeed(DEMO.buildDemo());
+  S.setRecurring([]);
+  const rp = mount('recurring');
+  rp.switchPane.call(rp, evt({ pane: 'board' }));
+  if (rp.data.pane !== 'board' || !rp.data.subYearlyText) throw new Error('recurring board pane missing');
+  rp.switchPane.call(rp, evt({ pane: 'templates' }));
+  rp.openEditor.call(rp, evt({}));
+  rp.onFormInput.call(rp, inp('name', '月费'));
+  rp.onFormInput.call(rp, inp('amount', '19.90'));
+  rp.pickCadence.call(rp, evt({ cadence: 'weekly' }));
+  if (rp.data.dayNames.length !== 7) throw new Error('weekly day options wrong');
+  rp.pickCadence.call(rp, evt({ cadence: 'monthly' }));
+  rp.saveEditor.call(rp);
+  const tpl = S.getRecurring()[0];
+  if (!tpl || tpl.name !== '月费' || tpl.amount !== 1990 || !tpl.category_id || !tpl.account_id) throw new Error('recurring template not saved');
+  if (!tpl.last_generated) throw new Error('new template should start from today');
+  rp.refresh.call(rp);
+  if (rp.data.rows.length !== 1 || !rp.data.rows[0].cadenceText) throw new Error('recurring rows not refreshed');
+  rp.onAccountSwitch.call(rp);
+  if (rp.data.showEditor) throw new Error('editor not closed on account switch');
+
+  const tp = mount('transfer');
+  tp.openEditor.call(tp, evt({}));
+  tp.onFormInput.call(tp, inp('amount', '100.00'));
+  tp.save.call(tp);
+  const pairs = TR.groupPairs(S.getBills());
+  if (pairs.length !== 1 || pairs[0].amount !== 10000) throw new Error('transfer page did not save pair');
+  tp.refresh.call(tp);
+  if (tp.data.pairCount !== 1 || tp.data.pairTotalText !== F.money(pairs[0].amount)) throw new Error('transfer record list wrong');
+  tp.openEditor.call(tp, evt({}));
+  tp.onTo.call(tp, { detail: { value: '0' } });
+  tp.onFormInput.call(tp, inp('amount', '5'));
+  tp.save.call(tp);
+  if (!tp.data.formError) throw new Error('same-account transfer not rejected');
+  tp.closeEditor.call(tp);
+  tp.openEditor.call(tp, evt({}));
+  tp.swapAccounts.call(tp);
+  if (tp.data.form.from_account_id === tp.data.form.to_account_id) throw new Error('swap accounts failed');
+  tp.closeEditor.call(tp);
+  const origModal = wx.showModal;
+  wx.showModal = function (o) { if (o.success) o.success({ confirm: true }); };
+  try { tp.deletePair.call(tp, evt({ id: pairs[0].pair_id })); } finally { wx.showModal = origModal; }
+  if (TR.groupPairs(S.getBills()).length) throw new Error('page delete-pair failed');
+  console.log(' ok recurring CRUD/board/switch, transfer form validation + pair delete');
+});
+
+step('1.5: recurring templates and transfers isolated per account', () => {
+  const RC = require(path.join(root, 'utils/recurring'));
+  const TR = require(path.join(root, 'utils/transfer'));
+  S.applySeed(DEMO.buildDemo());
+  const accs = S.getAccounts(), cats = S.getCategories();
+  const catE = cats.find(function (c) { return c.type === 'expense'; });
+  const catI = cats.find(function (c) { return c.type === 'income'; });
+  S.setRecurring([RC.makeRecurring({ name: 'A 房租', amount: 100000, category_id: catE.id, account_id: accs[0].id, last_generated: '2026-01-01' })]);
+  const made = S.addTransferPair({
+    amount: 5000, from_account_id: accs[0].id, to_account_id: accs[1].id,
+    expense_category_id: catE.id, income_category_id: catI.id,
+  });
+  const cur = I.activeId();
+  const other = I.list().map(function (p) { return p.id; }).find(function (id) { return id !== cur; }) || I.GUEST;
+  if (other === cur) throw new Error('no second account to test');
+  I.switchTo(other);
+  if (S.getRecurring().length) throw new Error('recurring leaked across accounts');
+  if (TR.groupPairs(S.getBills()).length) throw new Error('transfer leaked across accounts');
+  I.switchTo(cur);
+  if (S.getRecurring().length !== 1 || S.getRecurring()[0].name !== 'A 房租') throw new Error('A templates not restored');
+  if (TR.groupPairs(S.getBills()).filter(function (g) { return g.pair_id === made.pair_id; }).length !== 1) throw new Error('A transfers not restored');
+  console.log(' ok templates and transfer pairs isolated per account');
+});
+
+step('1.5: integrity check covers recurring template references', () => {
+  const H = require(path.join(root, 'utils/health'));
+  const RC = require(path.join(root, 'utils/recurring'));
+  const cats = S.getCategories(), accs = S.getAccounts();
+  const good = RC.makeRecurring({ name: '正常', amount: 1000, category_id: cats[0].id, account_id: accs[0].id });
+  const bad = RC.makeRecurring({ name: '坏模板', amount: 1000, category_id: 'cat_missing', account_id: 'acc_missing' });
+  const base = { bills: [], categories: cats, tags: S.getTags(), accounts: accs, budgets: [] };
+  const ok = H.checkIntegrity(Object.assign({}, base, { recurring: [good] }));
+  if (!ok.ok) throw new Error('valid recurring template flagged');
+  const nok = H.checkIntegrity(Object.assign({}, base, { recurring: [good, bad] }));
+  if (!nok.counts.MISSING_RECURRING_CATEGORY || !nok.counts.MISSING_RECURRING_ACCOUNT) throw new Error('bad template references not detected');
+  console.log(' ok recurring template references checked');
+});
+
+step('1.5: new modules stay local, no default emoji, page list complete', () => {
+  const strip = (s) => s.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+  const files = [
+    'utils/store.js', 'utils/analytics.js', 'utils/insight.js',
+    'utils/recurring.js', 'utils/transfer.js', 'utils/health.js', 'utils/export-files.js',
+    'utils/bill-time.js', 'utils/bill-edit.js',
+    'pages/recurring/recurring.js', 'pages/transfer/transfer.js',
+  ];
+  files.forEach(function (f) {
+    const src = fs.readFileSync(path.join(root, f), 'utf8');
+    const code = strip(src);
+    if (/wx\.(request|uploadFile|cloud|login)\b/.test(code)) throw new Error(f + ' contains a network/login call');
+    if (/📦|🍚|🚗|🛍|🏠|🎮|🏥|📚|📱|🎁/.test(src)) throw new Error(f + ' still ships a default emoji');
+  });
+  const appJson = JSON.parse(fs.readFileSync(path.join(root, 'app.json'), 'utf8'));
+  ['pages/recurring/recurring', 'pages/transfer/transfer'].forEach(function (p) {
+    if (appJson.pages.indexOf(p) < 0) throw new Error(p + ' missing from app.json');
+  });
+  ['recurring', 'transfer'].forEach(function (n) {
+    ['js', 'json', 'wxml', 'wxss'].forEach(function (ext) {
+      if (!fs.existsSync(path.join(root, 'pages', n, n + '.' + ext))) throw new Error(n + '.' + ext + ' missing');
+    });
+  });
+  console.log(' ok new modules local-only, icon cleanup, page registration');
+});
+
+// 1.6：账单引用的分类 / 标签被删除后，历史语义不能丢。
+// 数据层冻结名字 → 展示层用快照兜底 → 导出写显式占位 → 回导不猜默认值。
+step('1.6: 已删除分类/标签的账单——冻结名字、导出占位、回导不猜', () => {
+  const AN = require(path.join(root, 'utils/analytics'));
+  const BC = require(path.join(root, 'utils/beancount'));
+  const H = require(path.join(root, 'utils/health'));
+
+  S.applySeed(DEMO.buildDemo());
+  const cat = S.getCategories().find((c) => c.type === 'expense');
+  const acc = S.getAccounts()[0];
+  const tag = S.getTags('expense')[0];
+  if (!cat || !acc || !tag) throw new Error('示例数据缺少分类/账户/标签');
+
+  const bill = S.addBill({
+    type: 'expense', amount: 3850, category_id: cat.id, tags: [tag.id],
+    date: '2026-11-01', time: '12:00', note: '测试孤儿引用', account_id: acc.id,
+  });
+  // 写入时就冻结快照
+  if (bill.category_name !== cat.name) throw new Error('账单没冻结分类名');
+  if (bill.account_name !== acc.name) throw new Error('账单没冻结账户名');
+  if (!Array.isArray(bill.tag_names) || bill.tag_names[0] !== tag.name) throw new Error('账单没冻结标签名');
+
+  // 删分类：不再拒绝，先把名字冻结到账单上
+  const rc = S.removeCategory(cat.id);
+  if (!rc.ok) throw new Error('删除分类被拒绝：' + rc.error);
+  if (!(rc.archived >= 1)) throw new Error('删除分类没有冻结任何账单');
+  const afterCat = S.getBills().find((b) => b.id === bill.id);
+  if (afterCat.category_id !== cat.id) throw new Error('删除分类后账单的 category_id 被抹掉了');
+  if (afterCat.category_name !== cat.name) throw new Error('删除分类后快照丢了');
+
+  // 删标签：账单保留该 id，tag_names 按 index 对齐
+  const rt = S.removeTag(tag.id);
+  if (!rt.ok) throw new Error('删除标签被拒绝：' + rt.error);
+  if (!(rt.archived >= 1)) throw new Error('删除标签没有冻结任何账单');
+  const afterTag = S.getBills().find((b) => b.id === bill.id);
+  if ((afterTag.tags || []).indexOf(tag.id) < 0) throw new Error('删除标签后账单的 tags 被摘掉了');
+  if (!Array.isArray(afterTag.tag_names) || afterTag.tag_names[0] !== tag.name) throw new Error('tag_names 与 tags 没对齐');
+
+  // 展示层：显示当时的名字，并标成「已归档」
+  const dec = AN.decorate([afterTag], S.getCategories(), S.getTags(), S.getAccounts())[0];
+  if (dec.categoryName !== cat.name || !dec.categoryArchived) throw new Error('decorate 没用快照名兜底');
+  if (dec.tagNames[0] !== tag.name) throw new Error('decorate 丢了已删除标签的名字');
+
+  // 统计层：按快照名归组，不并进「未分类」
+  const catRow = AN.byCategory([afterTag], S.getCategories(), 'expense').find((x) => x.id === cat.id);
+  if (!catRow || catRow.name !== cat.name || !catRow.archived) throw new Error('byCategory 没用快照名');
+  const tagRow = AN.byTag([afterTag], S.getTags()).find((x) => x.id === tag.id);
+  if (!tagRow || tagRow.name !== tag.name || !tagRow.archived) throw new Error('byTag 没用快照名');
+
+  // 自检：已归档不算异常，真孤儿才算
+  const ck = H.checkIntegrity({
+    bills: S.getBills(), categories: S.getCategories(), tags: S.getTags(),
+    accounts: S.getAccounts(), budgets: S.getBudgets(), recurring: S.getRecurring(),
+  });
+  if (ck.counts.MISSING_CATEGORY || ck.counts.MISSING_TAG) throw new Error('已归档的引用被误报成异常');
+  if (!(ck.archivedCount >= 2)) throw new Error('自检没统计到已归档引用');
+
+  // 导出：写显式占位，不是空字符串
+  const ctx = { categories: S.getCategories(), accounts: S.getAccounts(), tags: S.getTags() };
+  const rows = EB.buildRows([afterTag], ctx, {});
+  const line = rows[1];
+  if (line[4] !== EB.goneLabel('category', cat.name)) throw new Error('导出没写分类占位：' + line[4]);
+  if (line[6] !== EB.goneLabel('tag', tag.name)) throw new Error('导出没写标签占位：' + line[6]);
+  const g = EB.parseGone(line[4]);
+  if (!g || g.kind !== 'category' || g.name !== cat.name) throw new Error('占位解析不对');
+
+  // 引用异常页：只在有失效引用时出现，且标出「已归档」
+  const refs = EB.missingRefs([afterTag], ctx);
+  if (refs.length !== 2) throw new Error('引用异常条数不对：' + refs.length);
+  const wb = XLSX.readXlsx(EB.buildWorkbook([afterTag], ctx, {}), { index: 2 });
+  if (wb.name !== '引用异常') throw new Error('缺少引用异常页');
+  if (!wb.rows.some((r) => r[3] === '分类' && r[6] === '已归档')) throw new Error('引用异常页没标已归档');
+
+  // 回导：占位行整行不导入，绝不猜成「其他」
+  const plan = EB.planImport([rows[0], line], ctx, {});
+  if (!plan.ok) throw new Error('回导解析失败');
+  if (plan.total !== 0 || plan.records.length) throw new Error('占位行被写进账本了');
+  if (plan.needsReviewCount !== 1) throw new Error('占位行没进待人工处理：' + plan.needsReviewCount);
+
+  // 没填分类 / 账户的普通行仍然导入，但要如实报数
+  const plain = [rows[0], ['2026-11-02', '09:00', '支出', 12.5, '', '', '', '普通行', 'bill_plain']];
+  const p2 = EB.planImport(plain, ctx, {});
+  if (p2.total !== 1 || p2.needsReviewCount) throw new Error('普通行导入被误拦');
+  if (p2.defaultedCategory !== 1 || p2.defaultedAccount !== 1) throw new Error('兜底计数没报出来');
+  if (p2.records[0].categoryName !== '其他') throw new Error('空分类没落到「其他」');
+
+  // 真孤儿：连当时的名字都没有 → 空名字占位 + 自检报 MISSING
+  const orphan = Object.assign({}, afterTag, { id: 'bill_orphan', category_name: '', tag_names: [''] });
+  const orows = EB.buildRows([orphan], ctx, {});
+  if (orows[1][4] !== EB.goneLabel('category', '')) throw new Error('真孤儿没写占位：' + orows[1][4]);
+  const ock = H.checkIntegrity({
+    bills: [orphan], categories: S.getCategories(), tags: S.getTags(), accounts: S.getAccounts(),
+  });
+  if (!ock.counts.MISSING_CATEGORY || !ock.counts.MISSING_TAG) throw new Error('真孤儿没被报成异常');
+  if (ock.archivedCount !== 0 || ock.ok) throw new Error('真孤儿被当成了已归档');
+
+  // 纯文本账本也用快照名，不写「未分类」
+  const bc = BC.build([afterTag], ctx, {});
+  if (bc.text.indexOf(cat.name) < 0) throw new Error('beancount 没用快照分类名');
+
+  // 回填幂等：快照齐全后再跑一次不应再改动任何账单
+  if (S.backfillRefNames() !== 0) throw new Error('backfillRefNames 不幂等');
+  console.log(' ok deleted refs: snapshot frozen, export placeholder, import needs review');
+});
+
+// 1.7：真孤儿批量修复 + 本机导出文件看板 + 删除文案 / 历史名字说明。
+// 构造「连当时的名字都没有」的脏账单：模拟老备份、手改过的 JSON 或外部导入。
+function makeDirtyBills() {
+  const accs = S.getAccounts();
+  return [
+    {
+      id: 'bill_orphan_e', type: 'expense', amount: 1000,
+      category_id: 'cat_gone', category_name: '',
+      account_id: accs[0].id, account_name: accs[0].name,
+      tags: ['tag_gone'], tag_names: [''],
+      date: '2026-11-01', time: '12:00', note: '孤儿支出',
+      source: 'manual', created_at: '2026-11-01 12:00', updated_at: '2026-11-01 12:00',
+    },
+    {
+      id: 'bill_orphan_i', type: 'income', amount: 5000,
+      category_id: 'cat_gone_i', category_name: '',
+      account_id: 'acc_gone', account_name: '',
+      tags: [], tag_names: [],
+      date: '2026-11-02', time: '09:00', note: '孤儿收入',
+      source: 'manual', created_at: '2026-11-02 09:00', updated_at: '2026-11-02 09:00',
+    },
+    {
+      // 已归档：实体删了但名字还在，任何修复都不许碰它
+      id: 'bill_archived', type: 'expense', amount: 2000,
+      category_id: 'cat_gone_2', category_name: '旧分类',
+      account_id: accs[0].id, account_name: accs[0].name,
+      tags: [], tag_names: [],
+      date: '2026-10-30', time: '08:00', note: '已归档，不该被动',
+      source: 'manual', created_at: '2026-10-30 08:00', updated_at: '2026-10-30 08:00',
+    },
+  ];
+}
+
+step('1.7: 真孤儿批量修复——不猜、不碰归档、类型匹配、检查点可撤销', () => {
+  const H = require(path.join(root, 'utils/health'));
+  S.applySeed(DEMO.buildDemo());
+  S.clearUndo();
+  const cats = S.getCategories(), accs = S.getAccounts(), tags = S.getTags();
+  const catE = cats.find((c) => c.type === 'expense');
+  const catI = cats.find((c) => c.type === 'income');
+  const dirty = makeDirtyBills();
+  wx.setStorageSync(S.K.bills, dirty);
+  const ctx = { categories: cats, tags: tags, accounts: accs };
+
+  const plan = H.orphanPlan(Object.assign({ bills: dirty }, ctx));
+  if (plan.categoryCount !== 2 || plan.accountCount !== 1 || plan.tagCount !== 1) {
+    throw new Error('orphanPlan 计数不对：' + JSON.stringify(plan));
+  }
+  if (plan.expenseCount !== 1 || plan.incomeCount !== 1 || plan.billCount !== 2) {
+    throw new Error('收支拆分 / 涉及笔数不对');
+  }
+  if (!plan.available || !/分类 2/.test(plan.summary)) throw new Error('概要不对');
+
+  // 一个目标都不选：只能摘掉无名字的标签，分类 / 账户绝不猜「其他」
+  const none = H.applyRepair(dirty, {}, ctx, 'T');
+  if (none.fixedCategory || none.fixedAccount || none.total !== 1) throw new Error('没选目标却改了分类/账户');
+  if (none.bills[0].category_id !== 'cat_gone') throw new Error('无目标时分类被改写');
+
+  // 收入分类错配给支出账单：宁可不改，也不能挂错
+  const wrong = H.applyRepair(dirty, {
+    expenseCategoryId: catI.id, incomeCategoryId: catE.id, accountId: accs[0].id,
+  }, ctx, 'T');
+  if (wrong.fixedCategory !== 0) throw new Error('收支类型不匹配的目标被接受了');
+
+  const opts = {
+    expenseCategoryId: catE.id, incomeCategoryId: catI.id,
+    accountId: accs[0].id, dropOrphanTags: true,
+  };
+  const good = H.applyRepair(dirty, opts, ctx, 'T');
+  if (good.fixedCategory !== 2 || good.fixedAccount !== 1 || good.droppedTags !== 1 || good.total !== 4) {
+    throw new Error('修复计数不对：' + JSON.stringify(good));
+  }
+  if (good.bills[0].category_id !== catE.id || good.bills[0].category_name !== catE.name) throw new Error('支出分类没修好');
+  if (good.bills[0].tags.length !== 0 || good.bills[0].tag_names.length !== 0) throw new Error('tags 与 tag_names 没同步摘掉');
+  if (good.bills[1].account_id !== accs[0].id || good.bills[1].category_id !== catI.id) throw new Error('收入分类 / 账户没修好');
+  if (good.bills[2] !== dirty[2]) throw new Error('已归档账单被改写了');
+  if (good.bills[0].updated_at !== 'T') throw new Error('没打更新时间');
+
+  // store 落地 + 检查点撤销整体恢复
+  const before = JSON.parse(JSON.stringify(S.getBills()));
+  const res = S.repairOrphans(opts);
+  if (!res.ok || res.data.total !== 4) throw new Error('store 修复没落地');
+  if (S.getBills().find((b) => b.id === 'bill_archived').category_name !== '旧分类') throw new Error('归档快照被动了');
+  const undone = S.undoLast();
+  if (!undone.ok || undone.op !== 'checkpoint') throw new Error('没记成检查点撤销');
+  if (JSON.stringify(S.getBills()) !== JSON.stringify(before)) throw new Error('检查点撤销没有整体恢复账本');
+  S.applySeed(DEMO.buildDemo());
+  console.log(' ok orphan repair: explicit targets only, archived untouched, checkpoint undo');
+});
+
+step('1.7: 数据健康页修复弹层——选目标后才可提交，确认后落库可撤销', () => {
+  S.applySeed(DEMO.buildDemo());
+  S.clearUndo();
+  const cats = S.getCategories(), accs = S.getAccounts();
+  const catE = cats.find((c) => c.type === 'expense');
+  const catI = cats.find((c) => c.type === 'income');
+  wx.setStorageSync(S.K.bills, makeDirtyBills());
+  const h = mount('health');
+  if (!h.data.orphanAvailable || !/分类 2/.test(h.data.orphanText)) throw new Error('页面没显示真孤儿概要');
+  h.openRepairSheet.call(h);
+  if (!h.data.repairSheet) throw new Error('修复弹层没打开');
+  if (h.data.repairCanSubmit) throw new Error('没选目标就允许提交');
+  if (!h.data.repairExpenseOptions.length || !h.data.repairIncomeOptions.length || !h.data.repairAccountOptions.length) {
+    throw new Error('目标选项没生成');
+  }
+  if (!h.data.repairNeedExpense || !h.data.repairNeedIncome || !h.data.repairNeedAccount || h.data.repairTagCount !== 1) {
+    throw new Error('需要修复的类别判断不对');
+  }
+  h.pickRepairExpense.call(h, evt({ id: catE.id }));
+  h.pickRepairIncome.call(h, evt({ id: catI.id }));
+  h.pickRepairAccount.call(h, evt({ id: accs[0].id }));
+  if (!h.data.repairCanSubmit) throw new Error('选完目标仍不能提交');
+  if (!h.data.repairPreviewRows.some((r) => r.text.indexOf(catE.name) >= 0)) throw new Error('执行预览没写目标分类名');
+
+  const orig = wx.showModal;
+  wx.showModal = (o) => { modals.push(o); if (o.success) o.success({ confirm: true }); };
+  try { h.confirmRepair.call(h); } finally { wx.showModal = orig; }
+  if (h.data.repairSheet) throw new Error('修复后弹层没关');
+  const fixed = S.getBills();
+  if (fixed.find((b) => b.id === 'bill_orphan_e').category_id !== catE.id) throw new Error('页面确认后没落库');
+  if (fixed.find((b) => b.id === 'bill_archived').category_name !== '旧分类') throw new Error('页面修复碰了归档快照');
+  if (!S.undoInfo().available || !/批量修复/.test(S.undoInfo().label)) throw new Error('没有可撤销的检查点');
+  S.undoLast();
+  S.applySeed(DEMO.buildDemo());
+  console.log(' ok health repair sheet wired');
+});
+
+step('1.7: 本机导出文件白名单扫描与清理——不碰检查点/头像', () => {
+  const EF = require(path.join(root, 'utils/export-files'));
+  Object.keys(disk).forEach((k) => { if (k.indexOf('/tmp/分厘') === 0) delete disk[k]; });
+  disk['/tmp/分厘账单_全部_20261114_120000.xlsx'] = new Uint8Array(12).buffer;
+  disk['/tmp/分厘账本_beancount_20261114.txt'] = 'hello';
+  disk['/tmp/fenli_checkpoint_cp_x.json'] = '{}';
+  disk['/tmp/avatar.png'] = 'x';
+  const fsm = wx.getFileSystemManager();
+  const info = EF.scan(fsm, '/tmp');
+  if (!info.available || info.count !== 2 || info.total !== 17) {
+    throw new Error('扫描结果不对：' + JSON.stringify(info));
+  }
+  if (!info.files.every((f) => /^分厘/.test(f.name))) throw new Error('扫进了非导出文件');
+  if (EF.isExportFile('fenli_checkpoint_cp_x.json') || EF.isExportFile('../evil.xlsx')) throw new Error('白名单判定有漏洞');
+  const evil = EF.remove(fsm, '/tmp', [
+    { name: 'fenli_checkpoint_cp_x.json' }, { name: 'avatar.png' }, { name: '../evil.txt' },
+  ]);
+  if (evil.removed !== 0 || evil.kept !== 3) throw new Error('伪造文件被删了');
+  const out = EF.remove(fsm, '/tmp', info.files);
+  if (out.removed !== 2 || out.failed !== 0) throw new Error('正常清理失败');
+  if (disk['/tmp/fenli_checkpoint_cp_x.json'] === undefined || disk['/tmp/avatar.png'] === undefined) {
+    throw new Error('误删了撤销检查点 / 头像');
+  }
+  if (EF.scan(fsm, '/tmp').count !== 0) throw new Error('清理后仍有导出文件');
+  console.log(' ok export file whitelist');
+});
+
+step('1.7: 数据健康页显示导出文件并在二次确认后清理', () => {
+  disk['/tmp/分厘账单_近3个月_20261114_130000.xlsx'] = new Uint8Array(8).buffer;
+  const h = mount('health');
+  if (!h.data.exportFileAvailable || h.data.exportFileCount !== 1) throw new Error('看板没统计到导出文件');
+  if (h.data.exportFileTotal !== '8 B') throw new Error('占用显示不对：' + h.data.exportFileTotal);
+  if (!h.data.exportFileRows.length) throw new Error('文件列表为空');
+  const orig = wx.showModal;
+  wx.showModal = (o) => { modals.push(o); if (o.success) o.success({ confirm: true }); };
+  try { h.cleanExportFiles.call(h); } finally { wx.showModal = orig; }
+  if (h.data.exportFileCount !== 0) throw new Error('清理后看板没刷新');
+  if (disk['/tmp/fenli_checkpoint_cp_x.json'] === undefined) throw new Error('撤销检查点被误删');
+  delete disk['/tmp/fenli_checkpoint_cp_x.json'];
+  delete disk['/tmp/avatar.png'];
+  console.log(' ok export file board + confirm cleanup');
+});
+
+step('excel: 判重分级 —— 内容相同按条数抵扣，不误吞同日多笔消费', () => {
+  const head = EB.COLUMNS.map((c) => c.label);
+  const line = (id) => ['2026-11-14', '12:00', '支出', 18, '餐饮', '微信', '', '便利店', id || ''];
+  const ctx = {
+    categories: [{ id: 'c1', name: '餐饮', type: 'expense' }],
+    accounts: [{ id: 'a1', name: '微信' }], tags: [], bills: [],
+  };
+  const old = (id) => ({
+    id: id, date: '2026-11-14', time: '12:00', type: 'expense',
+    amount: 1800, note: '便利店', category_id: 'c1', account_id: 'a1',
+  });
+  const row = line('');
+
+  // 本机 0 笔、文件里 2 笔完全相同：两笔都是真实消费，都要导入
+  const none = EB.planImport([head, row, row], ctx, {});
+  if (none.total !== 2 || none.duplicates !== 0) throw new Error('同文件内合法重复消费被误吞');
+
+  // 本机 1 笔、文件里 2 笔：只抵扣 1 笔，第 2 笔是新增
+  const one = Object.assign({}, ctx, { bills: [old('old1')] });
+  const p1 = EB.planImport([head, row, row], one, {});
+  if (p1.total !== 1 || p1.duplicates !== 1) throw new Error('按条数抵扣不对：' + p1.total + '/' + p1.duplicates);
+  if (p1.duplicateReasons.content !== 1) throw new Error('重复原因没归到内容相同');
+  if (p1.possibleKept !== 1) throw new Error('疑似但保留的笔数没报出来');
+
+  // 本机 2 笔、文件里 3 笔：跳 2 导 1
+  const two = Object.assign({}, ctx, { bills: [old('old1'), old('old2')] });
+  const p2 = EB.planImport([head, row, row, row], two, {});
+  if (p2.total !== 1 || p2.duplicates !== 2) throw new Error('多笔抵扣不对：' + p2.total + '/' + p2.duplicates);
+
+  // 稳定 ID 命中：精确跳过；ID 相同但内容不同要报冲突，不覆盖已有账单
+  const withId = Object.assign({}, ctx, { bills: [Object.assign(old('bill_x'), {
+    date: '2020-01-01', time: '08:00', amount: 100, note: '完全不同',
+  })] });
+  const p3 = EB.planImport([head, line('bill_x')], withId, {});
+  if (p3.total !== 0 || p3.duplicateReasons.id !== 1) throw new Error('记录ID 精确判重不对');
+  if (p3.conflictCount !== 1 || p3.conflicts[0].row !== 2) throw new Error('ID 相同内容不同没报冲突');
+  if (!p3.duplicateRows.length || p3.duplicateRows[0].reason !== '记录ID') throw new Error('重复明细没生成');
+
+  // 三种策略 + 旧参数兼容
+  const off = EB.planImport([head, line('bill_x')], withId, { duplicateMode: 'off' });
+  if (off.total !== 1 || off.duplicates !== 0) throw new Error('全部导入策略没生效');
+  const idOnly = EB.planImport([head, row, row], one, { duplicateMode: 'id' });
+  if (idOnly.total !== 2 || idOnly.duplicates !== 0) throw new Error('仅按ID 策略没生效');
+  const legacy = EB.planImport([head, line('bill_x')], withId, { skipDuplicates: false });
+  if (legacy.total !== 1) throw new Error('旧参数 skipDuplicates:false 不兼容');
+  console.log(' ok tiered dedupe: multiset content match, 3 modes, conflict report');
+});
+
+step('excel: 0 可导入时给结论、原因分布、明细与一键切换策略', () => {
+  S.applySeed(DEMO.buildDemo());
+  const ctx = { categories: S.getCategories(), accounts: S.getAccounts(), tags: S.getTags(), bills: S.getBills() };
+  const rows = [EB.COLUMNS.map((c) => c.label)].concat(S.getBills().slice(0, 3).map((b) => [
+    b.date, b.time || '', b.type === 'income' ? '收入' : '支出', b.amount / 100,
+    (ctx.categories.find((c) => c.id === b.category_id) || {}).name || '餐饮',
+    (ctx.accounts.find((a) => a.id === b.account_id) || {}).name || '微信',
+    '', b.note || '', b.id,
+  ]));
+  disk['/tmp/import-all-dup.xlsx'] = XLSX.buildXlsx([{ name: '账单', rows: rows }]).buffer;
+  chosenFile = { path: '/tmp/import-all-dup.xlsx', name: '账单.xlsx' };
+  const m = mount('mine');
+  m.importExcel.call(m);
+  if (!m.data.importSheet) throw new Error('预览没弹出');
+  if (m.data.importValid !== 0 || m.data.importDup !== 3) {
+    throw new Error('重复统计不对：' + m.data.importValid + '/' + m.data.importDup);
+  }
+  if (!/按记录ID 3 笔/.test(m.data.importDupReasonText)) throw new Error('重复原因没写清：' + m.data.importDupReasonText);
+  if (!/没有新增记录/.test(m.data.importZeroText)) throw new Error('0 笔时没解释');
+  if (m.data.importDupRowCount !== 3 || m.data.importDupRows.length !== 3) throw new Error('重复明细不对');
+  m.toggleImportDupRows.call(m);
+  if (!m.data.importDupOpen) throw new Error('明细没展开');
+
+  // 0 笔时点击按钮要弹结论，确认后一键切到「全部导入」并能真正写入
+  const n0 = modals.length;
+  const oldShow = wx.showModal;
+  wx.showModal = (o) => { modals.push(o); if (o.success) o.success({ confirm: true }); };
+  const beforeBills = S.getBills().length;
+  m.doImport.call(m);
+  wx.showModal = oldShow;
+  if (modals.length !== n0 + 1 || !/没有新增记录/.test(String(modals[n0].title))) {
+    throw new Error('0 笔点导入没有明确反馈');
+  }
+  if (m.data.importDupMode !== 'off' || m.data.importValid !== 3) throw new Error('一键切换全部导入没生效');
+  m.doImport.call(m);
+  if (S.getBills().length !== beforeBills + 3) throw new Error('全部导入没写库');
+  S.applySeed(DEMO.buildDemo());
+  console.log(' ok zero-import explained, reasons + rows + mode switch');
+});
+
+step('1.7: 删除文案、说明页新章节、导出筛选不残留（静态护栏）', () => {
+  const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
+  const cat = read('pages/categories/categories.js'), tag = read('pages/tags/tags.js');
+  if (!/归档并删除这个分类/.test(cat) || !/归档并删除/.test(tag)) throw new Error('删除确认框没改成「归档并删除」');
+  if (!/仍按原分类显示/.test(cat) || !/仍按原标签显示/.test(tag)) throw new Error('没说明历史仍按原名显示');
+  const guide = read('pages/guide/guide.js');
+  if (!/key: 'refs'/.test(guide)) throw new Error('说明页缺少历史名字章节');
+  // 代码实际行为：实体还在时按 id 显示新名，删除才用快照。说明必须如实，不能反过来写。
+  if (!/改名会改变历史账单的显示名/.test(guide) || !/别名解析/.test(guide)) throw new Error('改名语义说明不对');
+  const health = read('pages/health/health.js');
+  if (!/guide\?key=refs/.test(health)) throw new Error('数据健康页没有说明页入口');
+  const mine = read('pages/mine/mine.js');
+  const close = mine.slice(mine.indexOf('closeExport() {'), mine.indexOf('pickExportRange('));
+  if (!/resetExportFilters\(\)/.test(close)) throw new Error('关闭导出弹层仍残留筛选条件');
+  const done = mine.slice(mine.indexOf('closeExportDone() {'), mine.indexOf('// 下面两个方法都直接由按钮 tap 调用'));
+  if (!/resetExportFilters\(\)/.test(done)) throw new Error('导出完成后仍残留筛选条件');
+  if (/icon: '📦'/.test(mine)) throw new Error('导入自动建分类又用回了 emoji');
+  const g = mount('guide', { key: 'refs' });
+  const open = g.data.sections.find((s) => s.key === 'refs');
+  if (!open || !open.isOpen) throw new Error('guide ?key=refs 没展开新章节');
+  if (g.data.sections.length !== 7) throw new Error('说明页章节数不对：' + g.data.sections.length);
+  console.log(' ok copy, guide section, filter reset guards');
+});
+
+// 1.7.2：Excel 导入的日期时间格式 → 账单格式。历史上导入只写裸 HH:MM，
+// 而账单页用 F.toDate('09:51') 得到 Invalid Date，界面显示 NaN:NaN。
+step('1.7.2: 时间口径 —— 各种 Excel 日期 / 时间写法统一归一', () => {
+  const clocks = [
+    ['09:51', '09:51'], ['9:5', '09:05'], ['09:51:30', '09:51'],
+    ['2026-11-14 09:51:37', '09:51'], ['2026-11-14T09:51:00', '09:51'],
+    ['2026/11/14 9:51', '09:51'], ['0.4909722222222222', '11:47'],
+    [0.4909722222222222, '11:47'], [46340.4909722222, '11:47'],
+    ['上午 9:51', '09:51'], ['下午 3:20', '15:20'], ['9:51 PM', '21:51'],
+    ['09时51分', '09:51'], ['0951', '09:51'], ['０９：５１', '09:51'],
+    ["'09:51'", '09:51'], ['NaN:NaN', ''], ['', ''],
+  ];
+  clocks.forEach(function (c) {
+    const got = BT.clockOf(c[0]);
+    if (got !== c[1]) throw new Error('clockOf ' + JSON.stringify(c[0]) + ' = ' + JSON.stringify(got) + ', 期望 ' + JSON.stringify(c[1]));
+  });
+  const dates = [
+    ['2026-11-14', '2026-11-14'], ['2026/11/14', '2026-11-14'],
+    ['2026年11月14日', '2026-11-14'], ['11/14/2026', '2026-11-14'],
+    ['14/11/2026', '2026-11-14'], ['20261114', '2026-11-14'],
+    [46340, '2026-11-14'], [46340.4909722222, '2026-11-14'],
+    ['2026-11-14T09:51:00', '2026-11-14'], ["'2026-11-14'", '2026-11-14'],
+    ['2026-13-99', ''], ['看不懂', ''],
+  ];
+  dates.forEach(function (d) {
+    const got = EB.parseDateCell(d[0]);
+    if (got !== d[1]) throw new Error('parseDateCell ' + JSON.stringify(d[0]) + ' = ' + JSON.stringify(got) + ', 期望 ' + JSON.stringify(d[1]));
+  });
+  // 带小数的日期序列号只能取整数天，否则 WPS 编辑过的「日期+时间」会偏一天
+  if (EB.serialToDate(46340.9) !== '2026-11-14') throw new Error('日期序列号小数把日期推到了第二天');
+  if (EB.parseTimeCell('2026-11-14 09:51:00') !== '09:51') throw new Error('parseTimeCell 没跟 clockOf 同口径');
+  if (BT.stampOf('2026-11-14', '09:51') !== '2026-11-14 09:51:00') throw new Error('stampOf 不是完整时间戳');
+  if (!BT.isFullStamp('2026-11-14 09:51:37') || BT.isFullStamp('09:51')) throw new Error('isFullStamp 判定不对');
+  console.log(' ok bill-time: 18 clock forms, 12 date forms, serial with fraction');
+});
+
+step('1.7.2: Excel 导入 → 写库 → 账单展示全链路不再 NaN:NaN', () => {
+  S.applySeed(DEMO.buildDemo());
+  const cats = S.getCategories(), accs = S.getAccounts(), tags = S.getTags();
+  const ctx = { categories: cats, accounts: accs, tags: tags, bills: S.getBills() };
+  const catName = cats.find((c) => c.type === 'expense').name;
+  const accName = accs[0].name;
+  const head = EB.COLUMNS.map((c) => c.label);
+  const rows = [head,
+    ['2026-11-14', '09:51', '支出', 36, catName, accName, '', '医疗111', ''],
+    ['2026/11/13', '下午 3:20', '支出', 6, catName, accName, '', '公共交通', ''],
+    ['20261112', '０９：５１', '支出', 2, catName, accName, '', '公交', ''],
+    [46340, '46340.4909722222', '支出', 4.88, catName, accName, '', '赖记包子', ''],
+  ];
+  const plan = EB.planImport(rows, ctx, {});
+  if (!plan.ok || plan.total !== 4) throw new Error('混合格式没解析成功：' + JSON.stringify(plan.invalid));
+  if (plan.records.some((r) => !/^\d{2}:\d{2}$/.test(r.time))) throw new Error('导入计划里的时间不是 HH:MM');
+  const payloads = EB.toBills(plan.records, ctx);
+  if (payloads.some((b) => !BT.isFullStamp(b.time))) throw new Error('写库 time 不是完整时间戳');
+
+  const before = S.getBills().length;
+  S.addBills(payloads);
+  const added = S.getBills().slice(before);
+  if (added.length !== 4 || added.some((b) => !BT.isFullStamp(b.time))) throw new Error('addBills 没写完整时间戳');
+  const dec = AN.decorate(added, cats, tags, accs);
+  if (dec.some((b) => /NaN/.test(b.timeText))) throw new Error('账单页仍然显示 NaN:NaN');
+  if (dec[0].timeText !== '09:51' || dec[1].timeText !== '15:20') throw new Error('展示时钟不对：' + dec.map((b) => b.timeText).join(','));
+
+  // 导出的时间列只写 HH:MM（文本格式），且回导时内容判重能跨「完整戳 / HH:MM」命中
+  const bytes = EB.buildWorkbook(added, ctx, {});
+  const back = XLSX.readXlsx(bytes).rows;
+  const byNote = {};
+  back.slice(1).forEach(function (r) { byNote[r[7]] = r; });
+  if (byNote['医疗111'][1] !== '09:51' || byNote['公共交通'][1] !== '15:20'
+    || byNote['公交'][1] !== '09:51' || byNote['赖记包子'][1] !== '11:47') {
+    throw new Error('导出时间列不是 HH:MM：' + JSON.stringify(back.slice(1).map((r) => r[1])));
+  }
+  const noIdRows = [head].concat(back.slice(1).map(function (r) {
+    const out = EB.COLUMNS.map(function (c, i) { return r[i] == null ? '' : r[i]; });
+    out[8] = ''; // 去掉记录ID，逼着走内容键判重
+    return out;
+  }));
+  const again = EB.planImport(noIdRows, { categories: cats, accounts: accs, tags: tags, bills: S.getBills() }, {});
+  if (again.duplicates !== 4) throw new Error('内容键跨时间格式没命中：' + again.duplicates + '/4');
+  S.applySeed(DEMO.buildDemo());
+  console.log(' ok import chain: mixed formats -> full stamp -> 09:51, export HH:MM, reimport dedupe');
+});
+
+step('1.7.2: 历史脏 time 迁移、所有写入口收口、编辑表单与页面接线', () => {
+  S.applySeed(DEMO.buildDemo());
+  const cats = S.getCategories(), accs = S.getAccounts(), tags = S.getTags();
+  const base = {
+    type: 'expense', amount: 100, category_id: cats[0].id, account_id: accs[0].id,
+    tags: [], date: '2026-11-14', note: '脏数据', source: 'import',
+    created_at: '2026-11-14 09:51:00', updated_at: '2026-11-14 09:51:00',
+  };
+  const dirty = [
+    Object.assign({}, base, { id: 'dirty_hhmm', time: '09:51' }),
+    Object.assign({}, base, { id: 'dirty_nan', time: 'NaN:NaN' }),
+    Object.assign({}, base, { id: 'dirty_empty', time: '' }),
+    Object.assign({}, base, { id: 'clean_full', time: '2026-11-14 20:39:12' }),
+  ];
+  wx.setStorageSync(S.K.bills, dirty);
+  // 即使还没迁移，展示层也必须给出可读时钟，绝不出现 NaN:NaN
+  const dec0 = AN.decorate(dirty, cats, tags, accs);
+  if (dec0.some((b) => /NaN/.test(b.timeText)) || dec0[0].timeText !== '09:51') throw new Error('迁移前展示层仍有 NaN:NaN');
+
+  const changed = S.migrateBillTimes();
+  if (changed !== 3) throw new Error('迁移笔数不对：' + changed);
+  const after = S.getBills();
+  const get = (id) => after.find((b) => b.id === id);
+  if (get('dirty_hhmm').time !== '2026-11-14 09:51:00') throw new Error('裸 HH:MM 没补齐');
+  if (get('dirty_nan').time !== '2026-11-14 12:00:00' || get('dirty_empty').time !== '2026-11-14 12:00:00') throw new Error('非法 / 空 time 没兜底');
+  if (get('clean_full').time !== '2026-11-14 20:39:12') throw new Error('合法完整戳的秒被改写了');
+  if (S.migrateBillTimes() !== 0) throw new Error('迁移不幂等');
+
+  // addBill / updateBill 都收口；只改日期时 time 里的日期要跟着走
+  const b = S.addBill({
+    type: 'expense', amount: 100, category_id: cats[0].id, account_id: accs[0].id,
+    date: '2026-11-14', time: '09:51', note: '收口',
+  });
+  if (b.time !== '2026-11-14 09:51:00') throw new Error('addBill 没归一 time');
+  S.updateBill(b.id, { date: '2026-11-15' });
+  const edited = S.getBills().find((x) => x.id === b.id);
+  if (edited.time !== '2026-11-15 09:51:00') throw new Error('只改日期后 time 仍留旧日期：' + edited.time);
+  const form = BE.formOf(edited, { categories: cats, accounts: accs, tags: tags });
+  if (form.time !== '09:51') throw new Error('编辑表单时间不是 HH:MM');
+
+  const billsSrc = fs.readFileSync(path.join(root, 'pages/bills/bills.js'), 'utf8');
+  if (!/onShow\(\)[\s\S]{0,220}S\.migrateBillTimes\(\)/.test(billsSrc)) throw new Error('账单页 onShow 没接迁移');
+  const storeSrc = fs.readFileSync(path.join(root, 'utils/store.js'), 'utf8');
+  if (!/migrateBillTimes,/.test(storeSrc) || !/BT\.normalize\(payload\.time/.test(storeSrc)) throw new Error('store 没导出迁移或没在 buildBill 收口');
+  S.applySeed(DEMO.buildDemo());
+  S.clearUndo();
+  console.log(' ok legacy repair: migrate 3, idempotent, all write paths + edit form normalized');
+});
+
+// 1.7.3：Excel 里「10 点」写成 10.00（输入法把冒号敲成点、或单元格是数值格式），
+// 过去落进 clockOf 的 1..1000 解析空洞返回空串，导入层静默补 12:00，
+// 用户看到的就是「明明填的 10 点，导入后变成 12 点」。
+step('1.7.3: 点号 / 纯整点时间不再被静默改成 12:00', () => {
+  const dotClocks = [
+    ['10.00', '10:00'], ['10.0', '10:00'], [10, '10:00'], ['9.05', '09:05'],
+    ['21.35', '21:35'], ['10.30', '10:30'], ['23.59', '23:59'], ['12.00', '12:00'],
+    ['1.00', '01:00'], ['24.00', '00:00'], ['10.75', ''],
+    // 既有的 Excel 时间小数 / 日期序列号 / 中文写法不能被点号规则挤掉
+    ['0.4166666666666667', '10:00'], [0.4166666666666667, '10:00'],
+    [46340.4909722222, '11:47'], [46340, ''], ['0951', '09:51'], ['10点', '10:00'],
+  ];
+  dotClocks.forEach(function (c) {
+    const got = BT.clockOf(c[0]);
+    if (got !== c[1]) throw new Error('clockOf ' + JSON.stringify(c[0]) + ' = ' + JSON.stringify(got) + ', 期望 ' + JSON.stringify(c[1]));
+  });
+
+  S.applySeed(DEMO.buildDemo());
+  const cats = S.getCategories(), accs = S.getAccounts(), tags = S.getTags();
+  const catName = cats.find((c) => c.type === 'expense').name;
+  const accName = accs[0].name;
+  const ctx = { categories: cats, accounts: accs, tags: tags, bills: [] };
+  const head = EB.COLUMNS.map((c) => c.label);
+  const rows = [head, ['2026-11-15', '10.00', '支出', 10, catName, accName, '', '早餐包子', '']];
+
+  const plan = EB.planImport(rows, ctx, {});
+  if (!plan.ok || plan.total !== 1) throw new Error('10.00 这一行没被导入');
+  if (plan.records[0].time !== '10:00') throw new Error('计划里的时间仍是 ' + plan.records[0].time);
+  if (plan.timeUnknownCount || plan.timeBlank) throw new Error('10.00 不该报时间异常');
+  const payloads = EB.toBills(plan.records, ctx);
+  if (payloads[0].time !== '2026-11-15 10:00:00') throw new Error('写库不是 10:00:00：' + payloads[0].time);
+  const dec = AN.decorate(payloads, cats, tags, accs);
+  if (dec[0].timeText !== '10:00') throw new Error('界面显示 ' + dec[0].timeText + '，期望 10:00');
+
+  // 导出时间列写 10:00；去掉记录ID 回导时内容键仍能命中（时间口径一致）
+  const back = XLSX.readXlsx(EB.buildWorkbook(payloads, ctx, {})).rows;
+  if (back[1][1] !== '10:00') throw new Error('导出时间列不是 10:00：' + back[1][1]);
+  const noId = EB.COLUMNS.map((c, i) => back[1][i] == null ? '' : back[1][i]);
+  noId[8] = '';
+  const again = EB.planImport([head, noId], { categories: cats, accounts: accs, tags: tags, bills: payloads }, {});
+  if (again.duplicates !== 1) throw new Error('10:00 回导没判重：' + again.duplicates);
+  S.applySeed(DEMO.buildDemo());
+  console.log(' ok dot clock: 10.00 -> plan 10:00 -> stored 10:00:00 -> UI 10:00 -> export 10:00 -> dedupe');
+});
+
+step('1.7.3: 时间兜底显性化，12:00 旧记录给出疑似提示', () => {
+  S.applySeed(DEMO.buildDemo());
+  const cats = S.getCategories(), accs = S.getAccounts(), tags = S.getTags();
+  const catName = cats.find((c) => c.type === 'expense').name;
+  const accName = accs[0].name;
+  const ctx = { categories: cats, accounts: accs, tags: tags, bills: [] };
+  const head = EB.COLUMNS.map((c) => c.label);
+
+  // 填了但看不懂 + 完全没填：都要在预览里说出来，不能只静默写 12:00
+  const plan = EB.planImport([head,
+    ['2026-11-15', '十点钟', '支出', 10, catName, accName, '', '早餐包子', ''],
+    ['2026-11-15', '', '支出', 20, catName, accName, '', '午饭', ''],
+  ], ctx, {});
+  if (plan.timeUnknownCount !== 1 || plan.timeUnknownRows[0].value !== '十点钟') throw new Error('没记下看不懂的时间与原值');
+  if (plan.timeBlank !== 1) throw new Error('没统计空时间');
+  if (plan.records[0].time !== '12:00') throw new Error('兜底口径变了');
+  const m = mount('mine');
+  m.showImportPlan.call(m, plan, '账单.xlsx');
+  if (!/第 2 行/.test(m.data.importTimeText) || !/十点钟/.test(m.data.importTimeText)
+    || !/12:00/.test(m.data.importTimeText)) throw new Error('预览没提示看不懂的时间：' + m.data.importTimeText);
+  if (!/1 行没填时间/.test(m.data.importTimeText)) throw new Error('预览没提示空时间');
+
+  // 旧版按 12:00 写坏的账本：修好写法后重导会多出一笔，必须提醒先删旧记录
+  const old = [{
+    id: 'old-noon', date: '2026-11-15', time: '2026-11-15 12:00:00',
+    type: 'expense', amount: 1000, category_id: cats.find((c) => c.type === 'expense').id,
+    account_id: accs[0].id, note: '早餐包子',
+  }];
+  const newRow = [head, ['2026-11-15', '10.00', '支出', 10, catName, accName, '', '早餐包子', '']];
+  const p2 = EB.planImport(newRow, Object.assign({}, ctx, { bills: old }), {});
+  if (p2.timeSuspectCount !== 1 || p2.timeSuspects[0].clock !== '10:00') throw new Error('没识别疑似 12:00 旧记录');
+  if (EB.planImport(newRow, ctx, {}).timeSuspectCount) throw new Error('空账本误报疑似旧记录');
+  const m2 = mount('mine');
+  m2.showImportPlan.call(m2, p2, '账单.xlsx');
+  if (!/12:00/.test(m2.data.importTimeSuspectText) || !/删除/.test(m2.data.importTimeSuspectText)) {
+    throw new Error('预览没提示先删旧记录：' + m2.data.importTimeSuspectText);
+  }
+
+  // 页面与说明页接线
+  const wxml = fs.readFileSync(path.join(root, 'pages/mine/mine.wxml'), 'utf8');
+  if (!/importTimeText/.test(wxml) || !/importTimeSuspectText/.test(wxml)) throw new Error('预览页没渲染时间提示');
+  const ebSrc = fs.readFileSync(path.join(root, 'utils/excel-bills.js'), 'utf8');
+  if (!/点号写法 10\.00/.test(ebSrc)) throw new Error('导出说明页没写点号写法');
+  S.applySeed(DEMO.buildDemo());
+  console.log(' ok time fallback: explicit row/value warning, blank count, noon-duplicate suspect, UI + intro wired');
+});
+
+// 1.7.5：全项目审视后修的一批确定性缺陷。
+step('1.7.5: 编辑确认层字段、金额边界、英文收支值、交易单号归一', () => {
+  const wxml = fs.readFileSync(path.join(root, 'pages/bills/bills.wxml'), 'utf8');
+  if (/\{\{\s*editConfirm\./.test(wxml)) throw new Error('确认层仍把布尔开关 editConfirm 当对象取字段');
+  if (!/editConfirmData\.amountText/.test(wxml)) throw new Error('确认层没引用展示对象');
+
+  const bills = [{ id: 'a', date: '2026-11-14', time: '2026-11-14 10:00:00', type: 'expense',
+    amount: 1000, category_id: 'c', account_id: 'a', tags: [], note: 'x' }];
+  [' ', '　', '¥', '元', ',', '  ¥  '].forEach(function (v) {
+    if (EB.filterExportBills(bills, { maxAmount: v }).length !== 1) {
+      throw new Error('空白/货币符号被当成 0 元上限：' + JSON.stringify(v));
+    }
+  });
+  if (EB.filterExportBills(bills, { maxAmount: '0' }).length !== 0) throw new Error('用户明确填 0 应该生效');
+  ['INCOME', 'Income', 'income', 'credit'].forEach(function (v) {
+    if (EB.parseType(v) !== 'income') throw new Error('英文收入值判成支出：' + v);
+  });
+  if (EB.parseType('支出') !== 'expense' || EB.parseType('收入') !== 'income') throw new Error('中文收支值回归');
+
+  // 本机 note 里是带字母前缀的完整单号，导入「交易单号」列同一串：必须判重
+  const keys = EB.tradeNoKeys('XP2526111112004692646850043');
+  if (keys.indexOf('2526111112004692646850043') < 0) throw new Error('单号没归一出数字片段');
+  const head = EB.COLUMNS.map((c) => c.label).concat(['交易单号']);
+  const ctx = {
+    categories: [{ id: 'c', name: '餐饮', type: 'expense' }],
+    accounts: [{ id: 'a', name: '微信' }], tags: [],
+    bills: [{ id: 'old', date: '2026-11-01', time: '2026-11-01 09:00:00', type: 'expense',
+      amount: 999, category_id: 'c', account_id: 'a', tags: [],
+      note: '商户单号 XP2526111112004692646850043' }],
+  };
+  const row = ['2026-11-14', '10:00', '支出', 10, '餐饮', '微信', '', '早餐', '', 'XP2526111112004692646850043'];
+  const p = EB.planImport([head, row], ctx, {});
+  if (p.duplicates !== 1 || (p.duplicateReasons || {}).tradeNo !== 1) {
+    throw new Error('带字母前缀的交易单号没判重：' + JSON.stringify(p.duplicateReasons));
+  }
+  console.log(' ok confirm refs, amount bounds, income values, tradeNo normalization');
+});
+
+step('1.7.5: 完整性检查排除转账分类占位，配对校验补齐四项', () => {
+  const H = require(path.join(root, 'utils/health'));
+  const mk = (o) => Object.assign({
+    id: 'x', pair_id: 'pp', transfer_side: 'out', date: '2026-11-14',
+    time: '2026-11-14 10:00:00', type: 'expense', amount: 1000,
+    category_id: '', account_id: 'a1', tags: [], note: '',
+  }, o || {});
+  const out = mk({ id: 'p1' });
+  const inc = mk({ id: 'p2', transfer_side: 'in', type: 'income', account_id: 'a2' });
+  const ctx = { bills: [out, inc], categories: [{ id: 'c', name: '餐饮', type: 'expense' }],
+    accounts: [{ id: 'a1', name: '微信' }, { id: 'a2', name: '支付宝' }],
+    tags: [], budgets: [], recurring: [] };
+  if (H.checkIntegrity(ctx).counts.MISSING_CATEGORY) throw new Error('转账账单的分类占位仍被误报');
+  if (H.orphanPlan(ctx).total !== 0) throw new Error('转账账单仍进了真孤儿清单');
+  if (H.applyRepair([out, inc], { expenseCategoryId: 'c', accountId: 'a1' }, ctx).changedBills) {
+    throw new Error('批量修复改写了转账账单');
+  }
+  // 普通账单的真孤儿仍要能查、能修
+  const orphan = mk({ id: 'p3', pair_id: '', category_id: 'gone', account_id: 'a1' });
+  const ctx2 = Object.assign({}, ctx, { bills: [orphan] });
+  if (!H.checkIntegrity(ctx2).counts.MISSING_CATEGORY) throw new Error('普通账单的真孤儿被误跳过');
+  if (!H.orphanPlan(ctx2).categoryCount) throw new Error('普通账单没进孤儿清单');
+
+  const pairs = [
+    ['同向', Object.assign({}, inc, { type: 'expense' })],
+    ['跨日', Object.assign({}, inc, { date: '2026-11-15' })],
+    ['同账户', Object.assign({}, inc, { account_id: 'a1' })],
+    ['同方向标记', Object.assign({}, inc, { transfer_side: 'out' })],
+  ];
+  pairs.forEach(function (x) {
+    const r = H.checkIntegrity(Object.assign({}, ctx, { bills: [out, x[1]] }));
+    if (!r.counts.BROKEN_PAIR) throw new Error('坏配对漏报：' + x[0]);
+  });
+  console.log(' ok transfer placeholder excluded, 4 broken-pair shapes detected');
+});
+
+step('1.7.5: 编辑不丢已删除标签、写失败不落半套数据、撤销不假成功', () => {
+  S.applySeed(DEMO.buildDemo());
+  S.clearUndo();
+  const cats = S.getCategories(), accs = S.getAccounts();
+  const cat = cats.find((c) => c.type === 'expense'), acc = accs[0];
+  const tag = S.getTags().find((t) => t.type === 'expense');
+  const b = S.addBill({ type: 'expense', amount: 1000, category_id: cat.id, account_id: acc.id,
+    tags: [], date: '2026-11-14', time: '09:51', note: '带已删除标签' });
+  // 模拟删除标签后的归档产物：tags 里还留 id，tag_names 冻结了当时的名字
+  const goneId = 'tag_gone_x';
+  S.updateBill(b.id, { tags: [] });
+  const bills = S.getBills();
+  const hit = bills.find((x) => x.id === b.id);
+  hit.tags = [tag.id, goneId];
+  hit.tag_names = [tag.name, '聚餐AA'];
+  mem[S.K.bills] = bills;
+
+  const ctx = { categories: cats, accounts: accs, tags: S.getTags() };
+  const form = BE.formOf(hit, ctx);
+  if (form.tagIds.indexOf(goneId) < 0) throw new Error('编辑表单丢掉了已删除标签');
+  if (!form.tags.some((t) => t.id === goneId && t.selected && t.missing)) throw new Error('没给已删除标签补占位');
+  const patch = BE.buildPatch(form).patch;
+  if (!S.updateBill(b.id, Object.assign({}, patch, { note: '只改备注' })).ok) throw new Error('编辑保存失败');
+  const after = S.getBills().find((x) => x.id === b.id);
+  if (after.tag_names[1] !== '聚餐AA' || after.tags.indexOf(goneId) < 0) {
+    throw new Error('只改备注抹掉了已删除标签的历史名字：' + JSON.stringify(after.tag_names));
+  }
+
+  // 写账单失败：不落库、不记 undo、周期模板不推进
+  const orig = global.wx.setStorageSync;
+  global.wx.setStorageSync = function (k, v) {
+    if (k === S.K.bills) throw new Error('quota exceeded');
+    mem[k] = v;
+  };
+  try {
+    const n = S.getBills().length, u = S.getUndo().length;
+    if (S.addBill({ type: 'expense', amount: 100, category_id: cat.id, account_id: acc.id,
+      tags: [], date: '2026-11-14', time: '09:51', note: '写失败' }) !== null) throw new Error('addBill 写失败仍返回账单');
+    if (S.getBills().length !== n || S.getUndo().length !== u) throw new Error('写失败仍改了账本或 undo 日志');
+    if (S.addBills([{ type: 'expense', amount: 100, category_id: cat.id, account_id: acc.id,
+      tags: [], date: '2026-11-14', time: '09:51', note: '' }]).ok) {
+      throw new Error('addBills 写失败仍报 ok');
+    }
+    S.setRecurring([{ id: 'r1', name: '房租', amount: 1000, category_id: cat.id, account_id: acc.id,
+      type: 'expense', cycle: 'monthly', day: 1, interval: 1, enabled: true, last_generated: '2026-10-01' }]);
+    const beforeTpl = JSON.stringify(S.getRecurring());
+    const r = S.generateRecurring({
+      payloads: [{ type: 'expense', amount: 1000, category_id: cat.id, account_id: acc.id,
+        tags: [], date: '2026-11-01', time: '09:00', note: '房租' }],
+      nextList: [{ id: 'r1', last_generated: '2026-11-01' }],
+    });
+    if (r.ok) throw new Error('generateRecurring 写失败仍报成功');
+    if (JSON.stringify(S.getRecurring()) !== beforeTpl) throw new Error('写失败仍推进了周期模板');
+    if (S.getBills().length !== n) throw new Error('写失败留下了补记账单');
+  } finally {
+    global.wx.setStorageSync = orig;
+  }
+
+  // addBills 的账单被外部删掉后撤销：不能「成功」地什么都没恢复还把日志弹掉
+  S.clearUndo();
+  const res = S.addBills([{ type: 'expense', amount: 200, category_id: cat.id, account_id: acc.id,
+    tags: [], date: '2026-11-14', time: '09:51', note: '待撤销' }]);
+  const addedId = res.data[0].id;
+  mem[S.K.bills] = S.getBills().filter((x) => x.id !== addedId);
+  const undo = S.undoLast();
+  if (undo.ok || undo.error !== 'UNDO_FAILED') throw new Error('removeBillsRaw 仍恒真，撤销假成功');
+  if (S.getUndo().length !== 1) throw new Error('失败的撤销把日志弹掉了');
+  S.applySeed(DEMO.buildDemo());
+  S.clearUndo();
+  console.log(' ok archived tag kept, write failures atomic, undo no false success');
+});
+
+step('1.7.5: 账号切换写 state 失败时回滚活跃账本', () => {
+  const I = require(path.join(root, 'utils/identity'));
+  S.applySeed(DEMO.buildDemo());
+  delete mem['fenli.v1.identity'];
+  Object.keys(mem).forEach((k) => { if (k.indexOf('fenli.v1.profile.') === 0) delete mem[k]; });
+  I.init();
+  if (!I.login({ nickName: '甲', avatarUrl: '' }).ok) throw new Error('建 A 失败');
+  const A = I.activeId();
+  if (!I.login({ nickName: '乙', avatarUrl: '' }).ok) throw new Error('建 B 失败');
+  const B = I.activeId();
+  const noteB = 'B-ONLY-' + Date.now();
+  S.addBill({ type: 'expense', amount: 100,
+    category_id: S.getCategories()[0].id, account_id: S.getAccounts()[0].id,
+    tags: [], date: '2026-11-14', time: '09:51', note: noteB });
+  const n = S.getBills().length;
+  const orig = global.wx.setStorageSync;
+  global.wx.setStorageSync = function (k, v) {
+    if (k === 'fenli.v1.identity') throw new Error('quota exceeded');
+    mem[k] = v;
+  };
+  let out;
+  try { out = I.switchTo(A); } finally { global.wx.setStorageSync = orig; }
+  if (out.ok || out.error !== 'STATE_FAILED') throw new Error('切换没有报 STATE_FAILED');
+  if (I.activeId() !== B) throw new Error('activeId 被改了');
+  if (S.getBills().length !== n || !S.getBills().some((x) => x.note === noteB)) {
+    throw new Error('切换失败后活跃账本没回滚，会串号并覆盖存档');
+  }
+  // 失败后仍能正常切换，账本没坏
+  const back = I.switchTo(A);
+  if (!back.ok) throw new Error('回滚后正常切换也失败了：' + back.error);
+  I.switchTo(B);
+  // 收尾还原成未登录状态，别把测试账号留给后面的用例
+  delete mem['fenli.v1.identity'];
+  Object.keys(mem).forEach((k) => { if (k.indexOf('fenli.v1.profile.') === 0) delete mem[k]; });
+  I.init();
+  S.applySeed(DEMO.buildDemo());
+  console.log(' ok identity state-write failure rolls back active ledger');
+});
+
+step('1.7.5: xlsx 尊重行号与自闭合空行，支持 1904 日期系统', () => {
+  const c = (ref, v) => '<c r="' + ref + '" t="inlineStr"><is><t>' + v + '</t></is></c>';
+  function mkXlsx(sheet, wb) {
+    return ZIP.writeZip([
+      { name: '[Content_Types].xml', data: '<Types/>' },
+      { name: 'xl/workbook.xml', data: wb || '<workbook><sheets><sheet name="S" sheetId="1" r:id="rId1"/></sheets></workbook>' },
+      { name: 'xl/_rels/workbook.xml.rels', data: '<Relationships><Relationship Id="rId1" Target="worksheets/sheet1.xml"/></Relationships>' },
+      { name: 'xl/worksheets/sheet1.xml', data: '<worksheet>' + sheet + '</worksheet>' },
+    ]);
+  }
+  const row1 = '<row r="1">' + c('A1', '日期') + c('B1', '时间') + '</row>';
+  const row5 = '<row r="5">' + c('A5', '2026-11-14') + c('B5', '10:00') + '</row>';
+  const skipped = XLSX.readXlsx(mkXlsx('<sheetData>' + row1 + '<row r="2" spans="1:9"/>' + row5 + '</sheetData>')).rows;
+  if (skipped.length !== 5 || skipped[4][0] !== '2026-11-14') throw new Error('行号/自闭合空行没正确落位：' + JSON.stringify(skipped));
+  const jump = XLSX.readXlsx(mkXlsx('<sheetData>' + row1 + row5 + '</sheetData>')).rows;
+  if (jump.length !== 5 || jump[4][0] !== '2026-11-14' || jump[1].length) {
+    throw new Error('跳行号没按真实行号补空行：' + JSON.stringify(jump));
+  }
+  const wb1904 = '<workbook><workbookPr date1904="1"/><sheets><sheet name="S" sheetId="1" r:id="rId1"/></sheets></workbook>';
+  const book = XLSX.readXlsx(mkXlsx('<sheetData>' + row1 + '</sheetData>', wb1904));
+  if (!book.date1904) throw new Error('readXlsx 没透出 1904 标志');
+  if (EB.parseDateCell(44878) === '2026-11-14') throw new Error('默认口径不该按 1904 换算');
+  if (EB.parseDateCell(44878, { date1904: true }) !== '2026-11-14') throw new Error('1904 序列号换算错');
+  const head = EB.COLUMNS.map((x) => x.label);
+  const p = EB.planImport([head, ['44878', '10:00', '支出', 10, '餐饮', '微信', '', 'x', '']],
+    { categories: [{ id: 'c', name: '餐饮', type: 'expense' }],
+      accounts: [{ id: 'a', name: '微信' }], tags: [], bills: [] },
+    { date1904: book.date1904 });
+  if (p.total !== 1 || p.records[0].date !== '2026-11-14') throw new Error('planImport 没把 1904 标志传下去');
+  // 页面导入路径要透传这个标志
+  const mineJs = fs.readFileSync(path.join(root, 'pages/mine/mine.js'), 'utf8');
+  if (!/book\.date1904/.test(mineJs) || !/date1904:\s*this\._importDate1904/.test(mineJs)) {
+    throw new Error('导入页没把 date1904 传给 planImport');
+  }
+  console.log(' ok xlsx row numbers, self-closing rows, 1904 workbookPr + import wiring');
+});
+
+step('1.7.5: OCR 收支方向不被表头 / 否定语境带偏', () => {
+  const O = require(path.join(root, 'utils/ocr-parse'));
+  const cases = [
+    ['微信支付\n收/支\n-¥10.00\n早餐包子\n2026-11-14 10:00', 'expense'],
+    ['微信支付\n本笔不计入收入\n-¥10.00\n早餐包子', 'expense'],
+    ['微信转账\n+¥200.00\n已收款\n2026-11-14 10:00', 'income'],
+    ['交易类型：支出\n-¥10.00\n早餐包子', 'expense'],
+    ['收/支：收入\n+¥200.00\n红包已领取', 'income'],
+  ];
+  cases.forEach(function (x) {
+    const t = O.parse(x[0]).type;
+    if (t !== x[1]) throw new Error('收支方向判错：' + x[0].replace(/\n/g, '|') + ' -> ' + t + ', 期望 ' + x[1]);
+  });
+  console.log(' ok OCR pickType: header/negation noise ignored, explicit label wins');
 });
 
 setTimeout(() => {

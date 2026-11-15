@@ -8,9 +8,17 @@
 .hero { flex-shrink: 0; background: var(--deep); color: #ffffff; padding: 12rpx var(--edge) 14rpx; }
 .hero-top { height: 30rpx; }
 .hero-brand { font-size: 22rpx; letter-spacing: 1rpx; color: rgba(255, 255, 255, 0.62); }
+.hero-tools { display: flex; flex-direction: row; align-items: center; }
 .ocr-link { font-size: 23rpx; color: var(--mint); display: flex; align-items: center; }
 .ocr-arrow { margin-left: 8rpx; font-size: 23rpx; }
 .ocr-link:active { opacity: 0.7; }
+/* 重置是低频且有破坏性的动作：低对比描边，不抢主操作 */
+.reset-link {
+  margin-left: 20rpx; padding: 2rpx 16rpx; height: 36rpx; line-height: 34rpx;
+  border: 1rpx solid rgba(255, 255, 255, 0.24); border-radius: 18rpx;
+  font-size: 21rpx; color: rgba(255, 255, 255, 0.66);
+}
+.reset-link:active { background: rgba(255, 255, 255, 0.12); color: #ffffff; }
 
 .hero-budget { margin-top: 12rpx; }
 .hero-budget-label { font-size: 22rpx; color: rgba(255, 255, 255, 0.62); }
@@ -120,3 +128,22 @@
 .confirm-foot { display: flex; flex-direction: row; align-items: center; }
 .confirm-foot button { flex: 1; width: auto; min-width: 0; }
 .confirm-ok { margin-left: 16rpx; }
+
+/* 重置确认弹层 */
+.reset-line { display: flex; flex-direction: row; align-items: flex-start; min-height: 76rpx; border-bottom: 1rpx solid var(--line); padding: 18rpx 0; }
+.reset-key { width: 130rpx; flex-shrink: 0; font-size: 25rpx; color: var(--muted); }
+.reset-val { flex: 1; min-width: 0; font-size: 25rpx; line-height: 1.6; }
+.reset-note { margin-top: 20rpx; padding: 18rpx 20rpx; background: var(--surface); border-radius: var(--r-md); font-size: 22rpx; color: var(--muted); line-height: 1.65; }
+.reset-confirm { display: flex; flex-direction: row; align-items: center; margin-top: 24rpx; min-height: 88rpx; }
+.reset-check { width: 40rpx; height: 40rpx; flex-shrink: 0; margin-right: 16rpx; border: 1rpx solid var(--line-strong); border-radius: 8rpx; display: flex; align-items: center; justify-content: center; font-size: 26rpx; color: #ffffff; }
+.reset-check.is-on { background: var(--mint-deep); border-color: var(--mint-deep); }
+.reset-check-text { flex: 1; min-width: 0; font-size: 24rpx; color: var(--ink); line-height: 1.6; }
+.reset-ok { margin-left: 16rpx; }
+.reset-ok.is-disabled { opacity: 0.42; box-shadow: none; }
+
+/* 精修：只加反馈与层次，不动任何高度，保持「整页一屏」的布局不变 */
+.dock { box-shadow: 0 -4rpx 18rpx rgba(16, 23, 18, 0.045); }
+.cat-cell:active { background: var(--tap); }
+.key { transition: background 120ms ease; }
+.acct-chip, .type-item, .cat-icon { transition: background 140ms ease, color 140ms ease; }
+.ocr-link:active, .note-action:active, .link-more:active { opacity: 0.55; }

@@ -14,4 +14,9 @@
 .preview-line { margin-top: 16rpx; }
 .preview-note { font-size: 24rpx; color: var(--muted); margin-top: 16rpx; }
 .save-btn { margin-top: 32rpx; }
-.page-tail { height: 80rpx; }
+.rollover-card { margin-top: 32rpx; }
+.rollover-card .small { display: block; margin-top: 6rpx; }
+.rollover-hint { display: block; margin-top: var(--s2); line-height: 1.7; }
+.month-pick:active, .budget-input-row:active { opacity: 0.7; }
+.month-pick { transition: opacity 120ms ease; }
+.page-tail { height: calc(80rpx + env(safe-area-inset-bottom)); }

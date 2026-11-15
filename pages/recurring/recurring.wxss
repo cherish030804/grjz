@@ -1,0 +1,22 @@
+.recurring-page { position: fixed; left: 0; right: 0; top: 0; bottom: 0; }
+.rules-head { display: flex; flex-direction: column; align-items: flex-start; padding: 40rpx 0 var(--s3); }
+.rules-head .h1 { margin-bottom: 8rpx; }
+.rules-segment { margin-bottom: var(--s2); }
+.rules-btn { margin-top: var(--s3); }
+.rule-row { display: flex; flex-direction: row; align-items: center; padding: 20rpx 0; border-bottom: 1rpx solid var(--line-soft); }
+.rule-row:last-child { border-bottom: none; }
+.rule-row .small { display: block; margin-top: 8rpx; }
+.rule-row .tiny { display: block; margin-top: 6rpx; }
+.rule-actions { display: flex; flex-direction: row; flex-shrink: 0; margin-left: var(--s2); }
+.rule-act { font-size: 24rpx; color: var(--mint-deep); padding: 0 12rpx; }
+.rule-act.warn { color: var(--warn); }
+.rule-act:active { opacity: 0.6; }
+.empty-inline { font-size: 26rpx; color: var(--muted); line-height: 1.7; padding: var(--s3) 0; }
+.field-pick { height: 88rpx; line-height: 88rpx; background: var(--surface); border: 1rpx solid var(--line-soft); border-radius: var(--r-sm); padding: 0 20rpx; font-size: 28rpx; }
+.form-error { font-size: 26rpx; color: var(--warn); margin: var(--s2) 0; }
+.board-total { display: flex; flex-direction: column; align-items: flex-start; }
+.board-total .display { margin: 12rpx 0; color: var(--mint-deep); }
+.page-tail { height: calc(80rpx + env(safe-area-inset-bottom)); }
+/* 说明入口：88rpx 触摸区，和标题同排但不抢视觉 */
+.rules-help { display: inline-block; margin-top: 10rpx; padding: 14rpx 0; font-size: 24rpx; color: var(--mint-deep); }
+.rules-help:active { opacity: 0.6; }

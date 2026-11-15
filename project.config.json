@@ -7,6 +7,10 @@
         "type": "folder"
       },
       {
+        "value": ".workbuddy-ai",
+        "type": "folder"
+      },
+      {
         "value": ".taste-skill",
         "type": "folder"
       },
