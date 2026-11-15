@@ -3160,6 +3160,27 @@ step('1.7.5: OCR 收支方向不被表头 / 否定语境带偏', () => {
   console.log(' ok OCR pickType: header/negation noise ignored, explicit label wins');
 });
 
+step('版本号：单一来源、两页展示一致、WXML 无硬编码', () => {
+  const V = require(path.join(root, 'utils/version'));
+  if (!/^\d+\.\d+\.\d+$/.test(V.VERSION)) throw new Error('VERSION 不是三段式版本号');
+  if (V.TEXT !== 'v' + V.VERSION) throw new Error('TEXT 与 VERSION 不一致');
+  ['mine', 'about'].forEach(function (n) {
+    const file = path.join(root, 'pages', n, n + '.js');
+    delete require.cache[require.resolve(file)];
+    lastPage = null;
+    require(file);
+    const cfg = lastPage;
+    if (!cfg || cfg.data.versionText !== V.TEXT) {
+      throw new Error(n + ' 页 data.versionText 不是 ' + V.TEXT);
+    }
+    const w = fs.readFileSync(path.join(root, 'pages', n, n + '.wxml'), 'utf8')
+      .replace(/<!--[\s\S]*?-->/g, '');
+    if (w.indexOf('{{versionText}}') < 0) throw new Error(n + ' 页 WXML 未绑定 versionText');
+    if (/\bv\d+\.\d+(?:\.\d+)?\b/.test(w)) throw new Error(n + ' 页 WXML 仍有硬编码版本号');
+  });
+  console.log(' ok version single source: ' + V.TEXT + ' in mine + about');
+});
+
 setTimeout(() => {
   // 备注失焦后 120ms 应自动恢复数字键盘
   const probe = global.__noteBlurProbe;

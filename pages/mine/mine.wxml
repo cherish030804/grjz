@@ -91,7 +91,7 @@
       <text class="section-title">关于</text>
       <view class="menu-card card">
         <view class="menu-row" bindtap="goGuide"><text class="menu-glyph">?</text><text class="menu-text grow">使用说明</text><text class="menu-note">周期 / 转账 / 历史名字</text><text class="legend-arrow">›</text></view>
-        <view class="menu-row" bindtap="goAbout"><text class="menu-glyph">·</text><text class="menu-text grow">关于分厘</text><text class="menu-note">v1.0</text><text class="legend-arrow">›</text></view>
+        <view class="menu-row" bindtap="goAbout"><text class="menu-glyph">·</text><text class="menu-text grow">关于分厘</text><text class="menu-note">{{versionText}}</text><text class="legend-arrow">›</text></view>
       </view>
     </view>
     <view class="page-tail"></view>
