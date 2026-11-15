@@ -3,7 +3,7 @@
     <view class="about-head">
       <view class="brand-mark">分</view>
       <text class="h1">分厘</text>
-      <text class="small muted">个人记账 · v1.0</text>
+      <text class="small muted">个人记账 · v1.2.0</text>
     </view>
 
     <view class="card about-card">
