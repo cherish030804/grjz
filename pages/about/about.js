@@ -1,4 +1,6 @@
+const V = require('../../utils/version');
+
 Page({
-  data: {},
+  data: { versionText: V.TEXT },
   onLoad() {},
 });

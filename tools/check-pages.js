@@ -85,6 +85,25 @@ names.forEach(function (n) {
   console.log(n, 'wxml ok, handlers', handlers.length);
 });
 
+// 版本号必须来自 utils/version.js。1.2.0 曾出现 about 页写 v1.2.0、
+// 「我的 → 关于分厘」写 v1.0，两处硬编码不同步；此后一律用 data.versionText 绑定。
+const VER_SRC = fs.readFileSync(path.join(root, 'utils/version.js'), 'utf8');
+if (!/VERSION\s*=\s*'[^']+'/.test(VER_SRC)) {
+  console.log('utils/version.js 缺少 VERSION 常量'); bad++;
+}
+names.forEach(function (n) {
+  const w = fs.readFileSync(path.join(root, 'pages', n, n + '.wxml'), 'utf8')
+    .replace(/<!--[\s\S]*?-->/g, '');
+  const hard = w.match(/\bv\d+\.\d+(?:\.\d+)?\b/g);
+  if (hard) { console.log(n, 'HARDCODED VERSION', hard.join(', ')); bad++; }
+  if (w.indexOf('{{versionText}}') >= 0) {
+    const pjs = fs.readFileSync(path.join(root, 'pages', n, n + '.js'), 'utf8');
+    if (pjs.indexOf("require('../../utils/version')") < 0) {
+      console.log(n, 'versionText 未从 utils/version.js 读取'); bad++;
+    }
+  }
+});
+
 // 弹层里不要再出现回退的 transform 动画
 const css = fs.readFileSync(path.join(root, 'app.wxss'), 'utf8');
 if (/sheet-in/.test(css)) { console.log('app.wxss 又出现了 sheet-in 动画'); bad++; }

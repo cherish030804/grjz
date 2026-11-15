@@ -10,6 +10,7 @@ const H = require('../../utils/health');
 const RU = require('../../utils/rules');
 const RC = require('../../utils/recurring');
 const T = require('../../utils/transfer');
+const V = require('../../utils/version');
 
 const PATHS = {
   accounts: '/pages/accounts/accounts',
@@ -34,6 +35,7 @@ Page(KB.withKeyboard({
     totalText: '0.00', accountCount: 0, billCount: 0, categoryCount: 0, tagCount: 0,
     budgetText: '未设置', ocrStatus: '未配置', ocrEndpoint: '', ocrSheet: false,
     hasPwd: false, undoAvailable: false, undoLabel: '', healthText: '查看',
+    versionText: V.TEXT,
     dueCount: 0, transferCount: 0,
     // 校验密码（清空前）
     pwdSheet: false, pwdInput: '', pwdError: '',
