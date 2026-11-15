@@ -3,6 +3,9 @@ const F = require('../../utils/format');
 const S = require('../../utils/store');
 const A = require('../../utils/analytics');
 const R = require('../../utils/reorder');
+const RU = require('../../utils/rules');
+const RC = require('../../utils/recurring');
+const BT = require('../../utils/bill-time');
 
 // 账户与备注已常驻首屏，底部弹层只保留标签与日期
 // 标签弹层按当前收支类型显示对应的一套，标题也随之变化
@@ -33,6 +36,10 @@ Page(KB.withKeyboard({
     heroHint: '',
     // 保存前确认：confirmSheet 打开时表单冻结，只有确认后才真正写库
     confirmSheet: false, confirm: {},
+    // 1.5：打开时只提示到期期数，不自动写账本，由用户在周期页确认补记
+    dueCount: 0, dueTotalText: '0.00',
+    // 重置表单：二次确认（勾选 + 点按钮）后只清空当前这笔，不动已有账单
+    resetSheet: false, resetChecked: false,
   },
 
   onLoad() {
@@ -40,6 +47,9 @@ Page(KB.withKeyboard({
     this._dragMoved = false;
     this._cellRects = [];
     this._orderDirty = false;
+    // 用户主动选过分类 / 账户后，规则不再覆盖这两个字段
+    this._catTouched = false;
+    this._accTouched = false;
     this.setData({ date: F.today(), time: F.formatTime(new Date()) });
     this.refresh();
   },
@@ -49,6 +59,25 @@ Page(KB.withKeyboard({
     // 确认框等待用户核对时，不要用编辑/识别草稿覆盖当前表单
     if (this.data.confirmSheet) return;
     this.consumePending();
+  },
+
+  // 切换本机账号后由 utils/identity.js 广播：丢弃上一个账号的未提交表单、
+  // 确认层与已选标签，分类/账户 id 由 refresh() 重新落到新账本的有效项上。
+  onAccountSwitch() {
+    this._catTouched = false;
+    this._accTouched = false;
+    this.setData({
+      amountStr: '', amountText: '0', amountFen: 0,
+      note: '', noteDraft: '', noteFocus: false, noteEditing: false,
+      tagIds: [], tagsText: '', newTagName: '', tagTip: false, tagAdding: false,
+      categoryId: '', accountId: '',
+      date: F.today(), time: F.formatTime(new Date()),
+      isEdit: false, editId: '', keypadOn: true,
+      source: 'manual', screenshot_path: '',
+      confirmSheet: false, confirm: {}, sheet: '', sheetTitle: '',
+      resetSheet: false, resetChecked: false,
+    });
+    this.refresh();
   },
 
   // 把最新数据补进表单，不覆盖用户已经填好的内容
@@ -92,6 +121,16 @@ Page(KB.withKeyboard({
     const dateLabel = d.date === F.today() ? '今天 ' + d.time : F.shortLabel(d.date) + ' ' + d.time;
     const heroHint = category ? category.name + ' · ' + (account ? account.name : '') : '先选一个分类';
 
+    // 周期账单：只算「有几期到期」，不落库。用户点头才在周期页补记。
+    const templates = S.getRecurring();
+    const byId = {};
+    templates.forEach(function (t) { if (t && t.id) byId[t.id] = t; });
+    const due = RC.dueTemplates(templates, F.today());
+    const dueCount = due.reduce(function (s, x) { return s + x.count; }, 0);
+    const dueTotal = due.reduce(function (s, x) {
+      return s + x.count * ((byId[x.id] && byId[x.id].amount) || 0);
+    }, 0);
+
     this.setData({
       categories: typeCats,
       gridCells: this.buildGridCells(typeCats, d.catExpanded),
@@ -103,6 +142,7 @@ Page(KB.withKeyboard({
       budget: budget,
       amountText: d.amountStr || '0', amountFen: fen,
       dateLabel: dateLabel, heroHint: heroHint,
+      dueCount: dueCount, dueTotalText: F.money(dueTotal),
     });
   },
 
@@ -125,13 +165,16 @@ Page(KB.withKeyboard({
   },
 
   applyBill(b, isEdit) {
+    // 草稿（编辑 / 识别）里的分类与账户视为已确认，规则不再覆盖
+    this._catTouched = true;
+    this._accTouched = true;
     this.setData({
       type: b.type || 'expense',
       amountStr: F.money(b.amount).replace(/,/g, ''),
       categoryId: b.category_id || '',
       tagIds: (b.tags || []).slice(),
       date: b.date || F.today(),
-      time: b.time ? F.formatTime(b.time) : F.formatTime(new Date()),
+      time: BT.clockOf(b.time) || F.formatTime(new Date()),
       note: b.note || '', noteDraft: b.note || '',
       noteFocus: false, noteEditing: false,
       accountId: b.account_id || '',
@@ -177,6 +220,7 @@ Page(KB.withKeyboard({
     }
   },
   chooseCategory(e) {
+    this._catTouched = true;
     this.setData({ categoryId: e.currentTarget.dataset.id });
     this.refresh();
   },
@@ -367,6 +411,7 @@ Page(KB.withKeyboard({
     this.refresh();
   },
   chooseAccount(e) {
+    this._accTouched = true;
     this.setData({ accountId: e.currentTarget.dataset.id, sheet: '' });
     this.refresh();
   },
@@ -382,17 +427,42 @@ Page(KB.withKeyboard({
     const d = this.data;
     const fen = F.yuanToFen(d.amountStr || '0');
     if (!fen || fen <= 0) { wx.showToast({ title: '先输入金额', icon: 'none' }); return; }
-    if (!d.categoryId) { wx.showToast({ title: '先选一个分类', icon: 'none' }); return; }
-    if (!d.accountId) { wx.showToast({ title: '先在「我的」里建一个账户', icon: 'none' }); return; }
+
+    // 规则只预填「用户没有主动选过」的字段；已确认的分类 / 账户原样保留。
+    const ctx = { categories: S.getCategories(), accounts: S.getAccounts(), tags: S.getTags() };
+    const rules = S.getRules();
+    const applied = d.isEdit
+      ? { draft: { category_id: d.categoryId, account_id: d.accountId, tags: d.tagIds.slice(), note: d.note }, matched: null }
+      : RU.applyRules({
+        type: d.type, note: d.note,
+        category_id: this._catTouched ? d.categoryId : '',
+        account_id: this._accTouched ? d.accountId : '',
+        tags: d.tagIds.slice(),
+      }, rules, ctx);
+    const categoryId = applied.draft.category_id || d.categoryId;
+    const accountId = applied.draft.account_id || d.accountId;
+    const tagIds = applied.draft.tags;
+    const note = applied.draft.note || d.note;
+    if (applied.matched) S.setRules(RU.bumpHit(rules, applied.matched.id));
+    if (!categoryId) { wx.showToast({ title: '先选一个分类', icon: 'none' }); return; }
+    if (!accountId) { wx.showToast({ title: '先在「我的」里建一个账户', icon: 'none' }); return; }
 
     const payload = {
-      type: d.type, amount: fen, category_id: d.categoryId,
-      tags: d.tagIds.slice(), date: d.date, time: d.date + ' ' + d.time + ':00',
-      note: d.note, account_id: d.accountId,
+      type: d.type, amount: fen, category_id: categoryId,
+      tags: tagIds.slice(), date: d.date, time: d.date + ' ' + d.time + ':00',
+      note: note, account_id: accountId,
       source: d.source || 'manual', screenshot_path: d.screenshot_path || '',
     };
 
-    const cat = S.getCategories().find(function (c) { return c.id === d.categoryId; });
+    const cat = ctx.categories.find(function (c) { return c.id === categoryId; });
+    const acc = ctx.accounts.find(function (a) { return a.id === accountId; });
+    const tagsText = tagIds.map(function (id) {
+      const t = ctx.tags.find(function (x) { return x.id === id; });
+      return t ? '#' + t.name : '';
+    }).filter(Boolean).join(' ') || '无标签';
+    if (applied.matched) {
+      this.setData({ categoryId: categoryId, accountId: accountId, tagIds: tagIds, note: note, noteDraft: note });
+    }
     this._pendingPayload = payload;
     this._confirmOpen = true;
     this.setData({
@@ -404,13 +474,13 @@ Page(KB.withKeyboard({
         amountText: '¥' + F.money(fen),
         isIncome: d.type === 'income',
         categoryText: cat ? cat.name : '未分类',
-        accountText: d.accountName,
+        accountText: acc ? acc.name : d.accountName,
         dateText: d.date + ' ' + d.time,
-        tagsText: d.tagsText || '无标签',
-        noteText: (d.note || '').trim() || '无备注',
+        tagsText: tagsText,
+        noteText: (note || '').trim() || '无备注',
         hintText: d.isEdit
           ? '确认后会覆盖这笔账单原来的内容；点「返回修改」不保存。'
-          : '请核对无误后再确认；点「返回修改」不会记下这笔账。',
+          : (applied.matched ? '已按本机规则自动预填，请核对后再确认。' : '请核对无误后再确认；点「返回修改」不会记下这笔账。'),
       },
     });
   },
@@ -420,6 +490,7 @@ Page(KB.withKeyboard({
     this._confirmOpen = false;
     this._pendingPayload = null;
     this.setData({ confirmSheet: false });
+    this.refresh(); // 规则预填改过表单，返回修改时把分类 / 标签 / 账户显示同步过来
   },
 
   // 第二步：用户核对通过，才真正落库
@@ -439,7 +510,10 @@ Page(KB.withKeyboard({
       return;
     }
 
-    S.addBill(payload);
+    if (!S.addBill(payload)) {
+      wx.showToast({ title: '保存失败：存储空间不足，请清理后重试', icon: 'none' });
+      return;
+    }
     wx.showToast({ title: '已记下 ' + F.money(payload.amount), icon: 'none', duration: 1200 });
     // 金额、备注、标签清空，分类和账户留着，方便连续记
     this.setData({ amountStr: '', amountText: '0', amountFen: 0, note: '', noteDraft: '', noteFocus: false, noteEditing: false, tagIds: [], source: 'manual', screenshot_path: '' });
@@ -447,6 +521,8 @@ Page(KB.withKeyboard({
   },
 
   clearForm() {
+    this._catTouched = false;
+    this._accTouched = false;
     this.setData({
       amountStr: '', amountText: '0', amountFen: 0, note: '', noteDraft: '',
       noteFocus: false, noteEditing: false,
@@ -456,7 +532,43 @@ Page(KB.withKeyboard({
   },
 
   goOcr() { wx.navigateTo({ url: '/pages/ocr/ocr' }); },
+  goRecurring() { wx.navigateTo({ url: '/pages/recurring/recurring' }); },
   goBudget() { wx.navigateTo({ url: '/pages/budget/budget' }); },
   goCategories() { wx.navigateTo({ url: '/pages/categories/categories' }); },
   goAccounts() { wx.navigateTo({ url: '/pages/accounts/accounts' }); },
+
+  // ---- 重置表单（二次确认）----
+  // 只清「正在填的这一笔」：金额、备注、标签、已选分类与账户回到默认，
+  // 不动已有账单、分类、账户、标签、预算与周期模板。
+  openReset() {
+    this.hideKeyboard();
+    this.setData({ resetSheet: true, resetChecked: false });
+  },
+  cancelReset() { this.setData({ resetSheet: false, resetChecked: false }); },
+  toggleResetConfirm() { this.setData({ resetChecked: !this.data.resetChecked }); },
+  confirmReset() {
+    if (!this.data.resetChecked) {
+      wx.showToast({ title: '请先勾选确认', icon: 'none' });
+      return;
+    }
+    this._confirmOpen = false;
+    this._pendingPayload = null;
+    this._catTouched = false;
+    this._accTouched = false;
+    this.setData({
+      resetSheet: false, resetChecked: false,
+      type: 'expense',
+      amountStr: '', amountText: '0', amountFen: 0,
+      note: '', noteDraft: '', noteFocus: false, noteEditing: false,
+      tagIds: [], tagsText: '', newTagName: '', tagTip: false, tagAdding: false,
+      categoryId: '', accountId: '',
+      date: F.today(), time: F.formatTime(new Date()),
+      isEdit: false, editId: '', keypadOn: true,
+      source: 'manual', screenshot_path: '',
+      sheet: '', sheetTitle: '', confirmSheet: false, confirm: {},
+      catExpanded: false,
+    });
+    this.refresh();
+    wx.showToast({ title: '表单已重置', icon: 'none' });
+  },
 }));

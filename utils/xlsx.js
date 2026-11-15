@@ -2,6 +2,11 @@
 // 单行表头、文本与数字单元格、列宽、冻结首行、筛选按钮、多 sheet。
 // 导出用 inlineStr 写字符串（不建 sharedStrings），Excel / WPS / Numbers / Google Sheets 都能打开；
 // 导入同时兼容 sharedStrings、inlineStr 与公式返回值，列顺序可以随意调整。
+//
+// 样式表有 4 个 xf：0 常规 / 1 粗体表头 / 2 金额 0.00 / 3 文本（numFmtId=49 即「@」+ quotePrefix）。
+// textCols 指定的列会显式写成文本格式：inlineStr 只能保证「打开时」是字符串，单元格格式仍是
+// 常规，用户按 F2 回车或重新输入时 Excel 会把 2026-11-14 解析成日期序列号、把 11:47 解析成
+// 时间小数，同一列于是横杠 / 斜杠 / 数字混排。文本格式 + quotePrefix 才会让编辑后仍保持文本。
 
 const { writeZip, readZip, readText, utf8Encode } = require('./zip');
 
@@ -16,10 +21,13 @@ const STYLES = HEAD +
   '<fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills>' +
   '<borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>' +
   '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>' +
-  '<cellXfs count="3">' +
+  '<cellXfs count="4">' +
   '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>' +
   '<xf numFmtId="0" fontId="1" fillId="0" borderId="0" xfId="0" applyFont="1"/>' +
   '<xf numFmtId="2" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1"/>' +
+  // 49 是内置的「@」文本格式（无需 numFmts 声明）；quotePrefix 对应 Excel 的
+  // 「以文本形式存储」，编辑、复制、重新输入都不会再按日期 / 时间 / 数字解析。
+  '<xf numFmtId="49" fontId="0" fillId="0" borderId="0" xfId="0" applyNumberFormat="1" quotePrefix="1"/>' +
   '</cellXfs>' +
   '<cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>' +
   '</styleSheet>';
@@ -64,14 +72,40 @@ function colIndex(letters) {
 
 // ---------- 写 ----------
 
-function cellXml(value, ref, styleIndex) {
-  if (value === null || value === undefined || value === '') return '';
-  let v = value;
+// 样式索引，和 STYLES 里 cellXfs 的顺序一一对应。
+const STYLE_BOLD = 1;
+const STYLE_NUMBER = 2;
+const STYLE_TEXT = 3;
+
+function isNumeric(value) {
+  if (typeof value === 'number') return isFinite(value);
+  if (value && typeof value === 'object') return typeof value.v === 'number' && isFinite(value.v);
+  return false;
+}
+
+// 表头 > 金额（仅数值）> 文本列（仅字符串）> 常规。
+// 文本列里万一混进数字，也不套文本样式，免得把真正的数值显示成文本、破坏求和。
+function styleFor(sheet, rowIndex, colIndex, value) {
+  if (sheet.boldRows && sheet.boldRows.indexOf(rowIndex) >= 0) return STYLE_BOLD;
+  const numeric = isNumeric(value);
+  if (sheet.numCols && sheet.numCols.indexOf(colIndex) >= 0 && numeric) return STYLE_NUMBER;
+  if (sheet.textCols && sheet.textCols.indexOf(colIndex) >= 0 && !numeric) return STYLE_TEXT;
+  return 0;
+}
+
+function cellXml(value, ref, styleIndex, keepEmpty) {
   let style = styleIndex || 0;
-  if (typeof v === 'object') {
-    if (v.v === null || v.v === undefined) return '';
-    if (v.style !== undefined) style = v.style;
-    v = v.v;
+  let v = value;
+  if (typeof v === 'object' && v !== null) {
+    if (v.v === null || v.v === undefined) v = '';
+    else {
+      if (v.style !== undefined) style = v.style;
+      v = v.v;
+    }
+  }
+  if (v === null || v === undefined || v === '') {
+    // 文本列连空格子也写样式：用户往导出的表里补一行时，新填的日期仍按文本保存。
+    return keepEmpty && style ? '<c r="' + ref + '" s="' + style + '"/>' : '';
   }
   const sAttr = style ? ' s="' + style + '"' : '';
   if (typeof v === 'number' && isFinite(v)) {
@@ -98,9 +132,10 @@ function sheetXml(sheet) {
   let body = '<sheetData>';
   rows.forEach(function (row, r) {
     const cells = [];
+    const hasContent = (row || []).some(function (v) { return v !== null && v !== undefined && v !== ''; });
     (row || []).forEach(function (value, c) {
-      const style = sheet.boldRows && sheet.boldRows.indexOf(r) >= 0 ? 1 : (sheet.numCols && sheet.numCols.indexOf(c) >= 0 ? 2 : 0);
-      const xml = cellXml(value, colName(c) + (r + 1), style);
+      const style = styleFor(sheet, r, c, value);
+      const xml = cellXml(value, colName(c) + (r + 1), style, hasContent && style === STYLE_TEXT);
       if (xml) cells.push(xml);
     });
     if (!cells.length) return;
@@ -212,11 +247,16 @@ function cellValue(attrs, body, shared) {
 
 function parseSheet(xml, shared) {
   const rows = [];
-  const rowRe = /<row\b[^>]*>([\s\S]*?)<\/row>/g;
+  // Excel / WPS 另存时只写有内容的行，且空行常写成自闭合 <row r="3" .../>。
+  // 旧版要求成对的 </row> 且完全不看 r：自闭合行会吞掉下一行、跳行号会让
+  // 预览里报的「第 N 行」整体偏移。这里按真实行号落位，中间缺的补空行。
+  const rowRe = /<row\b([^>]*?)(?:\/>|>([\s\S]*?)<\/row>)/g;
   const cellRe = /<c\b([^>]*?)(?:\/>|>([\s\S]*?)<\/c>)/g;
   let m;
   while ((m = rowRe.exec(xml))) {
-    const inner = m[1];
+    const inner = m[2] || '';
+    const rAttr = /\br="(\d+)"/.exec(m[1] || '');
+    const at = rAttr ? Number(rAttr[1]) - 1 : rows.length;
     const cells = [];
     let auto = 0;
     let c;
@@ -228,7 +268,9 @@ function parseSheet(xml, shared) {
       auto = idx + 1;
       cells[idx] = cellValue(attrs, c[2] || '', shared);
     }
-    rows.push(cells);
+    const pos = at >= 0 ? at : rows.length;
+    while (rows.length < pos) rows.push([]);
+    rows[pos] = cells;
   }
   return rows;
 }
@@ -274,7 +316,11 @@ function readXlsx(input, opts) {
   const target = list[Math.min(index, list.length - 1)];
   const xml = readText(files, target.path);
   if (!xml) throw new Error('读不到工作表内容');
-  return { name: target.name, sheets: list, rows: parseSheet(xml, shared) };
+  // Mac 版 Excel 默认用 1904 日期系统，序列号比 1900 体系少 1462 天。
+  // 不把标志透给导入层，日期列若被存成序列号就会整列静默偏移约 4 年。
+  const wb = readText(files, 'xl/workbook.xml');
+  const date1904 = /<workbookPr\b[^>]*\bdate1904\s*=\s*["'](?:1|true)["']/i.test(wb);
+  return { name: target.name, sheets: list, rows: parseSheet(xml, shared), date1904: date1904 };
 }
 
 module.exports = {

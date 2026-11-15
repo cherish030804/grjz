@@ -61,10 +61,45 @@
 .tag-cloud { display: flex; flex-direction: row; flex-wrap: wrap; }
 .tag-cell { width: 50%; padding: 16rpx 0; border-bottom: 1rpx solid var(--line); }
 .tag-name { font-size: 26rpx; font-weight: 600; color: var(--mint-deep); display: block; }
-.tag-scope { font-size: 19rpx; font-weight: 400; color: var(--muted); margin-left: 6rpx; }
 .tag-meta { font-size: 22rpx; color: var(--muted); display: block; margin-top: 6rpx; }
+
+/* 标签榜的支出 / 收入两个独立分区 */
+.scope-group-head { display: flex; flex-direction: row; align-items: baseline; justify-content: space-between; margin: 16rpx 0 8rpx; }
+.scope-group-title { font-size: 26rpx; font-weight: 600; }
+.tag-section .scope-group-head { padding-top: 16rpx; border-top: 1rpx solid var(--line); }
 
 .account-row { display: flex; flex-direction: row; align-items: center; padding: 20rpx 0; border-bottom: 1rpx solid var(--line); }
 .account-row:last-child { border-bottom: none; }
 .account-bar { margin-top: 12rpx; }
-.page-tail { height: 80rpx; }
+.summary-card .sum-value { letter-spacing: -0.3rpx; }
+.range-arrow, .tag-cell, .account-row { transition: background 120ms ease, opacity 120ms ease; }
+.tag-cell:active, .account-row:active { background: var(--tap); }
+
+/* 1.4 本期洞察 / 热力 / 现金流 */
+.insight-value { display: block; margin-top: 8rpx; }
+.insight-side { display: flex; flex-direction: column; align-items: flex-end; flex-shrink: 0; }
+.insight-side .small { margin-bottom: 6rpx; }
+.insight-card .tiny { display: block; margin-top: 8rpx; }
+.insight-card .hairline { margin: var(--s3) 0; }
+.mom-col { flex: 1; display: flex; flex-direction: column; }
+.mom-col .h3 { margin: 6rpx 0; }
+.heat-week { display: flex; flex-direction: row; margin-bottom: 12rpx; }
+.heat-week-name { flex: 1; text-align: center; font-size: 22rpx; color: var(--faint); }
+.heat-grid { display: flex; flex-direction: row; flex-wrap: wrap; }
+.heat-cell { width: 14.28%; height: 72rpx; padding: 4rpx; }
+.heat-box { width: 100%; height: 100%; border-radius: var(--r-sm); background: var(--surface-2); display: flex; align-items: center; justify-content: center; }
+.heat-box.level-1 { background: #d8f2e2; }
+.heat-box.level-2 { background: #a1ffcb; }
+.heat-box.level-3 { background: #4bc486; }
+.heat-box.level-4 { background: var(--mint-deep); }
+.heat-box.is-today { border: 2rpx solid var(--deep); }
+.heat-day { font-size: 20rpx; color: var(--ink); }
+.heat-box.level-4 .heat-day { color: #ffffff; }
+.flow-row { display: flex; flex-direction: row; align-items: center; margin-top: 16rpx; }
+.flow-name { width: 140rpx; flex-shrink: 0; font-size: 24rpx; }
+.flow-track { height: 14rpx; background: var(--surface-2); border-radius: 7rpx; overflow: hidden; margin: 0 16rpx; }
+.flow-fill { height: 100%; border-radius: 7rpx; background: var(--mint-deep); }
+.flow-fill.is-income { background: var(--income); }
+.flow-val { width: 140rpx; flex-shrink: 0; text-align: right; font-size: 22rpx; }
+.flow-divider { margin: var(--s3) 0; }
+.page-tail { height: calc(80rpx + env(safe-area-inset-bottom)); }

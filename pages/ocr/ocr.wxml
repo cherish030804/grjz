@@ -29,7 +29,7 @@
       <view class="section-head"><text class="section-title">2 · 粘贴截图上的文字</text><text class="link-more" bindtap="useSample">填入示例</text></view>
       <textarea class="field-area ocr-area" value="{{text}}" placeholder="把整段账单文字粘在这里，一行一条也可以" placeholder-style="color:#9ba19c" bindinput="onText" maxlength="2000" adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeightChange" />
       <button class="btn-primary ocr-btn" bindtap="parseText">解析文字并填充</button>
-      <view class="sheet-note">解析只在本机做，不上传文字。会找出金额、付款对象、交易单号、时间和账户来源，备注自动拼成「付款对象 + 交易单号」。</view>
+      <view class="sheet-note">解析只在本机做，不上传文字。会找出金额、付款对象、交易单号、时间和账户来源，备注自动拼成「付款对象 + 交易单号」。有优惠券时按实付金额记账，订单金额和优惠金额只作核对提示。</view>
     </view>
 
     <!-- 识别失败 -->
@@ -44,7 +44,11 @@
     <!-- 结果确认 -->
     <view class="card result-card" wx:if="{{stage === 'result'}}">
       <view class="section-head"><text class="section-title">3 · 核对一下</text><text class="small muted">改完再填进表单</text></view>
-      <view class="result-amount num">¥{{result.amountText}}</view>
+      <view class="result-amount-row">
+        <text class="result-currency num">¥</text>
+        <input class="result-amount-input num" type="digit" value="{{result.amountText}}" bindinput="onAmount" bindblur="onAmountBlur" maxlength="12" placeholder="0.00" placeholder-style="color:#9ba19c" adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeightChange" />
+      </view>
+      <view class="result-hint" wx:if="{{result.amountHint}}">{{result.amountHint}}</view>
       <view class="result-type">
         <view class="type-chip {{result.type === 'expense' ? 'is-on' : ''}}" data-type="expense" bindtap="onType">支出</view>
         <view class="type-chip {{result.type === 'income' ? 'is-on' : ''}}" data-type="income" bindtap="onType">收入</view>

@@ -1,9 +1,48 @@
 .mine-page { position: fixed; left: 0; right: 0; top: 0; bottom: 0; }
-.mine-head { display: flex; flex-direction: column; align-items: flex-start; padding: 40rpx 0 28rpx; }
-.brand-mark { width: 72rpx; height: 72rpx; border-radius: var(--r-md); background: var(--mint); color: var(--deep); display: flex; align-items: center; justify-content: center; font-size: 38rpx; font-weight: 600; margin-bottom: 20rpx; }
-.mine-head .h1 { margin-bottom: 8rpx; }
 
-.balance-card { background: var(--surface); }
+/* 顶部身份卡：与记账页深色 hero 同一套语言，是「我的」页唯一的视觉焦点 */
+.id-card {
+  display: flex; flex-direction: row; align-items: center;
+  margin-top: var(--s4); padding: var(--s4) var(--s3);
+  background: var(--deep); border-radius: var(--r-lg);
+  border: 2rpx solid transparent;
+  transition: opacity 140ms ease, border-color 140ms ease;
+}
+.id-card:active { opacity: 0.9; }
+.id-card.is-switching { border-color: var(--mint); }
+.id-avatar-wrap { flex-shrink: 0; margin-right: var(--s3); }
+.id-avatar { width: 96rpx; height: 96rpx; border-radius: 50%; background: var(--surface-2); display: block; }
+.id-avatar-fallback {
+  display: flex; align-items: center; justify-content: center;
+  background: var(--mint); color: var(--deep); font-size: 42rpx; font-weight: 600;
+}
+.id-main { min-width: 0; }
+.id-title-row { display: flex; flex-direction: row; align-items: center; min-width: 0; }
+.id-name { font-size: 34rpx; font-weight: 600; color: #ffffff; max-width: 260rpx; }
+.id-code {
+  flex-shrink: 0; margin-left: 14rpx; padding: 2rpx 10rpx;
+  border-radius: 6rpx; border: 1rpx solid rgba(161, 255, 203, 0.4);
+  color: var(--mint); font-size: 20rpx;
+}
+.id-sub { display: block; font-size: 23rpx; color: rgba(255, 255, 255, 0.62); margin-top: 8rpx; }
+.id-action {
+  flex-shrink: 0; display: flex; flex-direction: row; align-items: center;
+  height: 60rpx; padding: 0 20rpx; margin-left: var(--s2);
+  border-radius: 30rpx; background: var(--mint); color: var(--deep);
+  font-size: 24rpx; font-weight: 600;
+}
+.id-arrow { font-size: 28rpx; margin-left: 6rpx; }
+
+.id-status { display: flex; flex-direction: row; align-items: center; padding: 18rpx 4rpx 0; }
+.id-status-dot { width: 12rpx; height: 12rpx; border-radius: 50%; background: var(--faint); margin-right: 12rpx; flex-shrink: 0; }
+.id-status-dot.logged { background: var(--mint-deep); }
+.id-status-dot.switching { background: var(--amber); }
+.id-status-text { font-size: 22rpx; color: var(--muted); line-height: 1.6; }
+
+.mine-brand { display: flex; flex-direction: column; align-items: flex-start; padding: var(--s4) 0 0; }
+.mine-brand .h2 { margin-bottom: 6rpx; }
+
+.balance-card { background: var(--surface); margin-top: var(--s3); }
 .total { display: block; font-size: 64rpx; font-weight: 600; line-height: 1.2; margin: 12rpx 0 24rpx; }
 .balance-meta { font-size: 24rpx; color: var(--muted); padding-top: 20rpx; }
 
@@ -16,7 +55,11 @@
 .menu-text { font-size: 28rpx; }
 .menu-note { font-size: 24rpx; color: var(--faint); margin-right: 12rpx; }
 .menu-foot { font-size: 24rpx; color: var(--muted); line-height: 1.7; padding: 20rpx 0 24rpx; }
-.page-tail { height: 80rpx; }
+/* 说明入口：整行可点，右侧用 link-more 提示这是链接 */
+.menu-foot-link { display: flex; flex-direction: row; align-items: center; flex-wrap: wrap; min-height: 88rpx; }
+.menu-foot-link .link-more { margin-left: 12rpx; flex-shrink: 0; }
+.menu-foot-link:active { opacity: 0.6; }
+.page-tail { height: calc(80rpx + env(safe-area-inset-bottom)); }
 
 .form-error { font-size: 24rpx; color: var(--warn); margin: -8rpx 0 16rpx; }
 .pwd-remove { margin-top: 16rpx; font-size: 26rpx; }
@@ -29,6 +72,59 @@
 .export-num { font-size: 52rpx; font-weight: 600; }
 .export-unit { font-size: 24rpx; color: var(--muted); margin-left: 10rpx; }
 .export-range { font-size: 22rpx; color: var(--faint); margin-left: auto; }
+/* 0 笔时给明路，不再留一个点了没反应的灰按钮 */
+.export-empty { margin-top: 16rpx; padding: 20rpx; background: var(--surface); border-radius: var(--r-sm); }
+.export-all-chip { display: inline-flex; min-height: 72rpx; margin: 16rpx 16rpx 0 0; }
+.export-file { font-size: 24rpx; color: var(--muted); margin-bottom: 12rpx; }
+.export-open { margin-top: 16rpx; }
+
+/* 导出组合筛选：账单页同款口径，页面私有的类在这里补齐 */
+.field-gap { margin-top: 36rpx; }
+.field-tip { font-size: 22rpx; color: var(--faint); margin-left: 12rpx; }
+.export-group-head { display: flex; flex-direction: row; align-items: baseline; margin: 24rpx 0 12rpx; }
+.export-group-title { font-size: 24rpx; font-weight: 600; color: var(--muted); }
+.export-group-empty { font-size: 22rpx; color: var(--faint); }
+.tag-chip.is-disabled { opacity: 0.38; }
+.export-filter-entry {
+  display: flex; flex-direction: row; align-items: center;
+  min-height: 96rpx; margin-top: 24rpx; padding: 0 20rpx;
+  background: var(--surface); border-radius: var(--r-sm);
+}
+.export-filter-entry:active { opacity: 0.7; }
+.export-filter-title { font-size: 28rpx; font-weight: 600; flex-shrink: 0; }
+.export-filter-state { flex: 1; min-width: 0; margin-left: 16rpx; font-size: 22rpx; color: var(--muted); }
+.export-filter-caret { flex-shrink: 0; margin-left: 12rpx; font-size: 22rpx; color: var(--mint-deep); }
+.export-filter-summary { margin-top: 12rpx; font-size: 22rpx; color: var(--muted); line-height: 1.6; }
+.export-date-row, .export-amount-row { display: flex; flex-direction: row; align-items: center; margin-top: 16rpx; }
+.export-date-pick { padding: 14rpx 18rpx; background: var(--surface); border-radius: var(--r-sm); font-size: 26rpx; }
+.export-tilde { margin: 0 16rpx; color: var(--muted); font-size: 24rpx; }
+.export-quick-row { margin-top: 16rpx; }
+.export-quick-chip { font-size: 24rpx; }
+.export-note-box {
+  height: 72rpx; margin-top: 16rpx; padding: 0 16rpx;
+  background: var(--surface); border-radius: var(--r-sm);
+  display: flex; flex-direction: row; align-items: center;
+}
+.export-search-glyph { font-size: 30rpx; color: var(--faint); margin-right: 12rpx; }
+.export-note-input { flex: 1; min-width: 0; height: 72rpx; font-size: 24rpx; }
+.export-note-clear { color: var(--faint); font-size: 32rpx; padding-left: 12rpx; }
+.export-amount-input {
+  flex: 1; min-width: 0; height: 72rpx; padding: 0 16rpx;
+  background: var(--surface); border-radius: var(--r-sm); font-size: 24rpx;
+}
+.export-reset {
+  display: flex; align-items: center; justify-content: center;
+  min-height: 80rpx; margin-top: 24rpx;
+  border: 1rpx solid var(--line-strong); border-radius: var(--r-sm);
+  color: var(--muted); font-size: 26rpx;
+}
+.export-reset:active { opacity: 0.7; }
+.export-foot-summary { margin-bottom: 8rpx; }
+.export-foot-note { display: block; font-size: 22rpx; color: var(--muted); line-height: 1.6; }
+.export-done-filter {
+  margin-top: 16rpx; padding: 16rpx; border-radius: var(--r-sm);
+  background: var(--surface); font-size: 22rpx; color: var(--muted); line-height: 1.6;
+}
 
 /* Excel 导入预览 */
 .import-file { font-size: 24rpx; color: var(--muted); margin-bottom: 20rpx; }
@@ -38,3 +134,60 @@
 .import-key { font-size: 22rpx; color: var(--muted); margin-top: 6rpx; }
 .import-line { font-size: 24rpx; color: var(--muted); margin-top: 16rpx; }
 .import-line.warn { color: var(--warn); }
+/* 判重报告：策略切换 + 原因分布 + 可展开的重复明细 */
+.import-dup-mode { margin-top: 20rpx; padding: var(--s2); background: var(--surface-3); border: 1rpx solid var(--line-soft); border-radius: var(--r-sm); }
+.import-dup-mode > .small { display: block; margin-bottom: 10rpx; }
+.import-dup-mode .segment { margin-bottom: 10rpx; }
+.import-dup-mode .tiny { display: block; line-height: 1.6; }
+.import-dup-toggle { margin-top: 18rpx; min-height: 72rpx; display: flex; align-items: center; font-size: 24rpx; font-weight: 600; color: var(--mint-deep); }
+.import-dup-toggle:active { opacity: 0.72; }
+.import-dup-list { margin-top: 8rpx; padding: 12rpx 16rpx; background: var(--surface-3); border-radius: var(--r-sm); }
+.import-dup-row { font-size: 22rpx; color: var(--muted); line-height: 1.8; word-break: break-all; }
+
+/* 微信授权登录 */
+.login-avatar-row { display: flex; flex-direction: row; align-items: center; padding: 8rpx 0 var(--s4); }
+.avatar-picker {
+  width: 128rpx; height: 128rpx; flex-shrink: 0; overflow: hidden;
+  border-radius: 50%; background: var(--surface);
+  border: 2rpx dashed var(--line-strong);
+  display: flex; align-items: center; justify-content: center;
+}
+.avatar-picker:active { opacity: 0.75; }
+.avatar-img { width: 128rpx; height: 128rpx; display: block; }
+.avatar-plus { font-size: 52rpx; font-weight: 300; color: var(--faint); }
+.login-avatar-copy { display: flex; flex-direction: column; margin-left: var(--s3); }
+.login-avatar-title { font-size: 27rpx; font-weight: 500; }
+.login-avatar-sub { font-size: 23rpx; color: var(--muted); margin-top: 8rpx; }
+
+/* 账号切换列表 */
+.id-option {
+  display: flex; flex-direction: row; align-items: center;
+  min-height: 120rpx; padding: var(--s2) 0;
+  border-bottom: 1rpx solid var(--line);
+}
+.id-option:active { opacity: 0.65; }
+.id-option.is-current { background: var(--surface); border-radius: var(--r-sm); padding-left: var(--s2); padding-right: var(--s2); }
+.id-avatar-sm { width: 72rpx; height: 72rpx; font-size: 30rpx; margin-right: var(--s2); }
+.id-option-main { display: flex; flex-direction: column; min-width: 0; }
+.id-option-name { font-size: 28rpx; font-weight: 600; }
+.id-option-tag {
+  font-size: 20rpx; font-weight: 400; color: var(--muted);
+  margin-left: 10rpx; padding: 2rpx 10rpx;
+  border: 1rpx solid var(--line-strong); border-radius: 6rpx;
+}
+.id-option-meta { font-size: 22rpx; color: var(--muted); margin-top: 8rpx; }
+.id-option-check { font-size: 22rpx; color: var(--mint-deep); flex-shrink: 0; margin-left: 12rpx; }
+.id-add {
+  display: flex; align-items: center; justify-content: center;
+  min-height: 92rpx; margin-top: var(--s3);
+  border: 1rpx dashed var(--line-strong); border-radius: var(--r-sm);
+  color: var(--mint-deep); font-size: 26rpx; font-weight: 500;
+}
+.id-add:active { background: var(--surface); }
+.id-edit-line { margin-top: var(--s2); border-style: solid; color: var(--muted); font-weight: 400; }
+
+/* 中文账单列映射预览向导 */
+.import-wizard { background: var(--surface-3); border: 1rpx solid var(--line-soft); border-radius: var(--r-sm); padding: var(--s2); margin: var(--s2) 0 var(--s3); }
+.import-wizard .tiny { display: block; margin-top: 6rpx; }
+.import-map { font-size: 22rpx; color: var(--muted); line-height: 1.7; margin-top: 12rpx; word-break: break-all; }
+.import-wizard .import-line { margin-top: 10rpx; font-size: 22rpx; }

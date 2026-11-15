@@ -82,15 +82,19 @@ Page(KB.withKeyboard({
     if (!id) return;
     const that = this;
     wx.showModal({
-      title: '删除' + this.data.typeText + '标签' + (name ? ' #' + name : '') + '？',
-      content: '它会从所有账单上摘掉，账单本身保留；另一套标签不受影响。',
-      confirmText: '删除', confirmColor: '#CF4327',
+      // 1.7：和分类同一套口径——删除只是「归档」，历史账单上的名字不动。
+      title: '归档并删除' + this.data.typeText + '标签' + (name ? ' #' + name : '') + '？',
+      content: '删除后这个标签不再出现在记账选项里，已记的账不会变：'
+        + '账单会保留当时的标签名' + (name ? '「' + name + '」' : '')
+        + '，在明细、统计和 Excel 导出里仍按原标签显示。'
+        + '另一套（支出 / 收入）标签不受影响，以后新记账不能再选它。',
+      confirmText: '归档并删除', confirmColor: '#CF4327',
       success(res) {
         if (!res.confirm) return;
         S.removeTag(id);
         that.setData({ sheet: false });
         that.refresh();
-        wx.showToast({ title: '已删除', icon: 'none' });
+        wx.showToast({ title: '已归档并删除，历史账未变', icon: 'none' });
       },
     });
   },

@@ -34,10 +34,52 @@ const SAMPLE_ORDER = [
   '71',
 ].join('\n');
 
+// 支付宝「账单详情」：大字 -4.88 才是实付，下面 5.00 是优惠前的订单金额
+const SAMPLE_DISCOUNT = [
+  '账单详情',
+  '赖记包子',
+  '-4.88',
+  '交易成功',
+  '订单金额 5.00',
+  '到店支付立减券 -0.12',
+  '支付时间 2026-11-13 08:56:32',
+  '付款方式 花呗',
+  '商品说明 收钱码收款',
+  '收款方全称 **兴(个人)',
+  '订单号 2026111323001436981427238170',
+  '商家订单号 17945313880242243336984',
+].join('\n');
+
+// 微信支付凭证：实付带 ¥，同屏还有订单金额与优惠
+const SAMPLE_WECHAT_COUPON = [
+  '微信支付',
+  '支付成功',
+  '¥4.88',
+  '收款方 巷口咖啡（南山店）',
+  '订单金额 5.00',
+  '微信支付优惠 -0.12',
+  '支付方式 零钱',
+  '2026-11-13 08:56',
+].join('\n');
+
+// 银行扣款短信：一行里同时出现实付、订单金额、优惠和余额
+const SAMPLE_BANK_SMS = [
+  '【工商银行】您尾号1234的储蓄卡11月13日08时56分支出人民币4.88元，',
+  '订单金额5.00元，优惠0.12元，余额1234.56元。',
+].join('\n');
+
+// 截图只抄到订单金额和优惠，没有实付大字：按「订单 − 优惠」推算
+const SAMPLE_DERIVE = [
+  '账单详情',
+  '订单金额 5.00',
+  '优惠券 -0.12',
+  '支付时间 2026-11-13 08:56',
+].join('\n');
+
 const HEADER_WORDS = /^(微信支付|支付宝|账单|账单详情|交易成功|支付成功|付款成功|已完成|收付款|交易时间|支付方式|订单信息|服务通知)$/;
 const NOISE_LINE = /(订单号|单号|流水号|交易号|支付时间|创建时间|交易时间)/;
 // 只作为字段名、不能当商户名的行
-const FIELD_LINE = /(当前状态|支付时间|交易时间|商品说明|商品名称|收单机构|支付方式|付款方式|交易单号|商户单号|订单号|交易详情|小程序|喜欢|人喜欢|状态|备注|拼着买|科技有限公司|零钱通|支付成功)/;
+const FIELD_LINE = /(当前状态|支付时间|交易时间|商品说明|商品名称|收单机构|支付方式|付款方式|交易单号|商户单号|订单号|交易详情|小程序|喜欢|人喜欢|状态|备注|拼着买|科技有限公司|零钱通|支付成功|全称)/;
 const LABEL_ONLY = /^(服务|交易详情|小程序|喜欢|当前状态|支付成功|商品|收单机构|支付方式|付款方式|状态|备注|金额|合计)$/;
 const BRAND = /(拼多多|美团|淘宝|天猫|京东|饿了么|滴滴|肯德基|麦当劳|星巴克|瑞幸|蜜雪|喜茶|奈雪|盒马|山姆|沃尔玛|永辉|屈臣氏|优衣库|名创|抖音|快手|携程|12306|微信|支付宝|咖啡|餐厅|超市|便利店|旗舰店)/;
 
@@ -47,28 +89,115 @@ function cleanLines(text) {
     .filter(Boolean);
 }
 
+// 金额判定：记账只认「实际付出 / 收到的钱」。
+// 优惠券订单的截图里往往同时有 订单金额 5.00、立减 -0.12、实付 -4.88，
+// 早期版本按标签权重取数会把 5.00 记成支出，这里按「实付 > 大字金额 > 订单原价」重排。
+const DISCOUNT_WORD = /(优惠|立减|满减|折扣|抵扣|减免|券|补贴|返现|找零|减)/;
+const ORDER_WORD = /(订单金额|商品金额|商品总额|订单总额|订单原价|原价|应付金额|应付款|应收金额|标价|面额|交易原价|订单合计|商品合计)/;
+const PAID_WORD = /(实付|实际支付|实际付款|实际金额|付款金额|支付金额|支付总额|本次支付|本次付款|扣款金额|支出金额|消费金额|交易金额|到账金额|收款金额|实收金额|已付金额|合计|共计|总计|支出|消费|扣款|转出|到账|入账)/;
+// 紧挨着数字的实付字段（用 pre 结尾判断，避免「支付奖励 2 积分」被当金额）
+const PAID_ADJ = /(实付金额|实付款|实付|实际支付|实际付款|实际金额|付款金额|支付金额|支付总额|本次支付|本次付款|扣款金额|支出金额|消费金额|交易金额|到账金额|收款金额|实收金额|已付金额|合计|共计|总计|支出|消费|扣款|转出|到账|入账)(?:\s*(?:人民币|RMB))?\s*[:：]?\s*[¥￥]?\s*$/;
+const BALANCE_WORD = /(余额|可用额度|剩余额度|信用额度)/;
+const NUMBER_RE = /-?\d+(?:\.\d{1,2})?/g;
+
+// 日期、时间、长单号不是金额，先抹掉，避免 "2026-11-13" 里的 -11 被当成负数金额
+function stripNonMoney(line) {
+  return line
+    .replace(/20\d{2}[-/年]\d{1,2}[-/月]\d{1,2}日?/g, ' ')
+    .replace(/\d{1,2}月\d{1,2}日/g, ' ')
+    .replace(/\d{1,2}时\d{1,2}分/g, ' ')
+    .replace(/\d{1,2}:\d{2}(?::\d{2})?/g, ' ')
+    .replace(/(\d)[,，](\d)/g, '$1$2')   // ¥1,286.40 先去掉千分位，别拆成两笔
+    .replace(/\d{9,}/g, ' ');
+}
+
+function toFen(v) {
+  const fen = F.yuanToFen(String(v).replace(/[-+]/g, '').replace(/[,，\s]/g, ''));
+  return fen && fen > 0 && fen < 100000000 ? fen : 0;
+}
+
+// 标签和金额被 OCR 拆成两行时，用上一两行补上下文
+function lineContext(lines, i) {
+  for (let j = i - 1; j >= Math.max(0, i - 2); j--) {
+    if (/\d/.test(lines[j])) break;
+    if (DISCOUNT_WORD.test(lines[j])) return 'discount';
+    if (ORDER_WORD.test(lines[j])) return 'order';
+    if (PAID_WORD.test(lines[j])) return 'paid';
+  }
+  return '';
+}
+
 function pickAmount(lines) {
-  const candidates = [];
+  const paid = [], order = [], discounts = [];
   lines.forEach(function (line, i) {
     if (NOISE_LINE.test(line) && !/[¥￥]/.test(line)) return;
+    const work = stripNonMoney(line);
+    const solo = /^[-¥￥\s]?\d+(?:\.\d{1,2})?\s*元?$/.test(line.trim());
+    const ctx = lineContext(lines, i);
+    const lineDiscounts = [];
     let m;
-    const labelled = /(?:实付|付款金额|支付金额|交易金额|消费金额|金额|合计|到账金额|收款金额)\s*[:：]?\s*[¥￥]?\s*(-?\d+(?:\.\d{1,2})?)/g;
-    while ((m = labelled.exec(line))) candidates.push({ value: m[1], weight: 12, line: i });
-    const withSymbol = /[¥￥]\s*(-?\d+(?:\.\d{1,2})?)/g;
-    while ((m = withSymbol.exec(line))) candidates.push({ value: m[1], weight: 10, line: i });
-    const withYuan = /(-?\d+(?:\.\d{1,2})?)\s*元/g;
-    while ((m = withYuan.exec(line))) candidates.push({ value: m[1], weight: 8, line: i });
-    if (/^-?\d+\.\d{2}$/.test(line)) candidates.push({ value: line, weight: 7, line: i });
-    const negative = /(?:^|[^\d.])(-\d+(?:\.\d{1,2})?)(?!\d)/g;
-    while ((m = negative.exec(line))) candidates.push({ value: m[1], weight: 6, line: i });
+    NUMBER_RE.lastIndex = 0;
+    while ((m = NUMBER_RE.exec(work))) {
+      const v = m[0];
+      const pre = work.slice(Math.max(0, m.index - 16), m.index);
+      const suf = work.slice(m.index + v.length, m.index + v.length + 4);
+      const fen = toFen(v);
+      if (!fen) continue;
+      const hasSym = /[¥￥]\s*$/.test(pre);
+      const hasYuan = /^\s*元/.test(suf);
+      const hasDecimal = /\.\d{2}$/.test(v);
+      const negative = v.charAt(0) === '-';
+      const adjacent = PAID_ADJ.test(pre);
+      // 不带 ¥ / 元 / 小数 / 负号 / 实付标签的整数，一律不是金额（尾号、积分、人数）
+      if (!hasSym && !hasYuan && !hasDecimal && !negative && !adjacent) continue;
+      if (BALANCE_WORD.test(pre)) continue;
+
+      let weight = 0;
+      if (ctx === 'discount' || (DISCOUNT_WORD.test(pre) && !adjacent)) {
+        lineDiscounts.push(fen);
+        continue;
+      }
+      if (ctx === 'order' || ORDER_WORD.test(pre)) weight = 2;
+      else if (ctx === 'paid' || adjacent || PAID_WORD.test(pre)) weight = 30;
+      else if (hasSym) weight = /(支付|付款|成功|收款|交易)/.test(line) ? 18 : 14;
+      else if (negative && solo) weight = 24;
+      else if (negative) weight = 20;
+      else if (hasYuan) weight = 12;
+      else weight = 10;
+      const bucket = weight === 2 ? order : paid;
+      bucket.push({ fen: fen, weight: weight, line: i });
+    }
+    // 一行里出现「满30减5」时只认最小的那个，别把门槛金额也算进优惠
+    if (lineDiscounts.length) discounts.push(Math.min.apply(null, lineDiscounts));
   });
-  const valid = candidates.map(function (c) {
-    const fen = F.yuanToFen(String(c.value).replace('-', ''));
-    return { fen: fen, weight: c.weight, line: c.line };
-  }).filter(function (c) { return c.fen !== null && c.fen > 0 && c.fen < 100000000; });
-  if (!valid.length) return 0;
-  valid.sort(function (a, b) { return b.weight - a.weight || a.line - b.line; });
-  return valid[0].fen;
+
+  const best = function (list) {
+    if (!list.length) return null;
+    return list.slice().sort(function (a, b) { return b.weight - a.weight || a.line - b.line; })[0];
+  };
+  const orderFen = best(order) ? best(order).fen : 0;
+  const discountFen = discounts.reduce(function (s, n) { return s + n; }, 0);
+  const derived = orderFen && discountFen && discountFen < orderFen ? orderFen - discountFen : 0;
+
+  let chosen = best(paid);
+  let derivedUsed = false;
+  // 只有「金额 5.00」这类泛标签，且有明确优惠时，按实付推算，别记成优惠前价格
+  if (derived && chosen && chosen.fen === orderFen && chosen.weight < 20) {
+    chosen = { fen: derived, weight: 20, line: -1 };
+    derivedUsed = true;
+  }
+  if (!chosen && derived) { chosen = { fen: derived, weight: 20, line: -1 }; derivedUsed = true; }
+  if (!chosen) chosen = best(order);
+  const amountFen = chosen ? chosen.fen : 0;
+
+  let hint = '';
+  if (amountFen && orderFen && amountFen !== orderFen) {
+    hint = '优惠前 ' + F.money(orderFen)
+      + (discountFen ? '，优惠 ' + F.money(discountFen) : '')
+      + '，按实付 ' + F.money(amountFen) + ' 记账';
+    if (derivedUsed) hint = '没读到实付金额，按「订单 − 优惠」推算 ' + F.money(amountFen) + '，请核对';
+  }
+  return { fen: amountFen, orderFen: orderFen, discountFen: discountFen, derived: derivedUsed, hint: hint };
 }
 
 function amountLineIndex(lines) {
@@ -81,12 +210,27 @@ function amountLineIndex(lines) {
 // 付款对象：优先「收款方 / 商户名称」这类明确字段，其次在金额附近找品牌名。
 // 关键点：不要再把「单号」「服务」「交易详情」这些字段行当成商户名。
 function pickMerchant(lines, amountLine) {
-  const labelled = /(?:收款方|商户名称|商户|收款人|付款给|转账给|交易对方|对方|收款商家|店名|付款对象)\s*[:：]?\s*(.{2,28})/;
+  // 账单详情类截图：实付大字（带负号）上下一两行就是商户名，
+  // 比「收款方全称」这种被 OCR 拆开的字段行更可信。
+  if (amountLine >= 0 && /^-\d+\.\d{2}$/.test(lines[amountLine])) {
+    const near = [amountLine - 1, amountLine + 1, amountLine - 2, amountLine + 2];
+    for (let k = 0; k < near.length; k++) {
+      const j = near[k];
+      if (j < 0 || j >= lines.length) continue;
+      const l = lines[j];
+      if (!/[\u4e00-\u9fa5A-Za-z]/.test(l) || /[¥￥\d]/.test(l)) continue;
+      if (l.length < 2 || l.length > 16) continue;
+      if (HEADER_WORDS.test(l) || NOISE_LINE.test(l) || FIELD_LINE.test(l) || LABEL_ONLY.test(l)) continue;
+      return l;
+    }
+  }
+  const labelled = /(?:收款方全称|收款方名称|商户全称|收款方|商户名称|商户|收款人|付款给|转账给|交易对方|对方|收款商家|店名|付款对象)\s*[:：]?\s*(.{2,28})/;
   for (let i = 0; i < lines.length; i++) {
     if (NOISE_LINE.test(lines[i])) continue;
     const m = lines[i].match(labelled);
     if (!m) continue;
     const val = m[1].replace(/(付款方式|支付方式|支付时间|交易时间|商品说明).*$/, '').trim();
+    if (/^(全称|名称|简称)/.test(val)) continue;
     if (val && /[\u4e00-\u9fa5A-Za-z]/.test(val) && !/^\d/.test(val) && !/\d{4,}/.test(val)) return val;
   }
 
@@ -157,8 +301,24 @@ function pickTime(lines) {
   return null;
 }
 
-function pickType(text) {
-  if (/(已收款|收款成功|入账|收入|退款|转入|红包已领取|到账|转入零钱|工资)/.test(text)) return 'income';
+const INCOME_WORD = /(已收款|收款成功|入账|收入|退款|转入|红包已领取|到账|转入零钱|工资)/;
+const EXPENSE_WORD = /(已付款|付款成功|支付成功|支出|转账支出|消费|扣款)/;
+// 表头「收入/支出」「收/支」、说明行「本笔不计入收入」这类噪声词不是方向证据。
+const TYPE_NOISE = /(不计入?收入|不计入?支出|不计收支|非收入|收支明细|账单明细|收入\s*[/／|、\s]\s*支出|收\s*[/／]\s*支)/;
+const TYPE_LABEL = /^(?:收\s*[/／]?\s*支|收支类型|交易类型|资金方向|类型)\s*[:：]?\s*(.+)$/;
+function pickType(text, lines) {
+  const src = Array.isArray(lines) ? lines : String(text || '').split('\n');
+  // 定向字段行最可信：「收/支：支出」这类行明确写了本笔方向。
+  for (let i = 0; i < src.length; i++) {
+    const m = TYPE_LABEL.exec(String(src[i]).trim());
+    if (!m) continue;
+    if (EXPENSE_WORD.test(m[1])) return 'expense';
+    if (INCOME_WORD.test(m[1])) return 'income';
+  }
+  // 退回全文时先剔掉表头 / 否定语境，否则「收入/支出」「本笔不计入收入」
+  // 会把一笔支出判成收入，草稿的收支方向整个反过来。
+  const cleaned = src.filter(function (l) { return !TYPE_NOISE.test(String(l)); }).join('\n');
+  if (INCOME_WORD.test(cleaned)) return 'income';
   return 'expense';
 }
 
@@ -186,7 +346,8 @@ function parse(text, options) {
   const opts = options || {};
   const lines = cleanLines(text);
   const joined = lines.join('\n');
-  const amountFen = pickAmount(lines);
+  const amountInfo = pickAmount(lines);
+  const amountFen = amountInfo.fen;
   const merchant = pickMerchant(lines, amountLineIndex(lines));
   const tradeNo = pickTradeNo(lines);
   const note = buildNote(merchant, tradeNo);
@@ -194,7 +355,7 @@ function parse(text, options) {
   const now = new Date();
   const date = hit ? hit.date : F.formatDate(now);
   const time = hit && hit.time ? hit.time : F.formatTime(now);
-  const type = pickType(joined);
+  const type = pickType(joined, lines);
   const accType = pickAccountType(joined);
   const accounts = opts.accounts || [];
   const account = accType ? accounts.find(function (a) { return a.type === accType; }) : null;
@@ -217,6 +378,14 @@ function parse(text, options) {
     ok: !!amountFen,
     amountFen: amountFen,
     amountText: amountFen ? F.money(amountFen) : '',
+    // 可编辑输入框用不带千分位的纯数字，type="digit" 才不会吃掉逗号
+    amountPlain: amountFen ? F.money(amountFen).replace(/,/g, '') : '',
+    amountHint: amountInfo.hint,
+    amountDetail: {
+      orderFen: amountInfo.orderFen,
+      discountFen: amountInfo.discountFen,
+      derived: amountInfo.derived,
+    },
     merchant: merchant,
     tradeNo: tradeNo,
     note: note,
@@ -232,4 +401,7 @@ function parse(text, options) {
   };
 }
 
-module.exports = { parse, SAMPLE, SAMPLE_ORDER, pickMerchant, pickTradeNo, buildNote };
+module.exports = {
+  parse, pickAmount, pickMerchant, pickTradeNo, buildNote,
+  SAMPLE, SAMPLE_ORDER, SAMPLE_DISCOUNT, SAMPLE_WECHAT_COUPON, SAMPLE_BANK_SMS, SAMPLE_DERIVE,
+};

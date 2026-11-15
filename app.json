@@ -10,7 +10,12 @@
     "pages/categories/categories",
     "pages/tags/tags",
     "pages/budget/budget",
-    "pages/about/about"
+    "pages/about/about",
+    "pages/health/health",
+    "pages/rules/rules",
+    "pages/recurring/recurring",
+    "pages/transfer/transfer",
+    "pages/guide/guide"
   ],
   "window": {
     "navigationBarTitleText": "分厘",

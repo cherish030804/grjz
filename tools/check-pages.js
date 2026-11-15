@@ -1,10 +1,35 @@
-// 一次性静态校验：WXML 标签配对 + 事件处理函数是否都存在
+// 一次性静态校验：WXML 标签配对 + 事件处理函数 + data 字段引用是否错位
 const fs = require('fs');
 const path = require('path');
 const root = path.join(__dirname, '..');
-const names = ['index', 'bills', 'stats', 'mine', 'ocr', 'ledger', 'accounts', 'categories', 'tags', 'budget', 'about'];
+// 页面清单直接读 app.json，新增页面自动纳入校验，避免两处硬编码不同步。
+const appJson = JSON.parse(fs.readFileSync(path.join(root, 'app.json'), 'utf8'));
+const names = appJson.pages.map(function (p) { return p.split('/').pop(); });
 const KB = fs.readFileSync(path.join(root, 'utils/keyboard.js'), 'utf8');
 let bad = 0;
+
+// 粗略取出 Page({ data: { ... } }) 第一层（含嵌套）的键与布尔字段名。
+// 只用于静态护栏，不需要完整解析 JS。
+function dataFields(js) {
+  const start = js.search(/data\s*:\s*\{/);
+  const out = { keys: [], bools: [] };
+  if (start < 0) return out;
+  const open = js.indexOf('{', start);
+  let depth = 0, end = -1;
+  for (let p = open; p < js.length; p++) {
+    if (js[p] === '{') depth++;
+    else if (js[p] === '}') { depth--; if (!depth) { end = p; break; } }
+  }
+  const body = js.slice(open + 1, end < 0 ? js.length : end);
+  let k;
+  const kre = /^\s*([A-Za-z_$][\w$]*)\s*:/gm;
+  while ((k = kre.exec(body))) out.keys.push(k[1]);
+  const bre = /([A-Za-z_$][\w$]*)\s*:\s*(?:true|false)\s*(?=[,}])/g;
+  while ((k = bre.exec(body))) out.bools.push(k[1]);
+  return out;
+}
+// WXML 循环变量 / 字面量 / mixin 注入字段，不算 data 字段。
+const REF_WHITELIST = ['item', 'index', 'true', 'false', 'null', 'undefined'];
 
 names.forEach(function (n) {
   const wxmlPath = path.join(root, 'pages', n, n + '.wxml');
@@ -33,6 +58,30 @@ names.forEach(function (n) {
     return js.indexOf(name + '(') < 0 && js.indexOf(name + ':') < 0 && js.indexOf(name + ' (') < 0;
   });
   if (missing.length) { console.log(n, 'MISSING HANDLERS', missing.join(',')); bad++; }
+
+  // WXML 里 {{obj.field}} 的 obj 必须是对象，不能是布尔开关，也不能是没定义的名字。
+  // 1.7.5 前 bills 页把开关 editConfirm 与展示对象 editConfirmData 拆开后忘了改 WXML，
+  // 8 个 {{editConfirm.xxx}} 全渲染成空白，用户保存前完全看不到「改成什么了」。
+  const fields = dataFields(js);
+  // 宽松的「已知名字」白名单：data / setData / 任意对象字面量的键，加上 wx:for 的循环变量。
+  // 目的不是做完整 JS 解析，而是只抓「完全没出现过的拼错字段名」与「布尔开关被当对象」。
+  const known = [];
+  const anyKeyRe = /\b([A-Za-z_$][\w$]*)\s*:/g;
+  let ak;
+  while ((ak = anyKeyRe.exec(js))) known.push(ak[1]);
+  const loopRe = /wx:for-(?:item|index)="([^"]+)"/g;
+  let lv;
+  while ((lv = loopRe.exec(s))) known.push(lv[1]);
+  const refRe = /\{\{\s*!?\s*([A-Za-z_$][\w$]*)\s*\./g;
+  let r;
+  const badRefs = [];
+  while ((r = refRe.exec(s))) {
+    const name = r[1];
+    if (REF_WHITELIST.indexOf(name) >= 0) continue;
+    if (fields.bools.indexOf(name) >= 0) { badRefs.push(name + '（布尔开关被当对象）'); continue; }
+    if (known.indexOf(name) < 0) badRefs.push(name + '（data 里没有这个字段）');
+  }
+  if (badRefs.length) { console.log(n, 'BAD WXML REFS', badRefs.join(', ')); bad++; }
   console.log(n, 'wxml ok, handlers', handlers.length);
 });
 

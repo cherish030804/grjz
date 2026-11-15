@@ -14,7 +14,11 @@
 .fail-card { display: flex; flex-direction: column; align-items: center; padding: 48rpx var(--s3); }
 .fail-card .empty-btn { width: 100%; }
 
-.result-amount { font-size: 68rpx; font-weight: 600; line-height: 1.2; margin: 8rpx 0 24rpx; }
+/* 大字金额是可改输入框：万一截图版式特殊，核对时直接改成实付 */
+.result-amount-row { display: flex; flex-direction: row; align-items: baseline; margin: 8rpx 0 12rpx; }
+.result-currency { font-size: 40rpx; font-weight: 600; margin-right: 8rpx; }
+.result-amount-input { flex: 1; min-width: 0; height: 96rpx; font-size: 68rpx; font-weight: 600; color: var(--ink); }
+.result-hint { font-size: 22rpx; color: var(--muted); line-height: 1.6; margin: -4rpx 0 20rpx; }
 .result-type { display: flex; flex-direction: row; margin-bottom: 16rpx; }
 .type-chip { min-width: 120rpx; height: 60rpx; display: flex; align-items: center; justify-content: center; border-radius: var(--r-sm); background: var(--surface); color: var(--muted); font-size: 26rpx; margin-right: 16rpx; padding: 0 20rpx; }
 .type-chip.is-on { background: var(--mint); color: var(--deep); font-weight: 600; }
@@ -26,4 +30,7 @@
 .result-missing { font-size: 22rpx; color: var(--amber); margin-top: 16rpx; line-height: 1.6; }
 .section { margin-top: 48rpx; }
 .list-card { padding: 0 var(--s3); }
-.page-tail { height: 80rpx; }
+.shot-frame { border-color: var(--line-soft); }
+.type-chip { transition: background 140ms ease, color 140ms ease; }
+.type-chip:active { opacity: 0.7; }
+.page-tail { height: calc(80rpx + env(safe-area-inset-bottom)); }

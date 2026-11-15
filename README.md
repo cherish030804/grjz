@@ -1,6 +1,8 @@
 # 分厘 · 个人记账小程序
 
-> 原生微信小程序 · 纯本地存储 · 无账号、无后端、无云同步 · **v1.1.0（上线提审基准）**
+> 原生微信小程序 · 纯本地存储 · 无服务端账号、无后端、无云同步 · **v1.1.0（上线提审基准）**
+>
+> **v1.2.0-dev ~ v1.7.5-dev** 开发改动（本机账号隔离、UI 精修、数据韧性、规则 / 周期 / 转账 / 健康页、Excel 判重与时间格式治理、全项目审视修复等）已于 2026-11-15 提交到 `dev` 并合并回 `main`，**未打新标签、未提审**；备案审核与上传仍以 `v1.1.0` 标签为基准，需用干净 worktree 检出该标签后再上传。详见「1.2 开发改动」与 §12 分支模型。
 
 一个打开就能记一笔的个人账本。支持分类、标签、账户、备注、月度预算与多维统计；账单、分类、标签、账户、预算全部保存在**用户设备本地的微信 Storage** 中，不上传服务器、不跨设备同步。截图识别默认走本地文字解析，可选接入自定义 HTTPS 识别服务。
 
@@ -35,7 +37,7 @@
 
 | 原则 | 具体做法 |
 |---|---|
-| 本地优先 | 全部业务数据写入 `wx.setStorageSync`，无登录、无 openid、无数据库 |
+| 本地优先 | 全部业务数据写入 `wx.setStorageSync`，无服务端登录、无 openid、无数据库；本机账号只是本地分桶标识 |
 | 不制造黑箱 | 展示字段由 `utils/analytics.js` 预先算好，WXML 里不写函数调用与复杂表达式 |
 | 金额零误差 | 所有金额以**「分」为单位的整数**存储与计算，展示时才格式化为元 |
 | 演示数据可控 | 首次启动只写默认分类/标签/账户，示例流水必须由用户主动点「载入示例」才会写入 |
@@ -43,7 +45,7 @@
 
 ### 版本定位
 
-v1.1.0 是**当前上线提审基准版本**（v1.0.0 为历史首版基线），包含 11 个页面、完整的记账—查看—统计—管理闭环、一套可复用的 WXSS 设计系统，以及 Excel 导入导出备份能力。它**不包含**真实云端 OCR、账号体系、云同步、支付、社交或内容发布能力——数据仍只存本机 Storage，唯一网络请求仅在有自定义识别端点时才触发。
+v1.1.0 是**当前上线提审基准版本**（v1.0.0 为历史首版基线），包含 11 个页面、完整的记账—查看—统计—管理闭环、一套可复用的 WXSS 设计系统，以及 Excel 导入导出备份能力。它**不包含**真实云端 OCR、服务端账号体系、云同步、支付、社交或内容发布能力——数据仍只存本机 Storage，唯一网络请求仅在有自定义识别端点时才触发。
 
 `v1.1.0` 与 `v1.0.0` 的差异（按落地顺序）：账单页的**统一筛选弹层**（时间 / 账户来源 / 分类 / 标签 / 收支类型 / 备注，默认本月）、按筛选结果统计的标签收支面板、「清空全部数据」的自定义密码保护、保存与编辑前的**信息核对弹层**、首页的**账户／备注常驻首屏 + 数字键盘缩小**，以及**分类 5 列多行网格 + 拖动排序**（首页长按图标或点「排序」、分类管理页点「拖动排序」均可调整，松手即保存；管理页可「恢复智能排序」）。
 
@@ -53,20 +55,88 @@ v1.1.0 是**当前上线提审基准版本**（v1.0.0 为历史首版基线）�
 
 最新一轮做了两件事：**标签弹层重做**（两段小字说明收进标题旁的 `?`，常驻的新增输入行收进右上角 `＋` 点开才出现，删除改成**长按标签**确认，chip 加大到 64rpx，弹层只剩标题、标签、可选输入行和底部「完成」），以及**「我的」页的 Excel 备份与恢复**——按近 3 / 6 / 12 个月或全部导出 `.xlsx`（两页：账单 + 字段说明），可通过微信发送到「文件传输助手」保存；换手机后用「导入 Excel」从聊天里选回该文件，按表头映射、自动补建缺失的分类 / 标签 / 账户，并在预览里给出「可导入 / 重复跳过 / 无效行」后追加写入。xlsx 的读写是自己实现的（`utils/zip.js` + `utils/inflate.js` + `utils/xlsx.js`），因为小程序运行时没有 zlib；导出用 store 不压缩，导入同时支持 Excel / WPS 保存后的 deflate 压缩。整个过程仍然**不联网**。
 
+### 1.2 开发改动（v1.2.0-dev：本机账号 + 全站 UI 精修）
+
+本轮在「我的」页加入**本机账号**，并统一精修当时全部 11 个页面的视觉。核心边界：**登录不是服务端登录，数据一步都没有离开设备。**
+
+**登录方式与三态**
+
+| 状态 | 界面 | 行为 |
+|---|---|---|
+| 未登录（游客） | 顶部深色卡片显示「点击登录」，状态条说明当前是本机账本 | 可正常记账、统计、备份；账本记在「本机账本」这一独立身份下 |
+| 已登录 | 显示微信头像、昵称、账号短码（`FL-XXXXXX`）与当前账本笔数 | 使用本账号自己的一整套账本 |
+| 切换中 | 卡片描边高亮、状态条变琥珀色，底部弹层列出所有身份 | 点一行即整体换入对应账本；也可添加账号、编辑资料、退出登录 |
+
+「微信授权登录」用的是微信前端提供的 `button open-type="chooseAvatar"`（头像选择）与 `input type="nickname"`（昵称填写）。**不调用 `wx.login`、不换取 openid / unionid、不发起任何网络请求**；头像临时文件复制到 `USER_DATA_PATH` 持久化，昵称、头像路径与随机生成的账号短码只写 `wx.setStorageSync`。账号短码与微信身份没有任何关系，仅用于本机界面区分。
+
+**数据隔离（整套账本按账号区分）**
+
+活跃账本永远是原来那 6 个 key（`bills/categories/tags/accounts/budgets/meta`）——**页面代码、账单字段、导出格式与页面流程一概不改**（1.3 起 `rules/templates/recurring` 也随存档一起换入换出，1.5 起转账只作为账单里的可选字段，不新增 key）。每个身份另有一份完整存档 `fenli.v1.profile.<id>.data`：
+
+```
+切换 = 把当前活跃账本（9 个 DATA_KEYS）完整写入「当前身份」的存档
+     → 再把「目标身份」的存档写回这些活跃 key
+     → 清空撤销日志，更新 fenli.v1.identity.activeId
+```
+
+- 同一时刻只有一份活跃数据，账单引用的 `category_id` / `account_id` / `tag_id` 始终和当前账本自洽，**不会串号**。
+- 先存后载，任一步失败即回滚活跃数据且不改 `activeId`；切换还会清掉编辑/OCR 草稿、未提交的保存核对层与指向旧账本 id 的筛选条件，**不会把上一个账号的数据带进新账号**。
+- 每个新账号以一套空白账本起步（默认分类/标签/账户），**不会重复写入**已有账单；每个身份的账本在切换时完整存回，**不会丢失**。
+- **兼容旧数据**：老用户没有 `fenli.v1.identity` key，`identity.init()` 会落为「未登录 / 本机账本」，已有账本原样不动。首次登录把这份老账本**过户**给第一个账号（移动而非复制），游客身份重置为空白起点；老数据只有一份、不重复。
+- 存档 key 故意不放在 `store.K` 里，`resetAll()` 只清活跃账本，不会误删其它身份的备份。
+
+**约束与注意**
+
+- 备份是**按账号分别导出**的：JSON / Excel 只含当前活跃账号的账本。换手机时请逐个账号切换后分别导出，再分别导入。
+- 清空保护密码存在各自的 `meta` 里，因此**每个账号独立**；`exportAll()` 仍不含密码哈希。
+- 每个身份会多占一份完整账本的 Storage。微信单 key 上限 1 MB、总上限约 10 MB，账号多或账单量大时请先导出备份再精简。
+- 不提供账号删除入口，避免误删整套账本；卸载微信或清理小程序数据会连同所有存档一起丢失。
+
+**UI 精修**：沿用白底 + 近黑墨色 + 薄荷绿配色，在 `app.wxss` 补齐层级变量、统一字阶／卡片描边／按钮按压反馈／分段控件／空状态与表单边界，新增 `max-width: 340px` 与 `min-width: 480px` 两档版心适配和 `prefers-reduced-motion` 降级；全部页面统一安全区底部留白与点击反馈。首页「整页一屏」的高度、真机输入框适配链路（`adjust-position=false` + 键盘抬升、`.sheet` 无 transform）均未改动。
+
+### 1.3–1.7 开发版本（已合入 `main` / `dev`，未打标签，非提审基准）
+
+> **重要**：以下内容已于 2026-11-15 提交到 `dev` 并合并回 `main`，但**不属于 `v1.1.0` 标签的提审基准**。应用卡 `localDir` 读目录当前文件、不认识 Git 分支；若仍按 `v1.1.0` 提审，务必用干净 worktree 检出该标签后再上传，否则会把这些新功能打进提审包。完整分析见 `.workbuddy/reports/2026-11-13-竞品对标与功能建议报告.md`。
+
+按「纯本地可信、可恢复、可带走」的路线分三批落地，三批均**不新增后端、云函数、云同步或任何隐式联网逻辑**：
+
+| 批次 | 版本 | 做了什么 |
+|---|---|---|
+| 第一批 | `1.3.0-dev` | 数据韧性：导出带 `schema: 1` 与 `fields` 清单；新增 `rules/templates/recurring/undo` 四个 key 且老数据读不到即当空数组；**最近 20 条增量撤销日志**（整体操作走 `USER_DATA_PATH` 检查点文件，不撑大单 key）；数据健康页（容量看板、账号存档占用、引用完整性自检、Beancount / ledger 纯文本导出）；按账号备份提醒；`rules/templates/recurring` 一并进账号存档，`undo` 不进、切换账号时清空 |
+| 第二批 | `1.4.0-dev` | 录入效率与分析：本机规则引擎「备注包含 X → 分类 / 账户 / 标签」（只填空值，不覆盖用户已确认的选择）、常用模板与「复制上一笔」、中文账单导入向导（来源识别 / 表头行探测 / 列映射 / 交易单号判重 / 不计收支与退款跳过）、预算滚存与日均可用、环比、支出日历热力、现金流去向 |
+| 第三批 | `1.5.0-dev` | 周期账单与订阅看板（本地模板、打开时比对到期、**由用户确认后**补记，补记与模板推进用一条检查点撤销同进同退）、账户间转账（**成对账单 + `pair_id` + `transfer_side`**，统计口径统一排除、账户余额保留、整对删除）、无障碍点击区与对比度、默认分类图标去 emoji 并写 `icon_version: 2` 幂等迁移 |
+| 后续修订 | `1.6.0-dev` | 历史引用治理：账单写入时冻结 `category_name` / `account_name` / `tag_names[]`；删除分类 / 标签改为「归档名字后删实体」；Excel 导出写显式占位并附「引用异常」页、回导不猜「其他」；自检区分「已归档」与「真孤儿」；账单详情弹层、弹窗内就地编辑、首页表单重置、使用说明页 |
+| 后续修订 | `1.7.0-dev` | 真孤儿闭环：数据健康页「批量修复失效引用」（用户显式选目标分类 / 账户 + 二次确认 + 检查点可撤销，已归档快照不动）；本机导出文件看板与白名单清理；删除确认文案显性化；说明页补「删除与改名后的历史账单」；导出弹层关闭后清空筛选条件 |
+| 后续修订 | `1.7.1-dev` | Excel 导出的日期 / 时间等文本列改为**显式文本格式**（`numFmtId=49` + `quotePrefix`），修复在 Excel / WPS 里编辑后被重新解析成日期序列号、时间小数，导致同一列横杠 / 斜杠 / 数字混排；金额列保持数值；说明页写明口径与边界。只改导出样式，不动数据结构与页面结构 |
+| 后续修订 | `1.7.2-dev` | 导入判重分级（参考 bea / Firefly III / Actual）：布尔内容键改**按条数抵扣**、稳定 ID / 交易单号 / 内容匹配 / ID 冲突分开统计，新增 `duplicateMode` 三策略；预览页加策略切换、重复原因分布与明细，0 笔可导入时按钮不再禁用并给明确结论与「全部导入」出路 |
+| 后续修订 | `1.7.3-dev` | 修复 **Excel 导入后账单时间显示 `NaN:NaN`**：确立「库里 `bill.time` 恒为完整时间戳、Excel 时间列恒为 `HH:MM`」的唯一契约，新增 `utils/bill-time.js` 统一时钟解析与归一；导入支持斜杠 / 中文 / 8 位连写 / 日期序列号 / 时间小数 / 12 小时制 / 全角 / 引号等写法；全站写入口与展示层收口；启动时、恢复备份、载入示例与进入账单页时幂等迁移历史脏 `time`；判重内容键统一按 `YYYY-MM-DD + HH:MM` 比对 |
+| 后续修订 | `1.7.4-dev` | 修复 **Excel 里把「10 点」写成 `10.00` 时导入后变成 `12:00`**：`clockOf` 补齐点号 / 纯整点写法（原先落在 `1..1000` 解析空洞被当成「看不懂」），并让时间兜底显性化——`planImport` 返回 `timeUnknownRows` / `timeBlank` / `timeSuspects`，预览页列出具体行号与原值、提示改写法与「疑似之前按 12:00 写坏的旧记录」；导出说明页与导入说明同步 |
+| 后续修订 | `1.7.5-dev` | 全项目审视后的批处理：修账单编辑二次确认层字段名错位（8 处全空白）、金额上限空格/`¥` 被当成 0 元、完整性检查把转账分类占位误报为真孤儿并会被批量修复改写、编辑保存抹掉已删除标签的冻结名字；补齐写失败原子性（不记假 undo / 不推进周期模板）、账号切换写 state 失败回滚、撤销假成功、英文收支值、带字母前缀的交易单号判重、xlsx 行号与自闭合空行、1904 日期系统、转账配对四项校验、OCR 收支方向噪声词；`check-pages` 新增 WXML 字段引用静态护栏 |
+
+**几个必须记住的口径**
+
+- **撤销**：单笔增删改记受影响的实体；清空 / 导入 / 恢复 / 删档案 / 删转账 / 周期补记走完整账本检查点。切换账号、登录、退出一律 `clearUndo()`，日志不跨账号。
+- **中文账单导入**：微信 / 支付宝导出的加密 zip 与 GBK CSV 不支持，引导用户解压后用 Excel / WPS 另存为 `.xlsx`（UTF-8）再选进来。不内置解密与 GBK 码表。
+- **转账**：一笔转账写「转出 + 转入」两条等额账单，`analytics.js` 的收支 / 分类 / 标签 / 账户收支 / 趋势 / 预算进度与 `insight.js` 的 `inMonth()` 统一排除 `pair_id`；**只有 `accountBalances()` 用全量账单**，一个账户减、一个账户加，合计不变。`groupByDay()` 仍把转账行显示出来，但不进当日合计。转账行禁止单条编辑，删除整对走 `removeTransferPair()`。
+- **周期账单**：没有后台定时、没有推送。新建模板从今天起算到期，下一个周期才提醒，不倒补历史账单；补记一次最多 12 期。订阅看板按「订阅 / 会员 / 自动续费 / 包月 / 包年」标签聚合近 12 个月实际支出，估算年化与下次扣费日，只读、不联网、不改账单。
+- **默认图标**：新装默认分类用单字（食 / 行 / 购 / 居 / 娱 / 医 / 学 / 讯 / 礼 / 他，薪 / 兼 / 财 / 包 / 他）；老账本启动或导入旧备份时按 `is_default` + 默认 id 幂等迁移，用户自定义图标原样保留。
+- **历史名字与孤儿修复**：删除分类 / 标签是「归档」——实体没了，账单靠冻结的名字显示与导出；改名则实体还在，历史账单按 id 跟着显示新名。只有「连名字快照都没有」的真孤儿才提供批量修复，目标必须由用户显式选择、类型要匹配、确认后走检查点可撤销；绝不自动填「其他」，也绝不改写已归档快照。
+- **本机导出文件**：`utils/export-files.js` 只认 `分厘账单_*.xlsx` 与 `分厘账本_*.txt`，按文件名白名单逐个 `unlinkSync`；撤销检查点、头像、截图与账本数据一律不碰。清理需二次确认。
+
 ---
 
 ## 2. 功能总览
 
 ### 页面清单
 
-`app.json` 注册 11 个页面，其中 4 个为底部 Tab。
+`app.json` 注册 **16 个页面**，其中 4 个为底部 Tab（1.0–1.1 共 11 页，1.3 增 1 页、1.4 增 1 页、1.5 增 3 页）。
 
 | 页面 | 路径 | 类型 | 定位 |
 |---|---|---|---|
-| 记账 | `pages/index/index` | Tab | 账户与备注常驻首屏、缩小版自绘键盘、分类多行网格与拖动排序、保存前信息核对弹层，支持编辑与 OCR 草稿回填 |
-| 账单 | `pages/bills/bills` | Tab | 统一筛选（时间／账户／分类／标签／备注／收支类型，默认本月）、标签收支、左滑编辑/删除 |
+| 记账 | `pages/index/index` | Tab | 账户与备注常驻首屏、缩小版自绘键盘、分类多行网格与拖动排序、保存前信息核对弹层、右上角表单重置（二次确认），支持编辑与 OCR 草稿回填 |
+| 账单 | `pages/bills/bills` | Tab | 统一筛选（时间／账户／分类／标签／备注／收支类型，默认本月）、标签收支、左滑详情/编辑/删除，详情弹层完整展示长备注与交易单号 |
 | 统计 | `pages/stats/stats` | Tab | 周/月/自定义区间分析、图表与三维下钻 |
-| 我的 | `pages/mine/mine` | Tab | 数据总览、设置入口、Excel 与 JSON 备份 / 恢复 |
+| 我的 | `pages/mine/mine` | Tab | 本机账号登录 / 切换 / 退出、数据总览、设置入口、使用说明入口、Excel 与 JSON 备份 / 恢复 |
 | 截图识别 | `pages/ocr/ocr` | 普通页 | 把截图文字/粘贴文字解析成记账草稿 |
 | 明细下钻 | `pages/ledger/ledger` | 普通页 | 承接统计下钻的只读明细列表 |
 | 账户管理 | `pages/accounts/accounts` | 普通页 | 账户 CRUD、初始余额、默认账户 |
@@ -74,15 +144,22 @@ v1.1.0 是**当前上线提审基准版本**（v1.0.0 为历史首版基线）�
 | 标签管理 | `pages/tags/tags` | 普通页 | 支出 / 收入两套标签的切换与增删改、各自的最近使用排序与使用情况统计 |
 | 预算设置 | `pages/budget/budget` | 普通页 | 按月设置总预算与分类预算 |
 | 关于 | `pages/about/about` | 普通页 | 静态说明：做什么、不做什么、数据存在哪 |
+| 数据健康 | `pages/health/health` | 普通页 | Storage 容量看板、各账号存档占用、引用完整性自检、真孤儿批量修复、本机导出文件看板与清理、撤销上一步、Beancount / ledger 纯文本导出 |
+| 规则与模板 | `pages/rules/rules` | 普通页 | 本机自动分类规则、常用模板、复制上一笔 |
+| 周期账单与订阅 | `pages/recurring/recurring` | 普通页 | 周期模板 CRUD、到期待补记确认、订阅年化看板 |
+| 账户间转账 | `pages/transfer/transfer` | 普通页 | 成对转账录入、账户余额、转账记录与整对删除 |
+| 使用说明 | `pages/guide/guide` | 普通页 | 七节手风琴：周期 / 订阅 / 转账 / 撤销 / 数据健康 / 删除与改名后的历史账单 / 规则模板，统一写「是什么 / 怎么用 / 怎么改 / 怎么清理」（纯静态，不读写数据） |
 
 ### 核心能力
 
 - **录入**：缩小版 12 键自绘键盘（0–9、小数点、退格；键高 54rpx、字号 34rpx），限 2 位小数 / 9 位长度；退格单击删一位、长按清空；支出/收入切换；**账户以横向 chip 常驻、点一下即切换，备注以输入框常驻、打开页面就能打字**（聚焦时数字键盘让位给微信输入法，点「完成」或输入框外任意处自动切回）；标签多选与日期时间保留底部弹层；分类改为 **5 列自适应多行网格**（默认两行 10 个，超过可点「展开其余」），常规机型整页一屏无需上下滚动；保存后保留分类与账户方便连续记账。
-- **查看**：按日分组流水，今日/昨日标签、当日收支小计；关键词、月份、账户筛选；左滑露出编辑与删除。
-- **分析**：收支结余汇总、预算执行进度、支出分类环形图（canvas 2d，失败降级为色块）、每日趋势柱状图（最多 62 天）、标签云、账户收支条；分类/标签/账户三个下钻入口。
-- **管理**：账户、分类、标签的完整增删改，记账页标签弹层里点 `＋` 可直接新增、长按标签可直接删除；删除前校验是否被账单引用，被引用时拒绝并给出提示；标签从账单中摘除时保留账单本身。**支出与收入各有独立的一套标签**，两套都按**最近使用**排序，且共用同一套增删、改名、重名校验规则；记账页、账单筛选、标签管理页三处的归属与顺序完全一致。
-- **预算**：按月独立设置总额与逐分类额度，实时预览进度与超支变色；80% 转琥珀色、100% 以上标为超支。
-- **数据**：一键导出整本账本为 JSON（经系统剪贴板）、从 JSON 恢复、清空全部、载入示例账本。
+- **查看**：按日分组流水，今日/昨日标签、当日收支小计；关键词、月份、账户筛选；左滑露出「详情 / 编辑 / 删除」三个操作。**详情**弹层把这一笔的全部字段摊开（收支、分类、账户、日期、时间、标签、备注、来源、转账方向、周期模板、创建与修改时间、记录 ID），长备注与交易单号在这里完整换行、不做省略号截断，并提供「编辑」直达入口；转账的详情会标出「不计收支」并阻止单条编辑。
+- **分析**：收支结余汇总、预算执行进度、**支出分类环形图 + 收入分类榜（两套分开）**、每日趋势柱状图（最多 62 天）、**支出标签榜 / 收入标签榜（两套分开）**、账户收支条；分类/标签/账户三个下钻入口。
+- **管理**：账户、分类、标签的完整增删改，记账页标签弹层里点 `＋` 可直接新增、长按标签可直接删除；**删除分类 / 标签时先把当时的名字冻结到历史账单上再删实体**（账单保留原 id，展示、统计与导出都用快照名，历史语义不丢），账户因带余额仍是「有流水即拒绝删除」。**支出与收入各有独立的一套分类与标签**，两套都按**最近使用**排序，且共用同一套增删、改名、重名校验规则。全站统一「按收支分开管理」：记账页按当前收支只给一套、分类/标签管理页用分段切换、账单页筛选与标签收支面板分两组、统计页两套各自成榜、Excel 导出筛选分两个独立区块；归属判定统一走 `store.scopeOf()`，同名跨套按 `id` 区分、绝不按名字合并。
+- **预算**：按月独立设置总额与逐分类额度，实时预览进度与超支变色；80% 转琥珀色、100% 以上标为超支；可开启「滚存上月结余」，并查看本月剩余日均可用与按当前速度的预计超支日。
+- **数据**：一键导出整本账本为 JSON（经系统剪贴板）、从 JSON 恢复、清空全部、载入示例账本；导出带 `schema` / `fields`，可另存 Beancount / ledger 纯文本；最近 20 步可撤销；数据健康页看容量、账号存档、引用完整性，并对真孤儿做「用户选目标 → 二次确认 → 检查点可撤销」的批量修复。**Excel 导出对「分类/标签已删除」的账单写显式占位（`（已删除分类：餐饮）`）并附「引用异常」页，回导时这类行列为「需人工处理」，不猜默认值。** 每次导出的 Excel / 纯文本文件会留在本机，「数据健康 → 本机导出文件」可按白名单查看数量与占用并一次清理。
+- **效率**：本机规则按备注预填分类 / 账户 / 标签（不覆盖手动选择）、常用模板一键带回记账页、复制上一笔；中文账单 `.xlsx` 导入带列映射向导与交易单号判重。
+- **周期与转账**：固定收支用本地周期模板，打开时提示到期期数、确认后一次补记；账户间转账按成对账单记录，不虚增收支、只改变账户余额，并支持整对删除与撤销。
 
 ---
 
@@ -109,44 +186,56 @@ v1.1.0 是**当前上线提审基准版本**（v1.0.0 为历史首版基线）�
 ### 本地自检
 
 ```bash
-# 冒烟测试：用 wx 桩件挂载全部 11 个页面并跑主要交互（含 Excel 导入导出往返）
+# 冒烟测试：用 wx 桩件挂载 app.json 里全部 16 个页面并跑主要交互（含 Excel 往返、账号隔离、转账与周期补记）
 node tools/smoke.js
-# 预期输出：SMOKE: PASS (11 pages)
+# 预期输出：SMOKE: PASS (16 pages)
 
-# 静态校验：11 个页面的 WXML 标签配对、事件处理函数是否存在
+# 静态校验：16 个页面的 WXML 标签配对、事件处理函数是否存在（页面清单从 app.json 动态读取）
 node tools/check-pages.js
 
 # 重新生成 8 张 Tab 图标（会覆盖 assets/tab/*.png）
 node tools/gen-icons.js
 ```
 
-冒烟测试覆盖：记账键盘与保存、首页账户 chip 与备注输入／键盘自动切换、账单筛选与左滑、统计模式切换与三维下钻、「我的」数据动作、账户/分类/标签 CRUD、预算保存、OCR 解析并预填（`38.50` 元 → `3850` 分）、付款对象＋交易单号组合备注、清空密码保护、保存前核对、分类多行网格与两处拖动排序及持久化、标签最近使用排序与两处增删、**支出/收入两套标签的隔离、同名跨套、切换清理、筛选收窄与旧数据迁移拆分**、键盘抬升与弹层/输入框样式的静态回归校验（会逐个检查每个 `<input>` 都关掉了 `adjust-position`）。Excel 部分单独覆盖：`inflateRaw` 与 Node `zlib` 在 3 档压缩等级 × 5 组样本上逐字节一致、xlsx 中文/emoji/引号往返、按时间段筛选的行数、导出文件的表头与说明页、导入的行数/重复/无效行统计、新分类/标签/账户的补建与挂接、再次导入全部判重，以及标签弹层新结构的静态守卫（有 `＋`、有长按删除、输入行默认隐藏、不许再出现小字说明）。
+冒烟测试覆盖：记账键盘与保存、首页账户 chip 与备注输入／键盘自动切换、账单筛选与左滑、**账单详情弹层（长备注原样返回、转账标记与「不可单条编辑」）**、统计模式切换与三维下钻、「我的」数据动作、账户/分类/标签 CRUD、预算保存、OCR 解析并预填（`38.50` 元 → `3850` 分）、付款对象＋交易单号组合备注、清空密码保护、保存前核对、分类多行网格与两处拖动排序及持久化、标签最近使用排序与两处增删、**支出/收入两套标签的隔离、同名跨套、切换清理、筛选收窄与旧数据迁移拆分**、键盘抬升与弹层/输入框样式的静态回归校验（会逐个检查每个 `<input>` 都关掉了 `adjust-position`）。Excel 部分单独覆盖：`inflateRaw` 与 Node `zlib` 在 3 档压缩等级 × 5 组样本上逐字节一致、xlsx 中文/emoji/引号往返、按时间段筛选的行数、**组合筛选纯函数 14 条断言（分类/标签/备注/收支/账户/金额/转账/精确日期）**、8 项条件叠加后预览笔数 = xlsx 行数 = 结果弹层 = 说明页导出条件、**分类/标签四个收支分组隔离、切收支自动清理另一套、按组「不限」不误清、禁用组点击有反馈**、0 笔不静默与分享手势回归、导出文件的表头与说明页、**剪贴板 TSV/CSV/引号单元格解析**、**导入失败路径 7 种全部有反馈 + 粘贴导入兜底完整写入**、导入的行数/重复/无效行统计、新分类/标签/账户的补建与挂接、再次导入全部判重，以及标签弹层新结构的静态守卫（有 `＋`、有长按删除、输入行默认隐藏、不许再出现小字说明）。全站口径统一后另补 `scope split everywhere: bills filters / tag panel / stats boards`：账单筛选两组不串套、两套各选一个时摘要分开写且角标各算一项、按组「不限」只清本组、切收支只 prune 另一套而保留本套、禁用组点不动且有反馈、标签收支面板分区、统计页两套标签榜与收入分类独立成榜、旧「支 / 收」小标记彻底移除。
+
+1.3 / 1.4 / 1.5 又分层补了用例：**1.3** 旧 Storage 无新 key、undo 增删改 / 批量导入 / 清空检查点、账号切换清 undo、schema 导出与旧备份导入、一致性自检与容量、Beancount / ledger 分录；**1.4** 规则预填且手动选择优先、规则与模板 CRUD / 用模板 / 复制上一笔、中文账单导入向导（来源、列映射、不计收支、退款、交易单号判重）、预算滚存 / 日均可用 / 环比 / 热力 / 现金流与统计页接线、`rules` / `templates` 按账号隔离；**1.5** 默认图标迁移幂等且自定义图标不受影响、转账成对写入 / 统计口径排除 / 账户余额守恒 / 整对删除 / 撤销 / 配对自检、周期日月边界（周日 `day=0`、隔周、小月落到月末）与补记撤销同进同退、订阅看板、两个新页面的表单校验与入口、模板与转账按账号隔离、新模块无网络调用且无默认 emoji、**账单就地编辑弹层（不跳首页、不写 `pendingEdit`、二次确认前不落库、`id` / `created_at` 保留）**、**首页表单重置（未勾选确认不生效、只清表单不动账单）**、**使用说明页六节齐全且入口带 `key` 参数**、**已删除分类/标签的账单（写入冻结快照、删除不抹引用、展示与统计用快照名、导出写显式占位、回导列「需人工处理」且不猜默认值、真孤儿才报异常、`backfillRefNames` 幂等）**。`smoke.js` 与 `check-pages.js` 都从 `app.json` 动态读页面清单，新增页面不会漏测。全部 PASS（16 页）。
 
 ### 目录结构
 
 ```
 grjz/
 ├── app.js                 启动入口，onLaunch 调 store.init() 与键盘高度广播
-├── app.json               11 页注册、window、4 个 Tab、lazyCodeLoading
-├── app.wxss               全局设计系统（CSS 变量 + 可复用类）
+├── app.json               16 页注册、window、4 个 Tab、lazyCodeLoading
+├── app.wxss               全局设计系统（CSS 变量 + 可复用类 + 无障碍点击区）
 ├── sitemap.json           允许全站索引
 ├── project.config.json    项目配置、AppID、packOptions.ignore
-├── pages/                 11 个页面，每个 js/json/wxml/wxss 四件套
+├── pages/                 16 个页面，每个 js/json/wxml/wxss 四件套
 │   ├── index/  bills/  stats/  mine/     4 个 Tab
 │   ├── ocr/  ledger/                     识别与明细下钻
 │   ├── accounts/  categories/  tags/  budget/   管理页
-│   └── about/                            静态说明
+│   ├── about/  health/  rules/          关于、数据健康、规则与模板
+│   └── recurring/  transfer/            周期账单与订阅、账户间转账
 ├── utils/
 │   ├── store.js           本地 Storage 数据层（CRUD、导入导出、重置）
 │   ├── reorder.js         分类/标签排序策略与拖动命中/换位的纯函数
 │   ├── keyboard.js        键盘高度广播、弹层抬升、Page 适配注入
 │   ├── excel-bills.js     账单 ⇄ Excel 的字段映射、导出范围、导入校验与判重
-│   ├── xlsx.js            xlsx 生成与解析（inlineStr / sharedStrings / 日期序列号）
+│   ├── bill-time.js       账单时间唯一口径（HH:MM ⇄ YYYY-MM-DD HH:MM:SS）与历史脏数据迁移
+│   ├── xlsx.js            xlsx 生成与解析（inlineStr / sharedStrings / 日期序列号 / 文本格式列）
 │   ├── zip.js             zip 读写（写 store、读 store + deflate）与 CRC32
 │   ├── inflate.js         纯 JS 的 raw DEFLATE 解压
-│   ├── analytics.js       聚合、筛选、分组、预算进度
+│   ├── analytics.js       聚合、筛选、分组、预算进度（1.5 起统一排除转账）
 │   ├── format.js          日期与金额格式化
-│   ├── ocr-parse.js       账单文字 → 记账草稿的正则解析
+│   ├── ocr-parse.js       账单文字 → 记账草稿的正则解析（实付优先）
+│   ├── identity.js        本机身份与账号存档切换（1.2）
+│   ├── health.js          容量看板、账号存档统计、引用完整性自检与真孤儿修复（1.3 / 1.7）
+│   ├── export-files.js    本机导出文件白名单扫描与清理（1.7）
+│   ├── beancount.js       Beancount / ledger 纯文本导出，转账合并为资产划转（1.3）
+│   ├── rules.js           自动分类规则、模板与命中计数的纯函数（1.4）
+│   ├── insight.js         滚存、日均可用、环比、日历热力、现金流（1.4）
+│   ├── recurring.js       周期模板、到期计算、补记载荷与订阅看板（1.5）
+│   ├── transfer.js        成对转账构造、统计排除与配对聚合（1.5）
 │   └── demo.js            示例账本生成器
 ├── tools/
 │   ├── smoke.js           wx 桩件冒烟测试
@@ -172,7 +261,7 @@ pages/*.js  ──调用──▶  utils/*.js（纯函数）  ──读写──
                                                       └─ request（仅可选 OCR）
 ```
 
-`utils/` 全部为 CommonJS 模块，对 `wx` 做了存在性判断（`store.js` 的 `hasWx()`），因此可以在 Node 里用桩件直接跑，这也是 `tools/smoke.js` 能覆盖 11 个页面的原因。
+`utils/` 全部为 CommonJS 模块，对 `wx` 做了存在性判断（`store.js` 的 `hasWx()`），因此可以在 Node 里用桩件直接跑，这也是 `tools/smoke.js` 能覆盖全部 16 个页面的原因。
 
 ### 数据边界
 
@@ -181,8 +270,8 @@ pages/*.js  ──调用──▶  utils/*.js（纯函数）  ──读写──
 | 账单、分类、标签、账户、预算、meta | `wx.setStorageSync` | 否 |
 | 支付截图 | `wx.env.USER_DATA_PATH/ocr_<时间戳>.jpg`，账单里只存本地路径 | 否 |
 | JSON 备份 | `wx.setClipboardData` → 系统剪贴板 | 经剪贴板由用户自行带走，不走网络 |
-| Excel 导出 | `wx.env.USER_DATA_PATH/分厘账单_*.xlsx` | 生成在本机；只有用户主动「发送到聊天」时才会经微信文件消息带出 |
-| Excel 导入 | 读 `wx.chooseMessageFile` 选中的聊天文件 | 否，解析全在本机完成 |
+| Excel 导出 | `wx.env.USER_DATA_PATH/分厘账单_<范围>[_筛选]_<yyyymmdd>_<HHmmss>.xlsx` | 生成在本机；只有用户主动「发送到聊天」时才会经微信文件消息带出 |
+| Excel 导入 | 读 `wx.chooseMessageFile` 选中的聊天文件，或读剪贴板里的表格文本（「粘贴表格导入」） | 否，解析全在本机完成 |
 | OCR 请求 | `wx.request` POST 用户自配的 HTTPS 端点 | **仅当配置了 `ocr_endpoint` 时才上传图片 base64** |
 
 ### 金额约定
@@ -218,7 +307,15 @@ pages/*.js  ──调用──▶  utils/*.js（纯函数）  ──读写──
 | `fenli.v1.tags` | 标签数组 |
 | `fenli.v1.accounts` | 账户数组 |
 | `fenli.v1.budgets` | 按月预算数组 |
-| `fenli.v1.meta` | `initialized`、`version`、`created_at`，以及 `default_account`、`ocr_endpoint` |
+| `fenli.v1.meta` | `initialized`、`version`、`tags_version`、`icon_version`、`schema`、`created_at`，以及 `default_account`、`ocr_endpoint`、`clear_password_hash`、`category_sort_mode` |
+| `fenli.v1.rules` | 自动分类规则数组（1.3 起随账号存档） |
+| `fenli.v1.templates` | 常用账单模板数组（1.3 起随账号存档） |
+| `fenli.v1.recurring` | 周期账单模板数组（1.3 起随账号存档） |
+| `fenli.v1.undo` | 最近 20 条撤销日志；**不进账号存档**，切换 / 登录 / 退出时清空 |
+| `fenli.v1.identity` | `version`、`profiles[]`（本机账号的 id / 短码 / 昵称 / 头像本地路径 / 时间戳）、`activeId`；`__guest__` 表示未登录 |
+| `fenli.v1.profile.<id>.data` | 每个身份一整套账本存档：`bills / categories / tags / accounts / budgets / meta / rules / templates / recurring / updated_at`。**不在 `K` 里**，`resetAll()` 不会误删 |
+
+新增 key 一律走「读不到就当空数组」的兼容路径，**老用户 Storage 无需迁移即可运行**。`undo` 里的整体操作检查点写在 `USER_DATA_PATH/fenli_checkpoint_*.json`，不占 Storage 单 key 额度。
 
 ### 账单对象
 
@@ -233,20 +330,37 @@ pages/*.js  ──调用──▶  utils/*.js（纯函数）  ──读写──
 | `time` | string | 完整时间戳 `YYYY-MM-DD HH:mm:ss` |
 | `note` | string | 备注 / 商户名 |
 | `account_id` | string | 关联账户 id |
-| `source` | string | `manual` / `ocr` 等 |
+| `source` | string | `manual` / `ocr` / `import` / `template` / `recurring` / `transfer` 等 |
 | `screenshot_path` | string | 本地图片路径，无截图时为空串 |
 | `created_at` / `updated_at` | string | 创建与更新时间 |
+| `pair_id` | string? | **1.5 可选**：账户间转账的配对标识，一进一出两条共用；有此字段即被所有收支统计排除 |
+| `transfer_side` | string? | **1.5 可选**：`'out'` / `'in'`，仅在成对转账上出现 |
+| `recurring_id` | string? | **1.5 可选**：由哪个周期模板补记而来 |
+| `category_name` | string | **1.6**：写入时冻结的分类名快照。分类被删除或改名后，这笔账仍能说清当时归在哪一类 |
+| `account_name` | string | **1.6**：写入时冻结的账户名快照 |
+| `tag_names` | string[] | **1.6**：写入时冻结的标签名快照，与 `tags` **严格等长、按 index 对应**，解析不到的位置留空串 |
+
+可选字段「有才写」：老账单没有这些字段完全不受影响，导出 JSON / Excel 也不需要改造。
+
+**引用名快照（1.6）**：分类 / 标签 / 账户以后被删除或改名，都不该改写已经记下的账。账单写入时把当时的名字一起存下来（`store.refNames()`），实体查不到时展示、统计、导出都靠它兜底。老账本与外部备份在 `init()` / `importAll()` / `applySeed()` / `restore()` 后各跑一次幂等的 `backfillRefNames()` 补齐快照，只在真的有变化时写一次 Storage。
+
+**删除语义（1.6）**：分类与标签是「描述」，删除时先把名字冻结到所有引用它的账单上（`store.freezeRefsFor()`）再删实体，**账单保留原 id、不抹掉引用**——摘掉 id 等于抹掉历史归属。账户是「带余额的实体」，删掉会让余额对不上账，因此仍是 `RESTRICT`（有流水即拒绝）。这与 SQLite 外键语义一致：记账场景绝不用 `CASCADE`，也不做「自动塞进其他 / 第一个账户」这种替用户改历史的兜底。
+
+**导出与回导（1.6）**：引用已删除时，Excel 里写**显式占位**而不是空字符串——`（已删除分类：餐饮）` / `（已删除标签：聚餐）` / `（已删除账户：微信）`；连当时的名字都没有则写 `（已删除分类）` 表示真孤儿。这类占位在回导时会被识别（`EB.parseGone()`）并列为「需人工处理」，整行不写库、不猜默认值；确实没填分类 / 账户的行仍会导入，但预览里会如实报数「N 笔没有分类，记入其他」。导出文件在存在失效引用时额外带一页「引用异常」（日期 / 备注 / 记录ID / 引用类型 / 原ID / 当时的名字 / 状态），说明页也会写一行「引用状态」。数据健康页把「有快照」记为**已归档**（不算异常），只有「连名字都没有」才是异常。
 
 ### 其他实体
 
-- **分类**：`id`、`name`、`type`、`icon`（emoji）、`sort`、`budget`、`is_default`、`created_at`。
+- **分类**：`id`、`name`、`type`、`icon`（1.5 起默认分类用单个汉字，用户自定义仍可自由填写）、`sort`、`budget`、`is_default`、`created_at`。
 - **标签**：`id`、`name`、`type`（`expense` / `income`）、`use_count` 与 `last_used_at`（均由 `syncTagCounts()` 从账单实时回算，`last_used_at` 取带该标签的最新账单时间戳）、`created_at`。支出标签沿用旧 id `tag_0…tag_7`，收入标签用 `tag_i0…tag_i7`，id 全局唯一、两套不会串。`getTags(type)` / `getTagsOrdered(type)` 传类型只取对应一套，不传则取两套全部；`getTagsOrdered()` 按 `last_used_at` 倒序返回，两套共用这一条规则。
-- **账户**：`id`、`name`、`type`（`wechat` / `alipay` / `bank` / `cash` / `other`）、`initial_balance`（分）、`sort`、`created_at`。余额 = 初始余额 + 收入 − 支出。
-- **预算**：`{ month, total_budget, category_budgets: { [categoryId]: 分 } }`，每月一条，`0` 表示不设。
+- **账户**：`id`、`name`、`type`（`wechat` / `alipay` / `bank` / `cash` / `other`）、`initial_balance`（分）、`sort`、`created_at`。余额 = 初始余额 + 收入 − 支出；转账两条都参与余额计算。
+- **预算**：`{ month, total_budget, category_budgets: { [categoryId]: 分 }, carry_over?: boolean }`，每月一条，`0` 表示不设。旧预算没有 `carry_over` 一律按关闭处理。
+- **规则**：`{ id, keyword, match, type, category_id, account_id, tag_ids, priority, enabled, hit_count, created_at }`，按优先级匹配第一条，只填空值。
+- **模板**：`{ id, name, type, amount, category_id, account_id, tags, note, use_count, created_at }`。
+- **周期模板**：`{ id, name, type, amount, category_id, account_id, tags, note, cadence, day, interval, enabled, last_generated, created_at }`。`cadence` 为 `monthly` / `weekly`，`day` 每月 1–31（小月自动落月末）或每周 0–6。
 
 ### 首次启动默认值
 
-`store.init()` 写入 10 个支出分类（餐饮、交通、购物、居住、娱乐、医疗、教育、通讯、人情、其他）、5 个收入分类（工资、兼职、理财、红包、其他）、**两套各 8 个标签**（支出：聚餐、打车、买菜、通勤、订阅、旅行、必要、可省；收入：工资、奖金、兼职、红包、报销、理财收益、退款、其他）、4 个账户（微信、支付宝、银行卡、现金），以及空账本与空预算。`meta.tags_version = 2` 标记已拆分。**不会写入任何示例流水。**
+`store.init()` 写入 10 个支出分类（餐饮、交通、购物、居住、娱乐、医疗、教育、通讯、人情、其他）、5 个收入分类（工资、兼职、理财、红包、其他）、**两套各 8 个标签**（支出：聚餐、打车、买菜、通勤、订阅、旅行、必要、可省；收入：工资、奖金、兼职、红包、报销、理财收益、退款、其他）、4 个账户（微信、支付宝、银行卡、现金），以及空账本、空预算、空的规则 / 模板 / 周期 / 撤销表。`meta.tags_version = 2` 标记标签已拆分，`meta.icon_version = 2` 标记默认分类图标已换成单字，`meta.schema = 1` 标记导出结构。**不会写入任何示例流水**，也不会预置任何规则、模板或周期账单。
 
 ---
 
@@ -257,7 +371,7 @@ pages/*.js  ──调用──▶  utils/*.js（纯函数）  ──读写──
 | 分组 | 导出函数 |
 |---|---|
 | 初始化 | `init`、`K`、`uid` |
-| 读取 | `getBills`、`getCategories`、`getTags(type?)`、`getTagsOrdered(type?)`、`tagType(tag)`、`getAccounts`、`getBudgets`、`getMeta`、`setMeta` |
+| 读取 | `getBills`、`getCategories`、`getTags(type?)`、`getTagsOrdered(type?)`、`scopeOf(entity)`、`tagType(tag)`、`getAccounts`、`getBudgets`、`getMeta`、`setMeta` |
 | 账单 | `addBill`、`addBills(list)`、`updateBill`、`removeBill` |
 | 分类 | `addCategory`、`updateCategory`、`removeCategory`、`getCategorySortMode`、`reorderCategories(ids)`、`resetCategoryOrder` |
 | 标签 | `addTag({ name, type })`、`updateTag`、`removeTag`、`migrateTagTypes`（旧数据迁移） |
@@ -265,6 +379,9 @@ pages/*.js  ──调用──▶  utils/*.js（纯函数）  ──读写──
 | 预算 | `getBudget(month)`、`setBudget(month, total, categoryBudgets)` |
 | 清空密码 | `hasClearPassword`、`setClearPassword(pwd)`、`verifyClearPassword(pwd)`、`clearClearPassword` |
 | 整体 | `exportAll`、`importAll`、`resetAll`、`applySeed`、`syncTagCounts` |
+| 账号存档（1.2） | `snapshot`、`restore(snap, before)`、`readArchive`、`writeArchive`、`removeArchive`、`hasArchive`、`archiveBillCount`、`blankArchive`、`archiveKey` |
+
+`scopeOf(entity)` 是全站唯一的收支归属判定：只有显式 `type === 'income'` 才算收入，缺省 / 脏数据一律归支出；分类和标签都适用，`tagType(tag)` 是它的别名。凡是同时展示两套实体的地方，都要按这个规则分组再渲染，不能把两套塞进同一列表靠小标记区分。纯函数模块 `utils/excel-bills.js` 不依赖数据层，用等价的内联判定实现同一规则（否则会引入 `store ↔ transfer` 的循环依赖）。
 
 删除约束：分类或账户下仍有账单时返回 `{ ok:false, error:'IN_USE' }`；删除标签会从所有账单的 `tags` 中摘除该 id 但保留账单，且只影响它所属的那一套。`importAll()` 校验 JSON 合法性与 `bills` 数组形状，缺字段时回落到默认列表；**导入是覆盖式操作**，导入旧备份时会顺带跑一次标签迁移。
 
@@ -286,7 +403,7 @@ pages/*.js  ──调用──▶  utils/*.js（纯函数）  ──读写──
 
 `decorate`、`filterBills`、`summary`、`groupByDay`、`byCategory`、`byTag`、`tagBreakdown`、`byAccount`、`accountBalances`、`accountGlyph`、`dailySeries`、`budgetProgress`、`stateOf`、`mapById`。
 
-`filterBills` 支持 `start`/`end`/`accountId`/`categoryId`/`categoryIds`/`type`/`tagIds`/`tagMatch`/`keyword`/`noteKeyword`。`categoryIds` 与 `tagIds` 都是多选「命中任一」语义（留空即不限）；`categoryId` 单选、`tagIds` 默认「全部命中」的旧语义保持不变，供明细下钻使用。`keyword` 在备注、分类名、标签、账户名、金额纯文本中模糊匹配；`noteKeyword` **只匹配备注**，用于账单页把备注与分类、标签拆成彼此独立的筛选条件。`tagBreakdown(bills, tags, selectedIds)` 按标签分别给出 `count` / `income` / `expense` / `net` 及其格式化文本与 `selected` 标志；账单页传入「除标签自身外的筛选结果」，这样面板会随其它条件变化，又不会因为选中某个标签而塌成一行。`byTag` 保持不变以免影响统计页。`budgetProgress` 的状态阈值：`>=100` 为 `over`、`>=80` 为 `amber`，其余 `ok`。
+`filterBills` 支持 `start`/`end`/`accountId`/`categoryId`/`categoryIds`/`type`/`tagIds`/`tagMatch`/`keyword`/`noteKeyword`。`categoryIds` 与 `tagIds` 都是多选「命中任一」语义（留空即不限）；`categoryId` 单选、`tagIds` 默认「全部命中」的旧语义保持不变，供明细下钻使用。`keyword` 在备注、分类名、标签、账户名、金额纯文本中模糊匹配；`noteKeyword` **只匹配备注**，用于账单页把备注与分类、标签拆成彼此独立的筛选条件。`tagBreakdown(bills, tags, selectedIds)` 按标签分别给出 `count` / `income` / `expense` / `net` 及其格式化文本与 `selected` 标志；账单页传入「除标签自身外的筛选结果」，这样面板会随其它条件变化，又不会因为选中某个标签而塌成一行。`byTag` / `tagBreakdown` 都只按 id 聚合，不负责分套；账单页与统计页拿到结果后统一按 `store.scopeOf()` 拆成支出 / 收入两组展示。`budgetProgress` 的状态阈值：`>=100` 为 `over`、`>=80` 为 `amber`，其余 `ok`。
 
 ### `utils/format.js` — 格式化
 
@@ -295,9 +412,9 @@ pages/*.js  ──调用──▶  utils/*.js（纯函数）  ──读写──
 
 ### `utils/ocr-parse.js` — 文字解析
 
-`parse(text, { accounts, categories })` 返回 `{ ok, amountFen, amountText, merchant, tradeNo, note, date, time, type, accountType, accountId, categoryId, missing, sourceText }`。`SAMPLE_ORDER` 是微信「交易详情」页那种截图的示例文本。
+`parse(text, { accounts, categories })` 返回 `{ ok, amountFen, amountText, amountPlain, amountHint, amountDetail, merchant, tradeNo, note, date, time, type, accountType, accountId, categoryId, missing, sourceText }`。`SAMPLE_ORDER` 是微信「交易详情」页那种截图的示例文本；另有 `SAMPLE_DISCOUNT`（支付宝优惠券订单）、`SAMPLE_WECHAT_COUPON`、`SAMPLE_BANK_SMS`、`SAMPLE_DERIVE` 四种版式样本。
 
-- **金额**：按权重取候选值 —— 带标签的金额（实付/付款金额/合计…）12 > `¥` 符号 10 > `N元` 8 > 独立两位小数 7 > 负数 6；过滤订单号等噪声行，金额需在 0–100 万元之间。
+- **金额（只记实付）**：优惠券订单截图里常同时出现 `订单金额 5.00`、`立减 -0.12`、实付 `-4.88`，**必须记 4.88 而不是 5.00**。判定按「实付优先」分级：实付/付款金额/支付金额/交易金额/支出…标签 30 > 带负号的实付大字 24 > 负数 20 / `¥` 金额 14~18 > `N元` 12 > 独立两位小数 10 > 订单金额/原价/应付 2。优惠、立减、抵扣、券、补贴等行只作提示不参与取数；余额、尾号、积分、单号、日期时间一律排除；标签与数字被 OCR 拆成两行时用上一两行补上下文。若只抄到「订单金额 5.00 + 优惠 0.12」而没有实付，按 `订单金额 − 优惠` 推算 4.88 并在提示里标明「请核对」。金额需在 0–100 万元之间，`amountHint` 给出「优惠前 5.00，优惠 0.12，按实付 4.88 记账」这类可核对说明。
 - **付款对象**：优先匹配「收款方/商户名称/付款给」等标签，其次在金额附近按品牌名打分（拼多多、美团、京东…）；明确排除「服务 / 交易详情 / 小程序 / 当前状态 / 收单机构」等字段行和含数字的行，所以不会再出现把「单号」当成商户名的情况。
 - **交易单号**：按 `交易单号 > 订单号 > 流水号 > 商户单号` 的优先级取长串编号；支持标签与号码被 OCR 拆成两行，也支持整段里独立出现的 16 位以上数字。
 - **备注**：`note = 付款对象 + 空格 + 交易单号`，例如 `拼多多 450000054620261111413599748`；缺任一项就只写有的那一项，不会留下多余空格。核对页的备注输入框放到 60 字，可手动改。
@@ -310,11 +427,32 @@ pages/*.js  ──调用──▶  utils/*.js（纯函数）  ──读写──
 `COLUMNS` 是导出与导入共用的字段契约（`日期 / 时间 / 收支 / 金额 / 分类 / 账户 / 标签 / 备注 / 记录ID`，每列带 `aliases` 供导入认列）。`RANGES` 是导出范围：`3m / 6m / 1y / all`。
 
 - `rangeStart(key)` 返回 `YYYY-MM-DD` 起点（`all` 返回空串），`inRange(bill, start)` 做日期比较。
-- `buildRows(bills, ctx, { start })` 生成二维表：表头 + 按日期时间倒序的账单；分类 / 账户 / 标签 id 全部翻译成名字，金额换算成「元」的数字。
-- `buildWorkbook(bills, ctx, opts)` 输出 `.xlsx`（`账单` + `说明` 两页，说明页写清每个字段的含义、示例与导入规则），首行粗体、冻结、带筛选按钮，金额列用 `0.00` 格式。
-- `planImport(rows, ctx, opts)` 先找表头（前 8 行里命中 ≥3 个列名），再按 `aliases` 认列，**列顺序随便调、多余列忽略**。逐行校验：日期支持 `YYYY-MM-DD` / `YYYY/M/D` / `YYYY年M月D日` / `M/D/YYYY` / Excel 日期序列号，且会挡掉 `2026-13-99`、`2026-02-30` 这类不存在的日期；金额去掉 `¥ , 空格` 后按元读；`收支` 只认「收入/入账/收+」，其余按支出；时间支持 `HH:MM`、小数、序列号，缺失时补 `12:00`。分类 / 标签 / 账户名对不上时记进 `newCategories` / `newTags` / `newAccounts` 由页面补建，不会把账单硬塞进「其他」。判重先比 `记录ID`，没有 ID 时按「日期+时间+收支+金额+分类名+账户名+备注」组合键，既比库里已有账单、也比同一文件里的重复行。
-- `toBills(records, ctx)` 把名字解析回 id 并给出 `source: 'import'`，找不到分类时回落到该类型的「其他」。
+- `buildRows(bills, ctx, { start })` 生成二维表：表头 + 按日期时间倒序的账单；分类 / 账户 / 标签 id 全部翻译成名字，金额换算成「元」的数字；**时间列从库里的完整时间戳只取 `HH:MM`**，不在 Excel 里重复写一遍日期。
+- **`filterExportBills(bills, filters)`**：导出筛选的纯函数。条件之间取交集、同一条件里的多选命中任一即可；支持 `start / dateFrom / dateTo / type / categoryIds / tagIds / accountIds / noteKeyword（不区分大小写的包含匹配）/ minAmount / maxAmount（按元输入，填反自动对调）/ excludeTransfer`。**预览计数与真正写进 xlsx 的数据都调它**，保证两处一致。`boundFen` 先清掉 `,，¥￥ 元 空格` 再判空：只填空格或货币符号一律视为「不限」，不再被 `Number('') === 0` 变成「上限 0 元」把全部账单筛掉。
+- **`describeExportFilters(filters, ctx)`**：把生效条件写成 `{ count, summary }`，用于面板摘要、结果弹层与说明页；分类与标签按 `type` 拆成「支出…/收入…」两条分别计数，不混成一条。`isTransferBill(b)` 判断 `pair_id` / `source === 'transfer'`。
+- `buildWorkbook(bills, ctx, opts)` 输出 `.xlsx`（`账单` + `说明` 两页，说明页写清每个字段的含义、示例与导入规则，并把 `opts.filterText` 写成「本次导出条件」一行），首行粗体、冻结、带筛选按钮，金额列用 `0.00` 格式。**日期 / 时间 / 分类 / 账户 / 标签 / 备注 / 记录ID 全部按文本格式写出（`numFmtId=49` + `quotePrefix`），金额列保持数值；「引用异常」页与「说明」页的日期 / 示例列同样锁定文本。** 说明页另有「导入时可识别的写法」一行，列出日期时间会被接受的全部格式。详见 §「`utils/xlsx.js`」。
+- `planImport(rows, ctx, opts)` 先找表头（前 20 行里命中 ≥3 个列名），再按 `aliases` 认列，**列顺序随便调、多余列忽略**。逐行校验：日期支持 `YYYY-MM-DD` / `YYYY/M/D` / `YYYY年M月D日` / `M/D/YYYY` / `D/M/YYYY`（首位大于 12 时）/ 8 位连写 `20261114` / ISO 时间戳 / Excel 日期序列号（含带小数的「日期+时间」，**只取整数天**，避免 WPS 编辑后偏一天）/ 全角数字与引号，且会挡掉 `2026-13-99`、`2026-02-30` 这类不存在的日期；金额去掉 `¥ , 空格` 后按元读；`收支` 值先转小写再匹配，中文「收入/入账/收+」与英文 `INCOME` / `credit` 都认，其余按支出；时间统一交给 `bill-time.clockOf()` 还原成 `HH:MM`，支持 `HH:MM(:SS)` / 点号写法 `10.00` / 纯整点 `10` / 完整时间戳 / Excel 时间小数与日期序列号 / `09时51分` / `0951` / 上午下午与 AM/PM / 全角冒号 / 单元格引号；无法识别或留空时补 `12:00`，但**不再静默**：返回 `timeUnknownRows`（行号 + 原值）、`timeBlank`（空时间笔数）由预览页显式警告，并给出「改成 `HH:MM` 后重导」的建议；`timeSuspects` 标出「与本机一笔 12:00 账单只差时间」的疑似同一笔，提醒先删旧记录，避免修正写法后重导多出一笔。分类 / 标签 / 账户名对不上时记进 `newCategories` / `newTags` / `newAccounts` 由页面补建，不会把账单硬塞进「其他」。判重改为**分级策略**（`opts.duplicateMode`）：`smart`（默认）按 `记录ID` / 交易单号精确跳过，只靠内容键命中的按 `existingKeyCounts` **逐笔抵扣**——本机有 2 笔同内容账、文件里有 3 笔时只跳 2 笔，不误吞合法的同日多笔消费；`id` 只认稳定 ID；`off` 关闭去重（兼容旧参数 `skipDuplicates: false`）。返回 `duplicateReasons` / `duplicateRows` / `conflicts` / `possibleKept` 供预览解释「为什么没导入」。记录ID 命中但日期 / 金额 / 收支不同记为 `conflict`，**不覆盖**已有账单。内容键里的时间统一按 `YYYY-MM-DD + HH:MM` 比对（见下节），因此库里的完整时间戳与表格里的 `HH:MM` 能互相命中，秒的差异也不影响判重。`opts.date1904` 由 `readXlsx()` 的 workbookPr 标志透传，序列号换算时补 1462 天；交易单号判重两侧都过 `tradeNoKeys()`（完整串 + 其中的长数字片段），因此本机备注里带字母前缀 `XP2526…` 的单号与表格「交易单号」列能互相命中。
+> **判重分级的开源参考**：Beancount `bea` 把预览分成 `new / duplicate / possible_duplicate / conflict` 四态，明确写「两笔真实消费也可能共享日期、收款人和金额，所以 possible match 是 evidence 而不是 proof」，默认拒绝应用未解决的匹配，由用户选 `--duplicates skip`（跳过）或 `--duplicates include`（保留合法重复）；Firefly III 同时提供 content-based hash 与 identifier-based（external ID）两条通道，并允许 `import anyway` / 关闭去重覆盖误判；Actual Budget 先比交易 ID、再退到「相近日期 + 相同金额 + 类似收款人」；hledger 更直接声明「从银行 CSV 无法可靠判重」，因此只用 overlap detection 记住上次导入到的日期。本项目纯本地无服务端，**不引入已删除交易的 tombstones**（Firefly III 那种「删了也仍判重复」会让用户永远无法重新导入），冲突行只报告、不覆盖。
+- `parseClipboardRows(text)` 把从 Excel / WPS 复制的表格文本（TSV，也兼容逗号分隔）解析成二维数组，支持引号包裹含制表符 / 换行 / 双引号的单元格与 `""` 转义，去掉尾部空行。供「粘贴表格导入」使用，输出格式与 `readXlsx().rows` 一致，直接喂给 `planImport`。
+- `toBills(records, ctx)` 把名字解析回 id 并给出 `source: 'import'`，找不到分类时回落到该类型的「其他」；**`time` 由 `bill-time.stampOf()` 与 `date` 合并成 `YYYY-MM-DD HH:MM:SS`**，不把裸 `HH:MM` 写进库。
 - 纯函数、不依赖 `wx`，因此能在 Node 里直接测。
+
+### `utils/bill-time.js` — 账单时间唯一口径
+
+历史上 Excel 导入、OCR、模板都只写了 `HH:MM`，而 `analytics.decorate()` 用 `F.formatTime()`（内部 `F.toDate()` → `new Date('09:51')`）按完整时间戳解析，结果是 **Invalid Date → `NaN:NaN`**；同一屏里老账单显示 `09:51`、新导入的显示 `NaN:NaN`。1.7.3 起把口径钉死：
+
+| 位置 | 格式 | 例子 |
+|---|---|---|
+| 库里 `bill.time` | `YYYY-MM-DD HH:MM:SS` | `2026-11-14 09:51:00` |
+| Excel「日期」列 | `YYYY-MM-DD`（文本） | `2026-11-14` |
+| Excel「时间」列 | `HH:MM`（文本） | `09:51` |
+| 界面 `timeText` / 编辑表单 | `HH:MM` | `09:51` |
+
+- `clockOf(v)`：任意来源 → `HH:MM`，认不出返回空串。**绝不把裸 `HH:MM` 喂给 `F.toDate()`**。1.7.4 起补上 Excel / WPS 里常见的「点号当冒号」写法：`10.00` / `10.0` / `10` → `10:00`、`9.05` → `09:05`、`21.35` → `21:35`（整数部分为时、小数部分按字面值当分，只接受 1–2 位且 ≤59）；`10.75` 这类分位不合法的返回空串，由导入层显性提示而不是猜。三位以上小数仍按 Excel 时间小数还原，不影响 `0.4166…` → `10:00` 与 `46340.4909…` → `11:47`。
+- `stampOf(date, v, fallback)` / `normalize(v, date, fallback)`：合并日期与时分 → 完整时间戳；已是合法完整戳且日期一致时保留原来的秒。
+- `migrateBills(bills, fallback)`：修历史脏 `time`（`HH:MM` / `NaN:NaN` / 空值），幂等、无变化不产生新对象。
+- **收口点**：`store.buildBill()`（手动记账 / 导入 / OCR / 模板 / 周期 / 转账）、`store.updateBill()`（编辑，顺带修「只改日期，time 还留旧日期」）、`store.init()` / `importAll()` / `applySeed()`、`pages/bills` 的 `onShow()` 都调迁移；`analytics.decorate()`、`bill-edit.formOf()`、账单详情与首页「复制上一笔」一律走 `clockOf()`。**迁移刻意不放进 `restore()`**，否则检查点撤销无法严格整体恢复账本。
+- 迁移不进撤销日志、不用版本号跳过：账号切换恢复存档、导入旧备份都可能重新带回脏数据；展示层本身也已兜底，任何情况下都不会再出现 `NaN:NaN`。
 
 ### `utils/xlsx.js` / `utils/zip.js` / `utils/inflate.js` — 表格文件读写
 
@@ -322,13 +460,45 @@ pages/*.js  ──调用──▶  utils/*.js（纯函数）  ──读写──
 
 - `zip.js`：`crc32`、`writeZip(entries)`（**store 不压缩**，文件名 UTF-8，自己写本地头 / 中央目录 / EOCD）、`readZip(bytes)`（按中央目录取数据，支持 `store` 与 `deflate`，所以 Excel / WPS 另存过的文件也能读）。
 - `inflate.js`：`inflateRaw(bytes)` 是 RFC 1951 的 raw DEFLATE 解压，覆盖 stored / 固定霍夫曼 / 动态霍夫曼三种块；`tools/smoke.js` 用 Node 的 `zlib.deflateRawSync` 交叉校验三档压缩等级。
-- `xlsx.js`：`buildXlsx(sheets)` 写 `[Content_Types].xml`、rels、`workbook.xml`、`styles.xml` 与各 `sheetN.xml`，字符串用 `inlineStr`（不建 sharedStrings），支持列宽、粗体表头、冻结首行、`autoFilter`；`readXlsx(bytes, { index })` 解析 `sharedStrings` / `inlineStr` / 公式值 / 数字，按 `r="A1"` 还原列位置，缺列的空洞补 `undefined`。
+- `xlsx.js`：`buildXlsx(sheets)` 写 `[Content_Types].xml`、rels、`workbook.xml`、`styles.xml` 与各 `sheetN.xml`，字符串用 `inlineStr`（不建 sharedStrings），支持列宽、粗体表头、冻结首行、`autoFilter`；`readXlsx(bytes, { index })` 解析 `sharedStrings` / `inlineStr` / 公式值 / 数字，按 `r="A1"` 还原列位置，缺列的空洞补 `undefined`。1.7.5 起 `parseSheet` **尊重 `<row r="N">` 的真实行号并兼容 `<row r="N"/>` 自闭合空行**：Excel / WPS 另存时只写有内容的行，旧版按出现顺序 push 会让预览报的「第 N 行」整体偏移；现在中间缺的行补空数组。`readXlsx` 还会读 `xl/workbook.xml` 的 `<workbookPr date1904="1"/>` 并透出 `date1904`，供导入层把 1904 序列号补 1462 天，避免 Mac Excel 文件整列日期静默偏约 4 年。
+  - 样式表共 4 个 `xf`：`0` 常规 / `1` 粗体表头 / `2` 金额 `0.00` / `3` **文本**（内置 `numFmtId="49"` 即 `@`，加 `quotePrefix="1"`）。sheet 配置新增 `textCols: number[]`，指定列的字符串单元格套 `s="3"`，空格子也写 `<c s="3"/>`，用户补填时仍是文本；`numCols` 只对数值生效，避免把字符串显示成数字格式。
+  - **为什么需要**：`inlineStr` 只保证「打开时」是字符串，单元格格式仍是常规。用户在 Excel / WPS 里按 F2 回车、重新输入或粘贴，`2026-11-14` 会被解析成日期序列号并显示成本地格式 `2026/11/13`，`11:47` 会变成时间小数，同一列于是混排、筛选与排序错乱。文本格式 + `quotePrefix` 让编辑后仍保持文本，**且不给单元格值加任何可见前缀**（前导单引号 / 空格会污染判重键与回导契约）。
+  - **边界**：文本格式的日期不能直接参与 Excel 日期函数；需要计算时用户自行把列格式改成「日期」。导入侧仍同时认 `YYYY-MM-DD`、斜杠 / 中文日期、Excel 日期序列号与时间小数，因此**历史被编辑过的文件照样能回导**。
 
-打开方式：导出后 `wx.openDocument({ fileType:'xlsx', showMenu:true })`，或直接 `wx.shareFileMessage` 发到聊天；导入用 `wx.chooseMessageFile({ extension:['xlsx'] })` 选聊天里的文件。
+打开方式：导出后在**结果弹层的按钮 tap 里**调 `wx.shareFileMessage` 发到聊天，或 `wx.openDocument({ fileType:'xlsx', showMenu:true })` 本机打开（`shareFileMessage` 有「仅在点击行为时调用」的硬限制，不能放进 `showModal` 等异步回调）；导入用 `wx.chooseMessageFile({ extension:['xlsx'] })` 选聊天里的文件。
 
 ### `utils/demo.js` — 示例账本
 
 `buildDemo()` 用固定种子（`20261110`）生成可复现的近 62 天支出流水、近 3 个月工资、额外收入、4 个带初始余额的账户与当月预算。
+
+### `utils/identity.js` — 本机身份层（1.2）
+
+不依赖网络、不依赖微信登录接口；`store` 不反向依赖它，无循环引用。
+
+| 分组 | 导出函数 |
+|---|---|
+| 状态 | `init`、`state`、`activeId`、`current`、`isLoggedIn`、`list`、`guestId` / `GUEST` |
+| 流转 | `login({ nickName, avatarUrl })`、`switchTo(id)`、`logout()`、`updateProfile(patch)` |
+| 展示 | `describe()`（返回 `guest / logged` 态、当前资料、各身份账本笔数） |
+| 内部 | `persistAvatar`（临时头像转存 `USER_DATA_PATH`）、`shortCode`（本机短码）、`notifySwitch`（跨页清瞬时状态） |
+
+`login()` 首次调用走「过户」：老账本登记为第一个账号的存档，活跃数据不动；之后每次调用新建一套空白账本。`switchTo()` / `logout()` 统一走 `activate()`：先存当前存档，再载入目标存档，失败回滚且不改 `activeId`；成功后广播 `onAccountSwitch()` 给已挂载页面（`index` 清表单与确认层、`bills` / `stats` 清筛选、`mine` 刷新统计，`recurring` / `transfer` 关弹层并重建表单）。`notifySwitch()` 还会 `clearUndo()`，撤销日志不跨账号。
+
+### 1.3–1.7 新增的纯函数模块
+
+这些模块都不碰 `wx` / Storage，页面负责把值取出来传进去，便于在 Node 桩件里直接测。
+
+| 模块 | 主要导出 | 说明 |
+|---|---|---|
+| `utils/health.js` | `usage`、`archiveUsage`、`checkIntegrity`、`orphanPlan`、`applyRepair`、`report`、`byteSize`、`formatBytes` | 容量看板与引用完整性自检（缺分类 / 账户 / 标签、金额非整数分、非法日期、重复 ID、预算异常、**转账配对不完整或两边金额不一致**）。自检只报告；`orphanPlan` 只挑「连名字快照都没有」的真孤儿，`applyRepair` 返回新账单数组、不写 Storage，目标不存在或收支类型不匹配就跳过 |
+| `utils/export-files.js` | `scan`、`remove`、`isExportFile`、`kindOf`、`joinPath` | 本机导出文件白名单。文件系统对象由页面传入，路径由模块自己拼；只认 `分厘账单_*.xlsx` / `分厘账本_*.txt`，逐个 `unlinkSync`，绝不递归删目录 |
+| `utils/beancount.js` | `build`、`buildEntries`、`toBeancount`、`toLedger` | 账本导出为纯文本；`pair_id` 转账合并为一条资产间划转，不重复计入收支 |
+| `utils/rules.js` | `makeRule`、`makeTemplate`、`pickRule`、`applyRules`、`bumpHit(s)`、`bumpTemplateUse`、`templateToDraft` | 规则只预填空的分类 / 账户、补标签与备注改名，不覆盖用户已确认值；按优先级取第一条命中 |
+| `utils/insight.js` | `rollover`、`dailyAvailable`、`momCompare`、`calendarHeat`、`cashFlow`、`inMonth` | `inMonth()` 内部排除转账，滚存 / 环比 / 热力 / 现金流一次生效 |
+| `utils/recurring.js` | `makeRecurring`、`dueDates`、`dueTemplates`、`generatePayloads`、`markGenerated`、`cadenceText`、`subscriptionBoard` | 周期补记与订阅年化估算；最多一次补 12 期、小月落月末、隔周按整周推进 |
+| `utils/transfer.js` | `makePair`、`isTransfer`、`excludeTransfers`、`groupPairs`、`pairId` | 成对转账构造、统计排除与配对聚合 |
+
+`store.js` 对应新增：`exportAll()` 带 `schema` / `fields`、`importAll(text)` 兼容无 schema 的旧备份、`getUndo/clearUndo/undoInfo/undoLast/recordUndo`、`setRules/setTemplates/setRecurring`、`addTransferPair/removeTransferPair`、`generateRecurring`（账单与模板状态用一条检查点撤销同进同退）、`migrateDefaultIcons`（`icon_version: 2` 幂等迁移）、`refNames/freezeRefsFor/backfillRefNames`（1.6 名字快照）、`repairOrphans(options)`（1.7：先 `checkpointUndo` 再整本写回，撤销一次全部恢复）。
 
 ---
 
@@ -338,7 +508,7 @@ pages/*.js  ──调用──▶  utils/*.js（纯函数）  ──读写──
 
 **布局（1.1 重排：整页一屏）**：页面是 `position: fixed` 的纵向 flex，自上而下为压缩版 hero → 常驻快捷栏 → 分类区 → 数字键盘，只有分类区 `flex:1` 可伸缩（本身是 `scroll-view`，为极小屏兜底）。按样式估算总高约 976rpx，常规机型可用高约 1106rpx（已扣导航栏与 TabBar），因此账户、备注、键盘、保存按钮全部固定可见，不用上下滚动。
 
-- **hero**：预算进度条、支出/收入切换、大字金额与光标，压缩后约 288rpx；点预算条跳预算页，点「截图识别」跳 OCR 页。
+- **hero**：预算进度条、支出/收入切换、大字金额与光标，压缩后约 288rpx；点预算条跳预算页，右上角是「截图识别」与「重置」两个入口。**重置**只清「正在填的这一笔」——金额、备注、标签、已选分类与账户、收支类型、日期时间全部回到初始值，**不动任何已有账单、分类、账户、标签、预算与周期模板**，也不写 Storage。为防止误触，弹层内必须先勾选「我知道这只清空当前表单」再点「确认重置」，只点按钮会提示「请先勾选确认」。
 - **常驻快捷栏**：账户是横向滚动的 chip 列表（当前项薄荷绿高亮，点一下即切换；无账户时给出去账户管理的入口）；备注是常驻 `input`，输入即写入 `note`（最多 60 字）。两者打开小程序就在首屏，不需要滑动、也不需要点弹层。
 - **分类区**：5 列自动换行的网格，默认显示两行 10 个，超出时给「展开其余 N 个 / 收起」；标题右侧是「排序」与「管理 ›」。默认按最近使用排序，拖动过一次后按自定义固定顺序。下方一行两个小 chip 是标签与日期时间，仍用底部弹层（日期时间用 picker）。
 - **标签弹层**（1.1 重做）：**只显示当前收支类型对应的那一套**，标题写「支出标签 / 收入标签」，按最近使用倒序排列，可多选。结构只保留四层——标题行（标题 + `?` + `＋`）、标签 chip 网格、按需出现的输入行、底部「完成」：
@@ -374,30 +544,43 @@ pages/*.js  ──调用──▶  utils/*.js（纯函数）  ──读写──
 | 时间 | 「按月 / 自定义区间」分段。按月：‹ › 逐月翻 + month picker + 「回到本月 / 上个月」；自定义：起止日期（都包含、选反自动纠正）+ 近 7 天 / 本月 / 近 30 天 / 近 90 天 / 今年 |
 | 账户来源 | 全部账户 + 各账户 chip，单选 |
 | 收支类型 | 全部 / 仅支出 / 仅收入 |
-| 分类 | 多选 chip，「不限」表示留空；命中任一即可 |
-| 标签 | 多选 chip（最近用过的排前面），「不限」表示留空；命中任一即可。收支类型选「仅支出 / 仅收入」时只列对应一套标签，并清掉失效的已选标签；「全部」时两套并列、同名标签带「支 / 收」小标记 |
+| 分类 | **支出分类 / 收入分类**两个独立区块，各自多选、各自「不限」；组内命中任一即可 |
+| 标签 | **支出标签 / 收入标签**两个独立区块，各自多选、各自「不限」；组内命中任一即可，组内按最近使用排序 |
 | 备注 | 关键词输入，只匹配备注文本，留空即不限 |
+
+**分类 / 标签按收支分开管理**：两个区块各有标题、已选计数与状态文字（「可多选，留空不限」/「已选 N」/「当前收支下不可用」），同名跨套按 `id` 区分、不按名字合并，也不再用「支 / 收」小标记混排。分组「不限」只清本组、不影响另一套。收支类型切「仅支出 / 仅收入」时，另一套区块置灰禁用并自动清掉其已选分类与标签（否则两套条件取交集必然是 0 笔）；禁用区块被点到会给 toast 提示，切回「全部」后两套可同时选。条件摘要按套分开写成「支出分类 …」「收入分类 …」「支出标签 …」「收入标签 …」，角标每套各算一项。口径与 Excel 导出筛选完全一致，归属判定共用 `store.scopeOf()`。
 
 分类、标签、备注三类彼此独立，可以都不选（不限）、只指定其中一个，或任意组合；账户与收支类型同理。汇总卡片的收入/支出/结余、笔数、按日分组列表全部随条件联动。
 
-**标签收支**：保留在列表顶部，展开后列出**当前筛选条件下**出现过的每个标签的笔数、支出与收入，两套同名标签带「支 / 收」标记，点行即按该标签进一步筛选，已选标签高亮并可一键清除。统计口径基于「除标签自身外的筛选结果」，因此改时间、账户、分类、备注或收支类型时面板会同步变化，同时选中标签后面板仍可继续切换其它标签。
+**标签收支**：保留在列表顶部，展开后按**支出标签 / 收入标签**两个分区列出**当前筛选条件下**出现过的每个标签的笔数、支出与收入，点行即按该标签进一步筛选，已选标签高亮并可一键清除。统计口径基于「除标签自身外的筛选结果」，因此改时间、账户、分类、备注或收支类型时面板会同步变化，同时选中标签后面板仍可继续切换其它标签。
 
-其余：按日分组与当日小计、左滑编辑/删除（删除需 `showModal` 确认）、OCR 来源账单带「识别」角标。空状态区分「无账单」（可载入示例 / 去记一笔）与「筛选无结果」（重置全部筛选）。
+其余：按日分组与当日小计、左滑「详情 / 编辑 / 删除」（删除需 `showModal` 确认；详情弹层不截断长文本）、OCR 来源账单带「识别」角标。空状态区分「无账单」（可载入示例 / 去记一笔）与「筛选无结果」（重置全部筛选）。
+
+**就地编辑弹层（不跳首页）**：点列表或详情里的「编辑」，**不再跳到记账页**，而是在本页弹出编辑层。金额用与首页同款的缩小键盘（`utils/bill-edit.js` 复用按键规则，含两位小数与长度限制），分类 / 账户 / 收支类型 / 日期 / 标签 / 备注都在这层里改，选项取自当前账本。这样首页正在填的金额、备注、已选分类完全不受影响，也不会写 `globalData.pendingEdit`。改完点保存仍要过一次确认，确认前不落库；`updateBill()` 只覆盖用户改过的字段，`id` / `created_at` / `pair_id` 原样保留。转账账单照旧拦截，只能到「我的 → 账户间转账」整对处理。
 
 ### `stats` 统计（Tab）
 
-时间维度：周（周一至周日，箭头 ±7 天）、月（月初至月末，箭头 ±1 月）、自定义（起止 date picker，起止颠倒自动交换，趋势最多取末 62 天）；可叠加账户筛选。展示收支结余汇总、预算执行卡（总额 + 分类进度）、支出分类占比环形图（canvas 2d，绘制失败降级为色块图例）、每日趋势柱（支出/收入切换、点柱显示金额）、标签云（前 16，支出/收入两套同名标签带「支 / 收」小标记）、账户收支条。分类、标签、账户三处均可下钻到 `ledger`，带上 `start/end/accountId/title` 与对应维度 id。
+时间维度：周（周一至周日，箭头 ±7 天）、月（月初至月末，箭头 ±1 月）、自定义（起止 date picker，起止颠倒自动交换，趋势最多取末 62 天）；可叠加账户筛选。展示收支结余汇总、预算执行卡（总额 + 分类进度）、**支出分类占比环形图**（canvas 2d，绘制失败降级为色块图例）与**独立的收入分类榜**（条形）、每日趋势柱（支出/收入切换、点柱显示金额）、**支出标签榜 / 收入标签榜**（两套各自成榜、每套最多 12 个，按使用次数排）、账户收支条。分类与标签都不再混排：收入分类不进支出环形图，同名跨套标签按 `id` 分到各自的榜里，不再靠「支 / 收」小标记区分。分类、标签、账户三处均可下钻到 `ledger`，带上 `start/end/accountId/title` 与对应维度 id。
 
 ### `mine` 我的（Tab）
+
+**顶部身份卡（1.2）**：未登录 / 已登录 / 切换中三态。未登录点卡片弹「微信授权登录」sheet（`chooseAvatar` 选头像 + `type="nickname"` 填昵称）；已登录点卡片弹「切换账号」sheet，列出本机账本与所有本机账号、各自账本笔数与当前标记，可添加账号、编辑资料、退出登录。卡片下方状态条用文字与圆点颜色明确当前状态。所有身份与账本只在本机，sheet 内写清数据边界。
 
 合计余额卡（账户数 / 账单数）；5 个设置入口（账户、分类、标签、预算、截图识别，标签入口显示「支出 N / 收入 M」两套数量）；OCR 接口配置 sheet（校验 `^https://`，写入 `meta.ocr_endpoint`，留空即回到本地解析）；载入示例（已有数据时确认覆盖）；导出 JSON（`exportAll` → 剪贴板 → 提示字符数）；从 JSON 恢复（`getClipboardData` → 确认覆盖 → `importAll`）；关于页入口（v1.0）。
 
 **Excel 备份与恢复**（新，位于「备份与恢复」分区最上方，是换手机的主要通道）：
 
-- **导出**：点「导出 Excel」弹出 sheet，四个 chip 选 `近 3 个月 / 近 6 个月 / 近 1 年 / 全部`，下方实时显示这批有多少笔与起始日期。确认后 `excel-bills.buildWorkbook` 生成两页 xlsx（`账单` + `说明`），写到 `USER_DATA_PATH/分厘账单_<范围>_<yyyymmdd>.xlsx`，随后弹「发送到聊天 / 本机打开」：发送走 `wx.shareFileMessage`（发到「文件传输助手」即可长期保存），打开走 `wx.openDocument({ showMenu:true })`。
+- **导出**：点「导出 Excel」弹出 sheet，四个 chip 选 `近 3 个月 / 近 6 个月 / 近 1 年 / 全部`，并可在「筛选条件」里按条件收窄。底部常驻显示**筛选后的笔数**与条件摘要；确认后 `excel-bills.buildWorkbook` 生成两页 xlsx（`账单` + `说明`），条件写进说明页「本次导出条件」一行，文件存到 `USER_DATA_PATH/分厘账单_<范围>[_筛选]_<yyyymmdd>_<HHmmss>.xlsx`（带时分秒，同日多次导出不互相覆盖）。随后弹出**结果 sheet**，两个按钮各自直接在 tap 手势里调用 `wx.shareFileMessage`（发到「文件传输助手」即可长期保存）与 `wx.openDocument({ showMenu:true })`。
+  - **组合筛选**：`收支情况`（全部 / 仅支出 / 仅收入）、`分类`（**支出分类 / 收入分类**两个独立区块，各自多选）、`标签`（**支出标签 / 收入标签**两个独立区块，各自多选）、`账户`（多选）、`备注包含`（不区分大小写的子串匹配）、`金额区间`（按元输入，上下限填反自动对调）、`精确起止`（在时间段内再收窄，起止倒置自动纠正）、`不含账户间转账`。条件之间取交集；留空即不限；改动即时刷新笔数；可一键「清空全部筛选」。切换账号会清掉指向旧账本的 id 条件。筛选口径与账单页一致，由 `filterExportBills` 纯函数统一负责，预览与导出共用。
+  - **分类 / 标签按收支分开管理**（这是全站口径，不是导出面板独有）：每个区块有自己的标题、多选状态和「不限」（只清本组、不影响另一套），同名跨套按 id 区分、不按名字合并。收支选「仅支出 / 仅收入」时，另一套区块自动置灰禁用并清掉其已选（否则两套条件取交集必然筛出 0 笔）；切回「全部」后两套可同时选。条件摘要与 xlsx 说明页也分开写成「支出分类 …」「收入分类 …」「支出标签 …」「收入标签 …」，每项单独计数。账单页筛选、账单页标签收支面板、统计页分类/标签榜同样按这个逻辑分套，归属判定统一是 `store.scopeOf()`。
+  - **真机坑（已修）**：`wx.shareFileMessage` 官方限制「仅在点击行为时调用」，原来把它放在 `wx.showModal` 的 `success` 异步回调里，手势已失效，真机上点「发送到聊天」会静默失败；现在改为结果弹层的按钮直接触发。
+  - **0 笔不再静默**：默认「近 3 个月」筛出 0 笔时，打开面板会自动回退到「全部」；筛成 0 笔时生成按钮仍可点，并给出「清空筛选 / 选全部」的提示与快捷入口，点下去也有明确弹窗说明，不再出现「点了没反应」。写文件失败、`USER_DATA_PATH` 缺失、分享/打开失败也都有明确反馈与状态复位。
 - **导入**：点「导入 Excel」→ `wx.chooseMessageFile` 从聊天里选 `.xlsx` → `readFileSync` 读成 ArrayBuffer → 自研 zip/inflate 解包 → 按表头认列 → 弹出**预览** sheet：文件名、可导入 / 重复跳过 / 无效行三个数字、日期范围、将新建的分类/标签/账户数量、第一条无效行的原因。确认后才 `addCategory` / `addTag` / `addAccount` 补建，然后 `addBills` **一次性批量追加**（不是逐条写，几百笔也不会把 Storage 重写几百次）。
+  - **同类静默失败已修**：原来 `wx.chooseMessageFile` 不存在会直接抛异常、`success` 拿到空 `tempFiles` 时 `return` 无提示、`fail` 只弹一句「没选到文件」、`doImport` 无计划时静默 `return`。现在 API 缺失 / 调用抛错 / 拿不到路径 / 非 cancel 失败 / 非 `.xlsx` 后缀 / 空剪贴板 / 写入中断，**每一步都有明确弹窗或 toast**，主动取消仍不打扰。
+  - **粘贴表格导入（兜底通道）**：部分电脑端小程序里 `wx.chooseMessageFile` 调用后既不 `success` 也不 `fail`（表现为「点了没反应」），且不依赖任何宿主文件选择器。在 Excel / WPS 里选中含表头的数据区域复制，回本页点「粘贴表格导入」→ `wx.getClipboardData` → `parseClipboardRows` 解析 TSV（也兼容逗号分隔、引号包裹含制表符/换行/双引号的单元格）→ 走**同一个** `makeImportPlan` / `showImportPlan` / `doImport`，预览与写库口径完全一致。
+  - 写入过程整体 `try/catch`；中断时如实说明「已写入部分不会自动回滚」并引导到「数据健康 → 撤销上一步」核对，不谎称事务回滚。
 - 判重：先比 `记录ID`（同机重复导入同一份文件时全中），没有 ID 或换机后 ID 不同时，退回「日期+时间+收支+金额+分类名+账户名+备注」的组合键；预览里的「重复跳过」就是这个数。
-- 不支持 `.xls` 与 `.csv`（会提示先在 Excel 里另存为 `.xlsx`）；解析失败会说明原因而不是静默失败。
+- 不支持 `.xls` 与 `.csv`（会提示先在 Excel 里另存为 `.xlsx`，或直接改用「粘贴表格导入」）；解析失败会说明原因而不是静默失败。
 
 **清空保护密码**：数据区新增「清空保护密码」行（显示已设置 / 未设置）。未设置时点「清空全部数据」只会提示先设置密码；设置需 4–32 位并两次确认。已设置时，清空会先弹出密码校验 sheet，密码错误给出提示且不改动数据；校验通过后仍有红色二次确认，确认才执行 `resetAll()`。修改密码或关闭保护都需要先输入原密码。密码哈希在本机 `meta` 里，`resetAll` / `importAll` / `applySeed` 都会保留它；忘记密码没有找回入口，需先导出 JSON 备份，再通过微信「设置 → 通用 → 存储空间」清理本小程序后重新进入。
 
@@ -405,7 +588,7 @@ pages/*.js  ──调用──▶  utils/*.js（纯函数）  ──读写──
 
 ### `ocr` 截图识别
 
-相册/拍照选图（`chooseMedia`，降级 `chooseImage`），复制到 `USER_DATA_PATH` 持久化；已配端点时显示「识别这张截图」。粘贴文字区可一键填入示例文本。解析结果进入核对卡：金额、收支切换、备注、分类/账户 picker、时间、缺失字段提示；**备注默认填「付款对象 + 交易单号」**（白底带边框的输入框，可直接改，最多 60 字）。确认后写 `globalData.pendingDraft` 并 `switchTab` 回记账页自动回填；也可「手动记」或「再试一次」。底部保留最近 5 条识别记录，可点开编辑。
+相册/拍照选图（`chooseMedia`，降级 `chooseImage`），复制到 `USER_DATA_PATH` 持久化；已配端点时显示「识别这张截图」。粘贴文字区可一键填入示例文本。解析结果进入核对卡：**大字金额是可改输入框**（`type="digit"`，失焦归一化；填表时为空会拦住）、优惠订单下方显示「优惠前 / 优惠 / 按实付」提示、收支切换、备注、分类/账户 picker、时间、缺失字段提示；**备注默认填「付款对象 + 交易单号」**（白底带边框的输入框，可直接改，最多 60 字）。确认后写 `globalData.pendingDraft` 并 `switchTab` 回记账页自动回填；也可「手动记」或「再试一次」。底部保留最近 5 条识别记录，可点开编辑。
 
 ### `ledger` 明细下钻
 
@@ -414,9 +597,18 @@ pages/*.js  ──调用──▶  utils/*.js（纯函数）  ──读写──
 ### `accounts` / `categories` / `tags` / `budget`
 
 - **账户**：列表显示名称、类型、初始余额、实时余额、默认标记；新增/编辑 sheet 支持类型 picker 与初始余额；可设为默认（写 `meta.default_account`）；有关联流水时拒绝删除。
-- **分类**：支出/收入分段；按最近使用排序并显示本月预算与账单数；编辑支持名称、emoji 图标、类型、本月预算（仅支出）；同名校验；删除时若有关联账单则拒绝。保存分类预算会同步 `setBudget` 当月记录。
+- **分类**：支出/收入分段；按最近使用排序并显示本月预算与账单数；编辑支持名称、单字图标（用户自定义仍可自由填写）、类型、本月预算（仅支出）；同名校验；删除时若有关联账单则拒绝。保存分类预算会同步 `setBudget` 当月记录。
 - **标签**：顶部「支出标签 / 收入标签」分段切换两套独立内容，从记账页跳入时按 `?type=` 直接打开对应一套，标题同时显示「支出 N 个 · 收入 M 个」。每套都按最近使用倒序（`last_used_at`）并显示「最近 MM-DD · N 笔 · 合计」或「还没用过」；底部「＋ 新增支出/收入标签」新增到当前套、点行改名（重名只在本套内校验）、行内 × 或编辑弹层的「删除」都只影响当前套，从所有账单摘除该标签但保留账单。
-- **预算**：月份 picker、总预算、逐支出分类额度（0 = 不设）、实时执行预览进度条与超支变色；`_dirty` 标记防止 `onShow` 覆盖未保存的输入。
+- **预算**：月份 picker、总预算、逐支出分类额度（0 = 不设）、实时执行预览进度条与超支变色；「滚存上月结余」开关写 `carry_over`；`_dirty` 标记防止 `onShow` 覆盖未保存的输入。
+
+### 1.3–1.7 新增页面
+
+- **`health` 数据健康**：每个 key 的体积与条目数、总容量百分比与分级建议、各账号存档体积与笔数、异常清单（最多显示 8 条）、撤销状态、Beancount / ledger 格式切换与复制 / 存文件。自检只报告不自动修数据；真孤儿单独给「批量修复失效引用」弹层（分别选支出 / 收入分类与账户，预览将执行的动作，二次确认后写库并生成检查点）；「本机导出文件」列出数量、占用与最近 5 个文件，二次确认后按白名单清理，撤销检查点不参与。
+- **`rules` 规则与模板**：两段分段控件。规则可增删改、启停、一键载入常用规则（按分类名匹配本机 id）；模板可增删改、点「用」把内容写进 `pendingDraft` 后跳回记账页；「复制上一笔」取全库最新一笔（按日期时间倒序）生成草稿。草稿仍需用户核对保存。
+- **`recurring` 周期账单与订阅**：模板段列出待补记期数与合计、逐条或全部补记（弹窗确认后才落库）、模板 CRUD / 启停；订阅段展示年化估算与按商户聚合的扣费间隔、预计下次扣费日。补记写入的账单带 `source: 'recurring'` 与 `recurring_id`。
+- **`transfer` 账户间转账**：账户余额一览、成对转账录入（金额 / 转出 / 转入 / 日期 / 备注，可一键交换方向）、转账记录与整对删除。表单校验同账户、金额 ≤ 0、账户已删除。
+- **`guide` 使用说明**：纯静态页，**七节**手风琴（周期账单、订阅看板、账户间转账、撤销上一步、数据健康、删除与改名后的历史账单、规则与模板），每节统一写「这是什么 / 怎么用 / 怎么改 / 怎么清理」四段。支持 `?key=` 直达某一节（`recurring` / `board` / `transfer` / `undo` / `health` / `refs` / `rules`）与「全部展开 / 收起」。`refs` 一节如实写明：**删除 → 历史保留当时的名字；改名 → 历史按 id 跟着显示新名**；若以后要让改名不影响历史，应加别名解析层而不是回写账单。不读写任何数据，也不发起网络请求；入口在「我的」账本设置底部、周期页顶部与数据健康页。
+- **首页 / 统计页 / 我的页接线**：首页在有到期期数时显示一条提示横幅（只提示、不自动写库）；「我的」账本设置增加两个入口并显示待补记期数与转账笔数；统计页汇总下注明「已排除 N 笔账户间转账」，本期洞察卡可跳订阅看板。
 
 ### `about` 关于
 
@@ -447,6 +639,19 @@ Content-Type: application/json
 
 返回文字的读取兼容四种形式：纯字符串、`{ text }`、`{ data: { text } }`、`{ words: [{ words }] }`。取不到文字或请求失败时提示改用路径 A。
 
+### 金额口径：按实付记账
+
+用了优惠券 / 立减 / 抵扣的订单，账本只记**实际付出的钱**，与微信、支付宝、银行卡截图一视同仁：
+
+| 截图里的字段 | 用途 |
+|---|---|
+| `-4.88`、`¥4.88`、`实付 4.88`、`支付金额 4.88`、`支出人民币4.88元` | **写入账本** |
+| `订单金额 5.00`、`商品金额 5.00`、`原价`、`应付金额` | 只作核对参考，不写账本 |
+| `到店支付立减券 -0.12`、`优惠 0.12`、`抵扣`、`券` | 只作核对参考，不写账本 |
+| `余额 1234.56`、尾号、积分、订单号、支付时间 | 完全忽略 |
+
+若截图里压根没有实付金额、只有订单金额与优惠，则按 `订单金额 − 优惠` 推算并提示「请核对」。核对页的大字金额可直接改，改完再填入表单；填入时金额为 0 或不合法会拦住。示例见 `utils/ocr-parse.js` 的 `SAMPLE_DISCOUNT` / `SAMPLE_WECHAT_COUPON` / `SAMPLE_BANK_SMS` / `SAMPLE_DERIVE`。
+
 ### 接入清单
 
 1. 准备一个已备案域名下的 HTTPS 服务，接收 base64 图片并调用任意厂商 OCR，返回 `{ "text": "识别出的文字" }`。鉴权密钥放在服务端，**不要写进小程序前端**。
@@ -470,21 +675,27 @@ Content-Type: application/json
 - **动效**：`.enter` 入场动画，并通过 `prefers-reduced-motion` 降级。按钮有统一按压反馈。
 - `assets/tab/` 的 8 张图标为极简实心几何 PNG（普通/选中各 4 张），由 `tools/gen-icons.js` 生成。
 
+**1.2 精修**：新增 `--surface-3`、`--line-soft`、`--tap`、`--r-xl`、`--shadow-sm/md` 等层级变量；卡片加极淡描边与阴影、主按钮加轻投影；字阶补齐 `.display` / `.caption`；`.chip` / `.segment` / `.picker-row` / `.line-item` 与所有可点行统一按压反馈；空状态图标、标题、描述、行动按钮重排为一套层级；`.sheet` 加顶部阴影（仍不含 transform / animation）；新增 `max-width: 340px`（收紧版心与卡片内边距）与 `min-width: 480px`（放大版心）两档适配，以及 `prefers-reduced-motion` 降级。11 个页面（当时全部页面）的 `.page-tail` 统一为 `calc(N rpx + env(safe-area-inset-bottom))`，`.manage-head` / `.fab` / `.list-card` 也统一。所有改动只加反馈与层次，不动首页一屏布局与真机输入适配链路。
+
 ---
 
 ## 10. 数据备份与隐私
 
 ### 备份与恢复
 
-- **导出**：`我的 → 导出 JSON` → `exportAll()` 生成含 `app/version/exported_at/bills/categories/tags/accounts/budgets` 的格式化 JSON → `wx.setClipboardData` 写入系统剪贴板，用户自行粘贴到备忘录/文件。
-- **恢复**：`我的 → 从 JSON 恢复` → `wx.getClipboardData` → 确认覆盖 → `importAll()`。校验 `BAD_JSON` / `BAD_SHAPE`，缺失的列表回落到默认值。
-- **清空**：`我的 → 清空全部数据` 需先设置并通过清空密码校验，再二次确认；`resetAll()` 删除全部 6 个 key 后重新初始化，但保留 `meta.clear_password_hash`。密码不写入导出 JSON，因此备份文件不含密码。
+- **导出**：`我的 → 导出 JSON` → `exportAll()` 生成含 `app/version/schema/exported_at/fields` 与 `bills/categories/tags/accounts/budgets/rules/templates/recurring` 的格式化 JSON → `wx.setClipboardData` 写入系统剪贴板，用户自行粘贴到备忘录/文件。导出前会跑一次引用完整性自检并提示按账号分别备份。
+- **恢复**：`我的 → 从 JSON 恢复` → `wx.getClipboardData` → 确认覆盖 → `importAll()`。校验 `BAD_JSON` / `BAD_SHAPE`，缺失的列表回落到默认值；无 `schema` 的老备份里新 key 一律回到空数组，避免把别的账号的规则 / 订阅误带进来。恢复后同样跑自检。
+- **纯文本**：`数据健康 → 纯文本账本` 可复制或另存 Beancount / ledger `.txt`；成对转账合并为资产间划转。
+- **清空**：`我的 → 清空全部数据` 需先设置并通过清空密码校验，再二次确认；`resetAll()` 删除 `K` 里全部活跃 key（1.5 共 11 个）后重新初始化，但保留 `meta.clear_password_hash`，也**不动其它账号的存档**。密码不写入导出 JSON，因此备份文件不含密码。
+- **撤销**：最近 20 条日志，`我的 → 撤销上一步` 或数据健康页均可触发；切换 / 登录 / 退出账号会清空日志，避免跨账号撤销。
 
 ### 隐私口径（可直接用于隐私指引 / 提审说明）
 
-> 用户记录的收支账本及分类、标签、账户、预算等数据均保存在用户设备本地，不上传服务器、不进行跨设备同步；用户主动导出时经系统剪贴板以 JSON 文本带出。截图图片保存在小程序本地文件目录，仅在用户自行配置识别服务时临时上传。
+> 用户记录的收支账本及分类、标签、账户、预算等数据均保存在用户设备本地，不上传服务器、不进行跨设备同步；用户主动导出时经系统剪贴板以 JSON 文本带出。截图图片保存在小程序本地文件目录，仅在用户自行配置识别服务时临时上传。小程序提供的「微信授权登录」仅使用微信前端的头像选择与昵称填写能力，头像与昵称同样只保存在设备本地，**不调用微信登录接口、不获取 openid / unionid、不建立服务端账号、不上传任何用户信息**；本机账号只是本机账本的分桶标识，不登录也可使用全部功能。自动分类规则、常用模板、周期账单模板、订阅看板、撤销日志与账户间转账配对同样只在设备本地读写；周期账单没有后台定时或推送，补记必须经用户确认。
 
-代码涉及三类需在《用户隐私保护指引》中声明的信息类型：**剪贴板**（`mine.js` 导出复制 / 导入粘贴）、**选中的照片或视频**（`ocr.js` 选支付截图）、**摄像头**（拍照）。全工程无内容发布、分享、评论或多用户访问，用户生成内容场景声明应为「不包含 UGC」，且工程未调用任何内容安全接口，不应勾选「使用平台建议的内容安全 API」。
+**1.2 新增的合规动作（重要）**：调用 `chooseAvatar` / `type="nickname"` 属于「收集用户信息」的前端能力，尽管数据不离开设备，仍需在 mp 后台《用户隐私保护指引》中**补声明「用户信息（微信昵称、头像）」**，用途写「用于在本机展示账号身份，仅保存在用户设备本地，不上传服务器」。原本声明的 **剪贴板**（`mine.js` 导出复制 / 导入粘贴）、**选中的照片或视频**（`ocr.js` 选支付截图）、**摄像头**（拍照）三类保持不变，合计四类。服务内容声明仍为「不包含 UGC」，无需内容安全接口；登录入口不是账号体系，不提供测试账号。
+
+代码涉及的信息类型由此从三类变为四类；全工程无内容发布、分享、评论或多用户访问，用户生成内容场景声明应为「不包含 UGC」，且工程未调用任何内容安全接口，不应勾选「使用平台建议的内容安全 API」。
 
 ### 已知的数据风险
 
@@ -499,16 +710,22 @@ Content-Type: application/json
 ### 校验命令
 
 ```bash
-node tools/smoke.js                       # 11 页生命周期与主要交互（含 Excel 往返）
-node tools/check-pages.js                 # WXML 配对 + 事件处理函数存在性
+node tools/smoke.js                       # 16 页生命周期与主要交互（含 Excel 往返与组合筛选、账号隔离、转账、周期补记）
+node tools/check-pages.js                 # WXML 配对 + 事件处理函数存在性（页面清单读 app.json）
 node --check <file>.js                    # 单文件语法
 node -e "JSON.parse(require('fs').readFileSync('app.json','utf8'))"   # JSON 校验
 node tools/gen-icons.js                   # 重新生成 Tab 图标
 ```
 
-v1.1.0 基准实测：冒烟测试 PASS（11 页）、`tools/check-pages.js` VALIDATION OK（11 页 WXML 配对与事件处理函数）、全部 JSON 解析正常、全部 JS 通过 `node --check`、11 个页面四件套齐全、8 张 PNG 文件头有效。
+v1.1.0 基准实测（历史记录）：冒烟测试 PASS（11 页）、`tools/check-pages.js` VALIDATION OK（11 页 WXML 配对与事件处理函数）、全部 JSON 解析正常、全部 JS 通过 `node --check`、11 个页面四件套齐全、8 张 PNG 文件头有效。
+
+1.3–1.7.5 工作副本实测：`SMOKE: PASS (16 pages)`、`VALIDATION OK`（16 页）、全部 JS 通过 `node --check`、全部 JSON 解析正常、16 个页面四件套齐全、WXSS 括号配对通过。三批专项用例清单见 §3「本地自检」。1.6 追加「已删除分类/标签的账单——冻结名字、导出占位、回导不猜」；1.7 追加 5 组：真孤儿批量修复（不猜 / 不碰归档 / 类型匹配 / 检查点撤销）、修复弹层交互、导出文件白名单扫描与清理、数据健康页看板与二次确认清理、删除文案 / 说明页 / 筛选不残留静态护栏；1.7.1 追加 2 组：文本格式样式与往返读值（表头粗体 / 金额数值 / 空单元格继承 / 无可见前缀）、三页日期列文本化 + 已被改成日期序列号的历史文件仍可回导；1.7.2 追加 2 组：判重分级（本机 0/1/2 笔 × 文件 2/2/3 笔的按条数抵扣、同批次合法重复、ID 冲突、三策略与旧参数兼容）、0 笔可导入时的原因分布 / 明细 / 一键切换全部导入并写库；1.7.3 追加 3 组：18 种时间写法与 12 种日期写法归一（含带小数的日期序列号不偏天）、「混合格式导入 → 写完整时间戳 → 展示 09:51 → 导出 HH:MM → 去 ID 回导仍能判重」全链路、历史脏 `time` 迁移 3 笔且幂等 / 所有写入口与编辑表单收口 / 账单页接线；1.7.4 追加 2 组：点号 / 纯整点写法解析（含既有小数与序列号不回归）、「`10.00` → 计划 `10:00` → 写库 `10:00:00` → 界面 `10:00` → 导出 `10:00` → 去 ID 回导判重」全链路，以及时间兜底显性化（看不懂的时间报行号与原值、空时间计数、12:00 旧记录疑似提示、页面与说明页接线）；1.7.5 追加 6 组：确认层字段 / 金额边界 / 英文收支值 / 交易单号归一、转账分类占位排除与 4 种坏配对、编辑保留已删标签 + 写失败原子性 + 撤销不假成功、账号切换写 state 失败回滚、xlsx 行号 / 自闭合空行 / 1904 标志与导入接线、OCR 方向噪声词。`check-pages.js` 另新增 WXML 字段引用静态护栏（反向验证能抓到 8 处 `editConfirm.xxx`）。
 
 1.1 版冒烟测试在原有交互之外新增用例：`bills custom range + tag breakdown`、`bills unified sheet defaults + category/note/account`（默认本月且无生效条件、弹层内逐月翻与回到本月、分类多选命中任一、备注关键词、账户来源、条件摘要与角标、组合筛选、重置回本月）、`tag breakdown follows active filters`（标签收支随其它筛选条件收窄、选中标签后面板仍可切换），`mine clear-password guard` / `clear-all`（未设密码不放行、错误密码被拒且数据不变、正确密码才清空、清空后密码保留、`applySeed`/`importAll` 后密码保留），以及 `index keypad + save`（保存不写库、确认层明细正确、取消不写库且表单保留、确认后才新增）、`index edit requires confirmation`（编辑也弹确认、取消不改数据、确认不新增账单）、`index quick bar: account chips + note keyboard switch`（账户 chip 直接切换、备注输入即写入、`blur` 先于 `tap` 时点「完成」不会重新唤起输入法、保存时自动收起输入法、只失焦时延迟恢复数字键盘）。此后又新增：`tags: recent-first order + add/delete`（两套各自排序、记账页与管理页的增删）、`tags: 支出/收入两套独立，管理与排序规则一致`（同名跨两套允许 / 本套内拒绝、切换收支清空另一套已选标签、弹层新增只落当前套、管理页按 `?type=` 打开对应套、删除一套不影响另一套、账单筛选切换收支时收窄候选并清理失效选中）、`tags: 旧版无 type 数据迁移`（按账单引用归套、两栖标签拆成两份并改挂收入账单、迁移幂等、`resetAll` 恢复两套默认值）。全部 PASS（11 页）。
+
+1.2 新增 6 组用例：`identity: first login carries over existing local bills`（老账本过户、不复制不丢失、游客身份重置为空白）、`switching isolates whole ledger`（A/B 两套账本切换后互不串号、账单不重复不丢失、分类与账户引用自洽）、`logout -> guest ledger`（退出后未登录仍可记账、重新登录不新建账号、游客与账号账本各自保留）、`mine page three states`（未登录/切换中/已登录三态与切换弹层流转）、`switch clears stale drafts and filters`（清掉跨账号编辑草稿、未提交核对层与旧筛选 id）、`local-only profile`（静态校验新增模块无 `wx.login` / `wx.request` / 云开发调用，且资料里没有 openid 类字段）。另补 `ocr-parse: 优惠券订单按实付金额记账`：支付宝 / 微信 / 银行短信 / 仅订单+优惠推算四种版式都应为 4.88 而非 5.00，覆盖拆行、同行多金额、余额与积分排除、千分位，以及核对页的实付提示、金额就地修改与空金额拦截。全部 PASS（11 页）。
+
+**全站「分类 / 标签按收支分开管理」一轮**：归属判定收敛到 `store.scopeOf()`（`tagType` 成为别名），导出面板、账单页统一筛选、账单页标签收支面板、统计页分类榜与标签榜全部改为两套分区展示；实测 `SMOKE: PASS (16 pages)`、`VALIDATION OK`（16 页 WXML）、全部 JS `node --check` 通过。
 
 ### 发布通道（重要）
 
@@ -528,11 +745,11 @@ v1.1.0 基准实测：冒烟测试 PASS（11 页）、`tools/check-pages.js` VAL
 > 以下是发布准备事项与当时的状态记录，**不是实时后台状态**；实际操作前请在微信公众平台复核。
 
 1. **小程序备案**必须完成，是**提审与发布的共同硬阻断**：备案期间开发版、体验版可用，代码也随时能上传，但「提交审核」对新注册小程序同样会校验备案状态，备案号下发后才能提审与发布。
-2. **《用户隐私保护指引》**：声明剪贴板、选中的照片或视频、摄像头三类信息类型及用途（mp 后台「服务内容声明」已提交）。
+2. **《用户隐私保护指引》**：声明剪贴板、选中的照片或视频、摄像头三类信息类型及用途（mp 后台「服务内容声明」已提交）。**1.2 新增的 `chooseAvatar` / `nickname` 还需补声明「用户信息（微信昵称、头像）」**，否则真机可能报 `api scope is not declared in the privacy agreement`；补全前不要上线带登录入口的版本。
 3. **服务内容声明**：用户生成内容场景选「不包含 UGC」；本小程序无支付与订单流程，订单中心 path 无需设置（均已提交）。
 4. **四处一致**：后台名称（简易分账记账）、简介、服务类目（选工具类，勿选金融/财务）、备案备注；备注写具体服务内容与「不涉及支付、理财、借贷、金融资讯」等边界，不用营销语。
-5. **真机预览**：重点测相册/摄像头选图、剪贴板粘贴解析、保存后重开数据是否还在。自 2023-10-17 起微信提供**官方统一隐私授权弹窗**：后台配置好《用户隐私保护指引》并声明对应信息类型后，无需在 `app.json` 写 `__usePrivacyCheck__`，也无需自行实现 `wx.requirePrivacyAuthorize` / `wx.onNeedPrivacyAuthorization`。工程保持零适配代码是有意为之；真机上若报 `api scope is not declared in the privacy agreement` 或接口被禁用，说明后台指引的信息类型没声明全，去「设置 → 服务内容声明 → 用户隐私保护指引」补齐即可，**不要为此在前端加弹窗**。
-6. **提审**：功能页面 `pages/index/index`；重要业务页面组数 ≤ 5；功能说明里主动写明「纯本地记账工具，数据仅存设备本地，不上传服务器，不提供内容发布、分享、评论或多用户访问」，降低被机械判定为社交类的概率。测试账号入口首次提交时不显示，平台判别需要时才返回原界面让补；本小程序无登录、无账号体系，通常无需提供，若被打回按提示补即可。审核通过后**需手动点「发布」**才会上线（托管通道由第三方平台代执行）；备案号由平台自动展示在「更多资料」页，无需在页面代码里挂。
+5. **真机预览**：重点测相册/摄像头选图、剪贴板粘贴解析、保存后重开数据是否还在，**1.2 还要测微信头像选择 / 昵称填写、登录→切换→退出后各自账本是否正确**。自 2023-10-17 起微信提供**官方统一隐私授权弹窗**：后台配置好《用户隐私保护指引》并声明对应信息类型后，无需在 `app.json` 写 `__usePrivacyCheck__`，也无需自行实现 `wx.requirePrivacyAuthorize` / `wx.onNeedPrivacyAuthorization`。工程保持零适配代码是有意为之（1.2 的头像／昵称能力同样由官方统一弹窗覆盖，不需要在前端加隐私弹窗）；真机上若报 `api scope is not declared in the privacy agreement` 或接口被禁用，说明后台指引的信息类型没声明全，去「设置 → 服务内容声明 → 用户隐私保护指引」补齐即可，**不要为此在前端加弹窗**。
+6. **提审**：功能页面 `pages/index/index`；重要业务页面组数 ≤ 5；功能说明里主动写明「纯本地记账工具，数据仅存设备本地，不上传服务器，不提供内容发布、分享、评论或多用户访问」，降低被机械判定为社交类的概率。**1.2 起「我的」页有「微信授权登录」入口，但它是本机账号分桶、不联网、不换取 openid，不登录也能使用全部功能**；测试账号入口首次提交时不显示，若平台判别需要，说明「无需账号即可使用全部功能，登录仅用于本机区分多套账本」，不要提供服务端测试账号。审核通过后**需手动点「发布」**才会上线（托管通道由第三方平台代执行）；备案号由平台自动展示在「更多资料」页，无需在页面代码里挂。
 7. **OCR 端点**：若启用，需登记 request 合法域名；`urlCheck: false` 仅用于本地调试。
 
 ### 版本号
@@ -547,12 +764,14 @@ v1.1.0 基准实测：冒烟测试 PASS（11 页）、`tools/check-pages.js` VAL
 
 | 引用 | 状态 | 用途 |
 |---|---|---|
-| `main` | 已推送到 GitHub 私有仓库 | 提审基线分支，不直接开发 |
+| `main` | 已推送到 GitHub 私有仓库 | 主分支；2026-11-15 已合入 1.2.0-dev ~ 1.7.5-dev 全部开发内容，**不再与 `v1.1.0` 标签一致** |
 | `v1.1.0` | 附注标签（**当前上线提审基准**） | 待审核/待发布版本：输入框修复、拖动排序、标签双轨、Excel 导入导出 |
 | `v1.0.0` | 附注标签（历史首版基线） | 首版快照，仅用于回滚 |
-| `dev` | 已推送，功能开发分支，已追平 `main` | 长期开发分支，不每轮新建；新功能在此开发，合并回 `main` 后按下方规则快进同步 |
+| `dev` | 已推送，长期开发分支，已快进追平 `main` | 不每轮新建；新功能在此开发，合并回 `main` 后按下方规则快进同步 |
 
-> 工作目录当前在 `main`，即 `v1.1.0` 的内容：应用卡 `localDir` 指向的目录就是提审基准，预览面板与体验版看到的就是这版代码。要改功能请切回 `dev`，改完合并再打新标签。
+> 2026-11-15 已把 1.2.0-dev ~ 1.7.5-dev 的工作副本改动一次性提交到 `dev`，再 `--no-ff` 合并回 `main`，并把 `dev` 快进追平；**未打新标签、未提审**。工作目录停在 `main`，内容是合并后的最新代码。
+>
+> ⚠️ 应用卡读的是 `localDir` 目录里的**当前文件内容**、不认识 Git 分支。备案审核与上传仍按 `v1.1.0` 提审基准，必须先用 `git worktree add ../grjz-release v1.1.0` 检出干净基线并把应用卡 `localDir` 指过去；直接上传当前目录会把本机账号登录入口等 1.2+ 新功能打进提审包。
 
 > `v1.1.0` 标签指向包含 `README.md` 的文档提交，下载该标签的源码包即可获得完整文档与发布基准代码；线上提审、体验版分享、日后回滚都以它为准。
 
@@ -580,27 +799,39 @@ git checkout main                              # 工作目录回到提审基准�
 
 | 版本 | 标签 | 提交 | 打标日期 | 内容 | 当前状态 |
 |---|---|---|---|---|---|
+| 1.7.5-dev | *未打标签* | — | 2026-11-15 | 全项目审视批处理：编辑确认层 8 处字段错位、导出金额上限空格被当成 0 元、转账分类占位误报 + 修复误改、编辑丢已删除标签快照、写失败原子性与账号切换回滚、撤销假成功、英文收支值与交易单号归一、xlsx 行号 / 自闭合空行 / 1904 日期系统、转账配对四项校验、OCR 方向噪声词；`check-pages` 增加 WXML 字段引用护栏；新增 6 组回归用例 | 已合入 `main` / `dev`，未打标签 |
+| 1.7.4-dev | *未打标签* | — | 2026-11-15 | 修复 Excel 里 `10.00` 被当成「时间看不懂」而静默补 `12:00`：`clockOf` 补齐点号 / 纯整点写法；`planImport` 返回 `timeUnknownRows` / `timeBlank` / `timeSuspects`，导入预览显式列出问题行、改写法建议与「疑似 12:00 旧记录」提示；导出说明页与导入说明同步；新增 2 组回归用例 | 已合入 `main` / `dev`，未打标签 |
+| 1.7.3-dev | *未打标签* | — | 2026-11-14 | 修复导入后账单时间 `NaN:NaN`：新增 `utils/bill-time.js` 统一时钟口径、Excel 日期时间全写法归一、导入写完整时间戳 / 导出写 `HH:MM`、判重键跨格式归一、全站写入与展示收口、历史脏 `time` 幂等迁移（启动 / 恢复备份 / 示例 / 账单页 onShow）；新增 3 组回归用例 | 已合入 `main` / `dev`，未打标签 |
+| 1.7.2-dev | *未打标签* | — | 2026-11-14 | 导入分级判重（按内容键条数抵扣、稳定 ID / 单号 / 冲突分类统计、`duplicateMode` = smart / id / off）、预览页重复处理方式与原因明细、0 笔可导入时明确反馈与一键切换；说明页与常见问题同步；新增 2 组回归用例 | 已合入 `main` / `dev`，未打标签 |
+| 1.7.1-dev | *未打标签* | — | 2026-11-14 | Excel 导出日期 / 时间等文本列改为显式文本格式（`numFmtId=49` + `quotePrefix`，`textCols` 配置、空单元格继承），修复编辑后被 Excel / WPS 重新解析成日期序列号 / 时间小数导致格式混排；金额列保持数值；说明页补充口径与边界；新增 2 组回归用例 | 已合入 `main` / `dev`，未打标签 |
+| 1.7.0-dev | *未打标签* | — | 2026-11-14 | 真孤儿批量修复（`orphanPlan` / `applyRepair` / `repairOrphans`，显式选目标 + 二次确认 + 检查点撤销）、`utils/export-files.js` 本机导出文件看板与白名单清理、删除确认文案显性化、说明页新增「删除与改名后的历史账单」、导出弹层关闭后清空筛选、导入自动建分类去 emoji | 已合入 `main` / `dev`，未打标签 |
+| 1.6.0-dev | *未打标签* | — | 2026-11-13 | 账单引用名快照（写入冻结 / 删除归档 / 老数据幂等回填）、Excel 导出显式占位与「引用异常」页、回导不猜默认值、自检区分 ARCHIVED / MISSING、账单详情弹层与就地编辑、首页表单重置、使用说明页 | 已合入 `main` / `dev`，未打标签 |
+| 1.5.0-dev | *未打标签* | — | 2026-11-13 | 周期账单与订阅看板、账户间转账（成对账单 + `pair_id`）、统计口径统一排除转账、无障碍点击区与对比度、默认分类图标去 emoji 与 `icon_version: 2` 迁移；新增 `pages/recurring`、`pages/transfer` | 已合入 `main` / `dev`，未打标签 |
+| 1.4.0-dev | *未打标签* | — | 2026-11-13 | 规则引擎与常用模板、中文账单导入向导、预算滚存与日均可用、环比 / 日历热力 / 现金流；新增 `pages/rules` | 已合入 `main` / `dev`，未打标签 |
+| 1.3.0-dev | *未打标签* | — | 2026-11-13 | 数据韧性：schema 化导出、增量撤销与检查点、数据健康页、一致性自检、Beancount / ledger 导出、按账号备份提醒；新增 `pages/health` | 已合入 `main` / `dev`，未打标签 |
 | **1.1.0** | `v1.1.0` | `6fdd23d` | 2026-11-11 | 安卓输入框渲染修复、分类 5 列网格与拖动排序、支出/收入标签双轨、标签弹层重做、OCR 备注「付款对象 + 交易单号」、Excel 导出导入、自研 zip/xlsx | **上线提审基准**（备案审核中，尚未提审） |
 | 1.0.0 | `v1.0.0` | `c229c00` | 2026-11-10 | 首版：11 页本地记账闭环（记账 / 账单 / 统计 / 预算 / 截图识别 / 账户分类标签 / 关于） | 已被 1.1.0 取代，仅留作回滚 |
 
 **版本号规则**：只修 bug、不动数据结构与页面结构 → 第三位 +1（`1.1.1`）；加功能或改数据结构（含 Storage key、账单字段）→ 第二位 +1（`1.2.0`），并按 §13「合规红线」的要求写 Storage 迁移；**每次上传时在发布界面填的版本号必须与打的标签一致**，否则日后无法从版本号反查代码。
 
+> `1.2.0-dev` ~ `1.7.5-dev` 于 2026-11-15 一次性提交到 `dev` 并合并回 `main`，共用同一次功能提交，提交列因此统一记为「—」，**未打标签**。它们是后续版本的候选，不是 `v1.1.0` 的一部分。`about` 页显示的版本号仍沿用提审基准口径，未随开发内容改动。要按 `v1.1.0` 上传，请用 `git worktree add ../grjz-release v1.1.0` 检出干净目录，避免应用卡 `localDir` 把 1.2+ 新功能打进提审包。
+
 ### 提审与上线清单
 
 | 步骤 | 状态 | 说明 |
 |---|---|---|
-| 1. 代码冻结在提审基准 | 已完成 | `v1.1.0` 已打标签并推送，`main` 与标签代码一致 |
-| 2. 本地校验 | 已完成 | `node tools/smoke.js` PASS（11 页）、`node tools/check-pages.js` VALIDATION OK |
+| 1. 代码冻结在提审基准 | 已完成（基准在标签） | `v1.1.0` 已打标签并推送、内容冻结；**`main` 已合入 1.2+ 开发内容，与标签不再一致**，提审请用标签 worktree |
+| 2. 本地校验 | 已完成 | 提审基准 `node tools/smoke.js` PASS（11 页）、`node tools/check-pages.js` VALIDATION OK；合并后的 `main` 另测 `SMOKE: PASS (16 pages)` / `VALIDATION OK`（16 页） |
 | 3. 应用卡指向提审目录 | 已完成 | `.wbapp_S4BuoHwarePYtgWkPB1U5o.genie` → `localDir: D:\workbuddy_workspace\grjz` |
 | 4. 小程序备案 | **进行中** | 已提交、等审核。备案号下发前「提交审核」必被拦，这是当前唯一硬阻塞 |
-| 5. 隐私指引 / 服务内容声明 | 已完成 | 剪贴板、相册、摄像头三类信息类型已声明；UGC 选「不包含」；无支付故订单中心 path 不设 |
+| 5. 隐私指引 / 服务内容声明 | **1.1.0 已完成，1.2 需补** | 剪贴板、相册、摄像头三类信息类型已声明；UGC 选「不包含」；无支付故订单中心 path 不设。**1.2 登录入口还需补「用户信息（微信昵称、头像）」** |
 | 6. 上传代码 | 待办 | 备案下发后在应用卡「分享」通道上传，版本号填 `1.1.0`，备注按 §11「版本号」 |
 | 7. 生成体验版真机自测 | 待办（**现在就能做**） | 与备案并行，不必等；重点测输入框渲染、分类拖动、标签两套、Excel 导出后重新导入 |
 | 8. 提交审核 | 待办 | 需备案号；功能页面 `pages/index/index`，功能说明按 §11 第 6 条口径 |
 | 9. 审核通过后点「发布」 | 待办 | 审核通过不等于上线，需在托管通道手动发布 |
 | 10. 发布后回填线上版本号 | 待办 | 在版本台账补一行「已上线 + 日期」，并核对线上版本号 = `1.1.0` |
 
-> 现状一句话：**除了等备案，只有「上传 + 生成体验版自测」还能推进**；代码侧不需要再改，`main` 保持冻结，新功能一律在 `dev` 做。
+> 现状一句话：**除了等备案，只有「上传 + 生成体验版自测」还能推进**；提审基准是 `v1.1.0` 标签而非 `main`，`main` / `dev` 已同步包含 1.2 ~ 1.7.5 开发内容，后续功能仍一律在 `dev` 开发、按分支同步规则合并。
 
 ### 审核期热修
 
@@ -612,8 +843,8 @@ git cherry-pick <hotfix-commit>           # 回到主目录同步到 dev
 
 ### 忽略规则
 
-- `.gitignore`：排除 `project.private.config.json`、`node_modules/`、`.DS_Store`、`*.log`、`*.tmp`、`.miniprogram/`。
-- `project.config.json` → `packOptions.ignore`：排除 `.git`、`.gitignore`、`README.md`、`.workbuddy/`、`.taste-skill/`、`tools/`，避免仓库对象与文档被打进小程序代码包。
+- `.gitignore`：排除 `project.private.config.json`、`node_modules/`、`.DS_Store`、`*.log`、`*.tmp`、`.miniprogram/`、`.workbuddy-ai/`（另一套 AI 工具的本地记忆，与 `.workbuddy/memory` 重复，只保留在本机）。
+- `project.config.json` → `packOptions.ignore`：排除 `.git`、`.gitignore`、`README.md`、`.workbuddy/`、`.workbuddy-ai/`、`.taste-skill/`、`tools/`，避免仓库对象与文档被打进小程序代码包。
 - 仓库局部设置 `core.autocrlf false`，避免 Windows 下切换分支时行尾变化导致上传包字节不一致。
 
 ---
@@ -623,11 +854,25 @@ git cherry-pick <hotfix-commit>           # 回到主目录同步到 dev
 | 优先级 | 候选 |
 |---|---|
 | 1.1 已实现 | 账单页统一筛选弹层（时间 / 账户 / 分类 / 标签 / 备注 / 收支类型，默认本月、即时生效、顶部单一入口）、按筛选结果统计的标签收支面板；清空全部数据的自定义密码保护；保存与编辑前的信息核对弹层；首页账户／备注常驻首屏、数字键盘缩小与整页一屏布局；分类多行网格与拖动排序；支出 / 收入两套独立标签与旧数据迁移；OCR 备注 = 付款对象 + 交易单号；安卓原生输入框文字错位修复 |
-| P0（1.1 剩余，不碰合规与数据结构） | 删除撤销、复制上一笔 / 常用账单、保存成功反馈 + 今日合计、分类与 Tab 图标去 emoji 换统一线性图标、导出 CSV / 备份提醒、本地快照防误清空 |
-| P1 | 组合筛选中的金额区间与时间范围细化、搜索高亮、预算日均可用额与超支预警、账户间转账、统计环比/日历热力、无障碍角色标签与点击区 |
-| P2（需重新评估合规） | 云同步 / 账号体系、分享账本与多人协作、纯本地分账（AA）、真实云端 OCR |
+| 1.2 已实现（不碰合规与数据结构） | 本机账号登录 / 切换 / 退出三态、整套账本按账号隔离与旧数据兼容、全站 UI 系统精修 |
+| 1.3 已实现（数据韧性） | schema 化导出与旧备份兼容、最近 20 步撤销（增量 + 检查点）、容量看板、账号存档占用、引用完整性自检、Beancount / ledger 纯文本导出、按账号备份提醒、新增 key 随账号隔离 |
+| 1.4 已实现（录入效率与分析） | 本机自动分类规则、常用模板、复制上一笔、中文账单导入向导、预算滚存与日均可用、环比、支出日历热力、现金流去向 |
+| 1.5 已实现（周期与转账） | 本地周期模板与到期待补记确认、订阅年化看板、账户间转账（成对账单 + `pair_id`）与统计口径统一排除、整对删除与撤销、无障碍点击区 / 对比度 / 辅助文字、默认分类图标去 emoji 并幂等迁移 |
+| 1.6 已实现（历史引用治理） | 账单写入冻结分类 / 账户 / 标签名快照、删除分类 / 标签改为归档后删实体、Excel 显式占位与「引用异常」页、回导不猜、自检区分已归档与真孤儿、账单详情弹层与就地编辑、首页表单重置、使用说明页 |
+| 1.7 已实现（孤儿闭环与清理） | 数据健康页批量修复真孤儿（显式目标 + 二次确认 + 检查点撤销）、本机导出文件看板与白名单清理、删除确认文案显性化、说明页「删除与改名后的历史账单」、导出弹层关闭后清空筛选 |
+| 1.7.1 已实现（导出格式修复） | Excel 导出日期 / 时间等文本列显式文本格式（`numFmtId=49` + `quotePrefix`），编辑不再被重新解析成日期序列号 / 时间小数；金额列保持数值、空格子继承文本样式；说明页写明边界；历史已被编辑成序列号的文件仍可回导 |
+| 1.7.2 已实现（导入去重治理） | 内容键布尔判重改按条数抵扣（不再误吞同日多笔相同消费）、稳定 ID / 交易单号 / 内容匹配 / ID 冲突分级统计、`duplicateMode` 三策略、重复原因分布与明细、0 笔可导入时按钮可点且给结论与「全部导入」出路 |
+| 1.7.3 已实现（导入时间格式修复） | 账单 `time` 唯一契约（库内完整时间戳 / Excel `HH:MM`）、`utils/bill-time.js` 统一时钟解析、Excel 日期时间全写法归一（斜杠 / 中文 / 8 位连写 / 序列号 / 时间小数 / 12 小时制 / 全角 / 引号）、所有写入口与展示层收口、历史 `NaN:NaN` 账单进入账单页即幂等修复、判重内容键跨格式归一、说明页写明可识别写法 |
+| 1.7.4 已实现（点号时间与兜底透明化） | `10.00` / `10` / `9.05` 等点号与纯整点写法正确还原成 `HH:MM`；时间留空或看不懂时在预览里列出行号与原值、给改写法建议；识别「与本机 12:00 账单只差时间」的疑似旧记录并提示先删除再重导；导出说明页补上点号写法与 WPS 文本格式三角提示 |
+| 1.7.5 已实现（全项目审视批处理） | 账单编辑二次确认层恢复完整字段；导出金额上限的空格 / 货币符号不再变成「0 元」；完整性检查排除转账账单的分类占位（账户 / 金额 / 日期仍查），配对校验补齐方向 / 日期 / 账户 / 标记；编辑保存保留已删除标签的冻结名字与占位；所有主要写入口在 Storage 写满时原子失败（不记假 undo、不推进周期模板、不落半套账本），账号切换写 state 失败会回滚活跃账本；撤销不再「假成功」；收支值支持英文，带字母前缀的交易单号能判重；xlsx 尊重 `row r` 行号与自闭合空行、支持 1904 日期系统；OCR 收支方向不被表头和否定语境带偏；`check-pages` 增加 WXML 布尔开关 / 未定义字段引用护栏 |
+| 剩余候选（P1，需评估） | 组合筛选中的金额区间、搜索高亮、超支主动提醒、更多纯文本 / CSV 导出格式、分类图标换成统一线性图标（当前已是单字）、读屏语义的进一步细化 |
+| P2（需重新评估合规） | 云同步 / 服务端账号体系、分享账本与多人协作、纯本地分账（AA）、真实云端 OCR |
 
 **合规红线**：云同步会推翻备案备注与隐私指引中「数据仅保存在用户设备本地」的口径；分享 / 协作 / 评论与已提交的「不包含 UGC」声明直接冲突，个人主体还容易被判社交类目。新版本若修改 `store.js` 的 key 或账单字段，必须兼容 1.0 用户手机上已有的 Storage 数据并写迁移逻辑。
+
+**1.2 追加红线**：本机账号**不得**演化成服务端账号——禁止 `wx.login` / `code2session` / openid / 云开发数据库 / 任何把昵称、头像或账本发出设备的逻辑。一旦引入，备案备注、隐私指引与「不包含 UGC」声明都要重做，属于 P2 的合规评估范围。新增隐私声明项（用户信息）必须在提审前补齐。
+
+**1.3–1.7.5 追加红线**：撤销检查点、规则 / 模板 / 周期模板、转账配对与订阅看板一律只在本机读写；不得引入后台定时、推送、订阅服务查询或「自动补记」写库（补记必须经用户确认）。新增 Storage key 必须兼容老用户「读不到即为空」；新增账单字段必须「有才写」，不能让旧账单或旧备份失效。转账分类只用于记录自洽，统计层是唯一排除入口，页面不要各自再写一遍过滤。**修复失效引用不得替用户猜分类 / 账户，不得改写已有名字快照；清理本机文件必须走文件名白名单，不能按通配符或递归删目录，更不能删撤销检查点。** **账单 `time` 只能是 `YYYY-MM-DD HH:MM:SS`：任何写入口都要过 `bill-time.normalize()`，任何展示口都要过 `bill-time.clockOf()`，禁止把裸 `HH:MM` 交给 `F.toDate()`；迁移必须幂等、不进撤销日志、不放在 `restore()` 里（会破坏检查点整体恢复）。** 时间解析不了时不得静默写 `12:00`：必须把行号与原值带进导入预览，并提示改写法；新增时间写法要同时保证 Excel 时间小数与日期序列号分支不被挤掉。** 任何写账单的路径都必须先 `getBills().slice()` 再改、检查 `write()` 返回值，失败时不记 undo / 不推进周期模板 / 不给页面报 `ok`；账号切换的最后一步写 state 失败必须回滚活跃账本，否则会用错账号的数据覆盖存档。**转账账单的分类只是占位**：引用完整性检查与真孤儿修复都要跳过它（账户 / 金额 / 日期仍照常查），与统计层排除转账的口径保持一致。
 
 ---
 
@@ -635,8 +880,17 @@ git cherry-pick <hotfix-commit>           # 回到主目录同步到 dev
 
 | 问题 | 说明 |
 |---|---|
-| 换手机数据没了 | 设计如此，无云同步；用「我的 → 导出 Excel」按时间段导出，发到「文件传输助手」保存，新手机上「导入 Excel」选回该文件 |
-| 删错了能不能撤销 | 目前不能，删除与清空均不可撤销 |
+| 换手机数据没了 | 设计如此，无云同步；用「我的 → 导出 Excel」选「全部」时间段（必要时加筛选条件），发到「文件传输助手」保存，新手机上「导入 Excel」选回该文件 |
+| 删错了能不能撤销 | 能。最近 20 步可撤销：单笔增删改记受影响的实体，清空 / 导入 / 恢复 / 删分类标签账户 / 删转账 / 周期补记 / 批量修复失效引用走完整账本检查点。入口在「我的 → 撤销上一步」或「数据健康」页。切换账号后日志会清空，不跨账号撤销 |
+| 删了分类 / 标签，以前的账会变成「未分类」吗 | 不会。删除是「归档」：这些账单保留记账那一刻的分类 / 标签名字，明细、统计、Excel 导出都按原名显示，导出写成「已删除分类：原名字」并单列到「引用异常」页。改名则相反——实体还在，历史账单按 id 跟着显示新名字。详见「使用说明 → 删除与改名后的历史账单」 |
+| 数据健康说有「失效引用」怎么办 | 点「批量修复失效引用」，选好要改到的支出 / 收入分类和账户，确认后一次改好；只处理连名字快照都没有的真孤儿，已归档的历史名字不动。整步会存检查点，可在「撤销上一步」回退。修复前建议先导出一份备份。1.7.5 起转账两条的分类占位不再算失效引用（转账分类本就是让记录自洽用的，统计里也排除），批量修复不会改写转账账单；账户 / 金额 / 日期、配对的收支方向 / 日期 / 账户 / 方向标记仍会检查 |
+| 账单页点「确认修改」时，弹层里金额和分类全是空白 | 已在 1.7.5 修复。开关 `editConfirm` 与展示对象 `editConfirmData` 拆开后，WXML 仍写了 8 处 `{{editConfirm.xxx}}`，对布尔值取属性全是空。现在改成 `editConfirmData.xxx`，`check-pages.js` 也加了「布尔开关被当对象访问」的静态护栏，同类错位不会再溜过去 |
+| 导出时「最大金额」只填了个 `¥` 或空格，预览变成 0 笔 | 已在 1.7.5 修复。旧版 `Number('') === 0` 把清掉符号后的空串当成「上限 0 元」，于是所有正金额都被排除，摘要里却不显示金额条件。现在清符号后先判空，视为「不限」；明确填 0 仍然生效 |
+| 导入 Excel 后日期整体差了 4 年 | 多半是 Mac 版 Excel 的 1904 日期系统文件：序列号比 1900 体系少 1462 天。1.7.5 起读取时会识别 `workbookPr date1904` 并在换算时补齐，无需手动改文件 |
+| 导入 Excel 后账单时间显示 `NaN:NaN`，或者日期时间乱了 | 已在 1.7.3 修复。原因是旧版导入只写了 `09:51` 这样的裸 `HH:MM`，而账单页按完整时间戳解析，`new Date('09:51')` 是无效日期。现在 Excel 的「日期」「时间」列会统一转成账单格式：库里存 `YYYY-MM-DD HH:MM:SS`、界面显示 `HH:MM`、导出写 `HH:MM`；斜杠 / 中文日期、8 位连写 `20261114`、Excel 日期序列号与时间小数、`09时51分`、`0951`、上午下午 / AM/PM、全角与引号都能识别。**已经写坏的老账单不用重新导入**：进入「账单」页或冷启动小程序时会自动幂等修复，金额、分类、备注、标签都不动，也不占撤销步数 |
+| 表格里填的是 10 点，导入后却显示 12:00 | 多半把时间写成了 `10.00`（输入法把冒号敲成点，或单元格是数值格式）。1.7.4 起 `10.00` / `10` / `9.05` 这类点号与纯整点写法都能正确还原成 `10:00`；**建议仍统一写成 `10:00` 这种 `HH:MM`**。如果时间确实看不懂或留空，导入预览会明确列出第几行、原值是什么、已暂按 12:00 补，不再静默改掉。**已经按 12:00 导入过的那笔不会自动改**：先在账单页删掉它，再重新导入同一份表格；重导时预览还会提示「与本机一笔 12:00 账单只差时间」，避免变成两笔 |
+| 导出的 Excel 会不会一直占手机空间 | 会存到本机 `USER_DATA_PATH`，多次导出会累积。「数据健康 → 本机导出文件」列出数量与占用，二次确认后按白名单清理；只删本小程序生成的 `.xlsx` / `.txt`，撤销检查点、头像、截图与账本数据都不动。刚生成还没发送的文件也会被删，先发送再清理 |
+| 撤销会不会占用很多空间 | 单笔日志只存一条记录；整体操作的检查点写在本地文件 `USER_DATA_PATH`，不占 Storage 单 key 额度；超过 20 条时旧检查点文件会自动删掉 |
 | 点了「保存这一笔」怎么没记上 | 保存后会先弹信息核对层，需再点「确认记下」才真正写入；点「返回修改」或遮罩不会记录 |
 | 写备注时数字键盘不见了 | 设计如此：备注输入框常驻首屏，点它会收起自绘数字键盘、唤起微信输入法；点右侧「完成」或输入框外任意处即自动恢复数字键盘 |
 | 小屏手机上分类区还是会滚 | 常规机型整页一屏不滚动；极小屏（如 iPhone SE）高度不足时，中间分类区保留 `scroll-view` 兜底，账户、备注、键盘与保存按钮仍固定可见 |
@@ -645,13 +899,27 @@ git cherry-pick <hotfix-commit>           # 回到主目录同步到 dev
 | 想按一段时间/某个标签/分类查账 | 账单页点顶部「筛选 ⌄」，在同一个弹层里选时间、账户、分类、标签、备注或收支类型，可任意组合；展开「标签收支」可看当前筛选结果下每个标签的笔数与收支 |
 | 清空密码忘了怎么办 | 本机没有找回入口。先导出 JSON 备份，再到微信「设置 → 通用 → 存储空间」清理本小程序后重新进入；数据会丢失，请务必先备份 |
 | 清空密码是加密吗 | 不是。只在本地保存加盐哈希、不存明文，用于防止误触与他人误删，不具备密码学安全强度 |
+| 不登录能用吗 | 能。未登录就是「本机账本」这一独立身份，全部功能照常使用 |
+| 登录后原来的账单去哪了 | 首次登录会把原本机账本整体归入第一个账号（移动、不复制）。退出后本机账本是空白起点，重新登录该账号即可看到 |
+| 切换账号会不会把账单搞混 | 不会。每个身份的账单、分类、标签、账户、预算都是独立一套，切换时先存当前再载目标，同一时刻只有一份活跃数据；切换还会清掉未提交的草稿与旧筛选条件 |
+| 换手机时多个账号怎么办 | 逐个账号切换后分别导出 JSON / Excel，新手机上分别导入。备份文件不含其它账号的数据 |
+| 登录会不会上传我的头像昵称 | 不会。头像与昵称由微信前端提供，只复制到小程序本机文件目录、路径只写本机 Storage；不调用微信登录接口、不获取 openid、不发起任何网络请求 |
 | 能不能识别截图里的字 | 默认只能解析你粘贴/输入的文字；真实图像识别需自配 HTTPS 服务并登记合法域名 |
-| 分类图标显示不一致 | 分类用的是 emoji，不同机型渲染有差异；Tab 图标是统一几何 PNG |
-| 账户之间转账怎么记 | v1 不支持转账，只能分别记收入/支出，会虚增收支总额 |
+| 分类图标显示不一致 | 1.5 起默认分类统一用单个汉字（食 / 行 / 购 …），老账本启动时会自动迁移一次，用户自己设的图标原样保留；Tab 图标一直是统一几何 PNG |
+| 账户之间转账怎么记 | 用「我的 → 账户间转账」。一笔转账写成转出 + 转入两条等额账单，共用一个配对标识；收支、预算、分类占比、趋势与现金流都会排除它，只有两个账户的余额一减一加。转账行不能单条改，删除时整对删 |
+| 为什么统计里看不到转账金额 | 设计如此：转账不是收入也不是支出，计进去会虚增收支总额。账单列表里仍能看到并标注「转账 · 不计收支」，统计页会写明已排除几笔 |
+| 记账规则会不会改掉我已经记的账单 | 不会。规则只在新建时预填空的分类 / 账户、补标签，用户手动选过的值优先；已保存的账单、编辑态、Excel 导入已映射好的分类账户都不会被改写 |
+| 导出的 Excel 里，日期编辑一下就变成 `2026/11/13`、时间变成小数，格式混排 | 1.7.1 起「日期」「时间」等文本列已显式设为文本格式（`numFmtId=49` + `quotePrefix`）：重新打开、按 F2 回车、重新输入或补填都不会被 Excel / WPS 重新解析，同一列不会再横杠 / 斜杠 / 数字混排；金额列仍是数值，可正常求和排序。**代价**：这两列不能直接参与 Excel 的日期函数，需要计算时手动把列格式改成「日期」。已经编辑过的旧文件照样能回导——导入侧同时认 `YYYY-MM-DD`、斜杠 / 中文日期、Excel 日期序列号与时间小数 |
+| 微信 / 支付宝导出的账单压缩包导不进来 | 官方导出常是加密 zip，部分 CSV 还是 GBK 编码。请先在电脑或手机上解压，用 Excel / WPS 另存为 `.xlsx`（UTF-8）再导入；也可以直接在 Excel 里复制含表头的数据区域，用「粘贴表格导入」。本小程序不联网、不内置解密与 GBK 码表 |
+| 导入 Excel 点了没反应，预览全是「重复跳过」 | 多数情况是导入了自己刚导出的同一份文件：每行「记录ID」都能在本机账本里找到，去重后 0 笔新增，本来就不该写数据。1.7.2 起 **0 笔时按钮不再禁用**，点击会弹「没有新增记录」说明原因，可展开重复明细看每行的判定依据，还能一键切到「全部导入」。若确实在 Excel 里加了新行却仍被判重复，先看明细里的原因：内容相同的行现在**按本机已有条数逐笔抵扣**，同日多笔相同消费不会被误吞；记录ID 相同但金额 / 日期被改过的行会标为「冲突」并跳过，不会覆盖已有账单 |
+| 点「导入 Excel」没弹出文件选择器 | 部分电脑端小程序里 `wx.chooseMessageFile` 调用后无任何回调。改用「我的 → 粘贴表格导入」：复制 Excel 里的数据区域即可，同样先看预览再写入。其它失败（API 缺失、文件过期、后缀不对）现在都会有明确弹窗 |
+| 周期账单会自己帮我记上吗 | 不会。没有后台定时与推送，只在打开小程序时比对日期，首页或「我的」提示有几期到期，点进「周期账单」确认后才写账本；补记可用「撤销上一步」整体撤回 |
+| 新建周期模板会不会倒补一堆历史账单 | 不会。新模板从今天起算到期，下一个周期才提醒；停用模板不参与补记，一次最多补 12 期 |
+| 订阅看板会读取我的订阅服务吗 | 不会。它只按「订阅 / 会员 / 自动续费 / 包月 / 包年」标签聚合本机近 12 个月的账单，估算年化与下次扣费日，只读、不联网、不改账单、不会自动扣款 |
 | 会不会自动同步微信/银行流水 | 不会，也没有这个能力 |
 | 推送失败 `Failed to connect ... over proxy` | 全局 Git 配置可能写死了本机代理地址；确认代理软件已启动，或在仓库内临时覆盖 `git -c http.proxy= push origin main` |
 
-工程目前无云端、无账号、无支付、无内容发布、无内容安全接口，属于非经营性个人工具。
+工程目前无云端、无服务端账号、无支付、无内容发布、无内容安全接口，属于非经营性个人工具。1.2 的「本机账号」只是本机 Storage 的分桶标识，登录入口不联网、不换取微信身份标识。
 
 ---
 

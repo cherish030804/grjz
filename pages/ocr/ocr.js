@@ -3,6 +3,7 @@ const F = require('../../utils/format');
 const S = require('../../utils/store');
 const A = require('../../utils/analytics');
 const OCR = require('../../utils/ocr-parse');
+const RU = require('../../utils/rules');
 
 Page(KB.withKeyboard({
   data: {
@@ -112,10 +113,21 @@ Page(KB.withKeyboard({
     const p = OCR.parse(text, { accounts: accounts, categories: categories });
     if (!p.ok) { this.setData({ stage: 'failed', result: null }); return; }
 
+    // 本机规则优先于解析器里写死的关键词提示；只预填，不改写用户已解析到的金额 / 时间。
+    const rules = S.getRules();
+    const applied = RU.applyRules({
+      type: p.type, note: p.note, category_id: '', account_id: '', tags: [],
+    }, rules, { categories: categories, accounts: accounts, tags: S.getTags() });
+    if (applied.matched) S.setRules(RU.bumpHit(rules, applied.matched.id));
+    this._ruleTags = applied.draft.tags.slice();
+    const finalCat = applied.draft.category_id || p.categoryId;
+    const finalAcc = applied.draft.account_id || p.accountId;
+    const finalNote = applied.draft.note || p.note;
+
     const categoryOptions = categories.filter(function (c) { return c.type === p.type; });
-    let categoryIndex = categoryOptions.findIndex(function (c) { return c.id === p.categoryId; });
+    let categoryIndex = categoryOptions.findIndex(function (c) { return c.id === finalCat; });
     if (categoryIndex < 0) categoryIndex = 0;
-    let accountIndex = accounts.findIndex(function (a) { return a.id === p.accountId; });
+    let accountIndex = accounts.findIndex(function (a) { return a.id === finalAcc; });
     if (accountIndex < 0) {
       const def = S.getMeta().default_account;
       accountIndex = Math.max(0, accounts.findIndex(function (a) { return a.id === def; }));
@@ -131,8 +143,8 @@ Page(KB.withKeyboard({
       categoryIds: categoryOptions.map(function (c) { return c.id; }),
       categoryIndex: categoryIndex,
       result: {
-        amountFen: p.amountFen, amountText: p.amountText,
-        note: p.note, date: p.date, time: p.time || F.formatTime(new Date()),
+        amountFen: p.amountFen, amountText: p.amountPlain, amountHint: p.amountHint,
+        note: finalNote, date: p.date, time: p.time || F.formatTime(new Date()),
         type: p.type,
         accountName: acc ? acc.name : '',
         categoryName: cat ? cat.name : '',
@@ -142,6 +154,20 @@ Page(KB.withKeyboard({
   },
 
   onNote(e) { this.setData({ 'result.note': e.detail.value }); },
+  // 核对页的实付金额可以直接改：识别到优惠前的订单金额时，用户能就地纠正
+  onAmount(e) {
+    const v = e.detail.value;
+    const fen = F.yuanToFen(v);
+    this.setData({
+      'result.amountText': v,
+      'result.amountFen': fen && fen > 0 && fen < 100000000 ? fen : 0,
+    });
+  },
+  onAmountBlur() {
+    const r = this.data.result;
+    if (!r) return;
+    this.setData({ 'result.amountText': r.amountFen ? F.money(r.amountFen).replace(/,/g, '') : '0' });
+  },
   onType(e) {
     const type = e.currentTarget.dataset.type;
     const categories = S.getCategories().filter(function (c) { return c.type === type; });
@@ -165,11 +191,12 @@ Page(KB.withKeyboard({
   fillForm() {
     const r = this.data.result;
     if (!r) return;
+    if (!r.amountFen) { wx.showToast({ title: '金额不对，改一下再填', icon: 'none' }); return; }
     const draft = {
       type: r.type,
       amount: r.amountFen,
       category_id: this.data.categoryIds[this.data.categoryIndex] || '',
-      tags: [],
+      tags: (this._ruleTags || []).slice(),
       date: r.date,
       time: r.date + ' ' + r.time + ':00',
       note: r.note,

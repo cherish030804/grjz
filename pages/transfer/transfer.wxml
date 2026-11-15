@@ -1,0 +1,84 @@
+<scroll-view class="page transfer-page" scroll-y style="padding-bottom:{{keyboardHeight}}px">
+  <view class="wrap">
+    <view class="rules-head">
+      <text class="h1">账户间转账</text>
+      <text class="small muted">钱只是换了个账户，不算收入也不算支出</text>
+    </view>
+
+    <view class="section">
+      <view class="section-head"><text class="section-title">账户余额</text><text class="caption">{{accountCount}} 个账户</text></view>
+      <view class="card">
+        <view wx:for="{{accounts}}" wx:key="id" class="balance-row">
+          <view class="line-icon">{{item.icon}}</view>
+          <text class="grow body">{{item.name}}</text>
+          <text class="body num">¥{{item.balanceText}}</text>
+        </view>
+        <view wx:if="{{!accounts.length}}" class="empty-inline">还没有账户。先到「我的 → 账户管理」里建两个账户，才能记转账。</view>
+      </view>
+      <button class="btn-primary rules-btn" bindtap="openEditor" aria-label="记一笔转账">＋ 记一笔转账</button>
+      <button class="btn-secondary rules-btn" bindtap="goAccounts">管理账户</button>
+    </view>
+
+    <view class="section">
+      <view class="section-head"><text class="section-title">转账记录</text><text class="caption">{{pairCount}} 笔 · 合计 ¥{{pairTotalText}}</text></view>
+      <view class="card">
+        <view wx:for="{{pairs}}" wx:key="pair_id" class="rule-row">
+          <view class="grow">
+            <view class="row between"><text class="h3">{{item.fromName}} → {{item.toName}}</text><text class="body num">¥{{item.amountText}}</text></view>
+            <text class="small muted">{{item.date}} · {{item.note}}</text>
+            <text class="tiny warn" wx:if="{{!item.complete}}">配对不完整，请到「数据健康」核对</text>
+          </view>
+          <view class="rule-actions">
+            <text class="rule-act warn" data-id="{{item.pair_id}}" bindtap="deletePair" aria-label="整对删除转账">删</text>
+          </view>
+        </view>
+        <view wx:if="{{!pairs.length}}" class="empty-inline">还没有转账。比如从银行卡提现到微信，记一笔后两个账户的余额会各自更新。</view>
+      </view>
+    </view>
+
+    <view class="sheet-note">一笔转账会在账本里写成「转出 + 转入」两条金额相同的账单，共用一个配对标识。所有收支、预算、分类占比、趋势与现金流都会自动排除它们，只有账户余额会把这笔划转算进去。</view>
+    <view class="sheet-note">删除时两条一起删，单条修改会破坏配对，因此转账行不提供编辑；要改金额或账户，请删除后重记。数据健康页会检查配对是否完整、两边金额是否一致。</view>
+    <view class="sheet-note">转账与账本一样只存这台手机，随账号隔离，不上传、不联网。</view>
+    <view class="page-tail"></view>
+  </view>
+</scroll-view>
+
+<view class="mask" wx:if="{{showEditor}}" bindtap="closeEditor"></view>
+<view class="sheet" wx:if="{{showEditor}}" style="bottom:{{keyboardHeight}}px;max-height:{{sheetMaxHeight}}">
+  <view class="sheet-head">
+    <text class="sheet-title">记一笔转账</text>
+    <text class="sheet-close" bindtap="closeEditor" aria-label="取消">取消</text>
+  </view>
+  <scroll-view class="sheet-body" scroll-y>
+    <view class="field">
+      <text class="field-label">金额（元）</text>
+      <input class="field-input num" type="digit" value="{{form.amount}}" data-field="amount" placeholder="0.00" placeholder-style="color:#9ba19c" bindinput="onFormInput" adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeightChange" />
+    </view>
+    <view class="field">
+      <text class="field-label">转出账户</text>
+      <picker mode="selector" range="{{fromNames}}" value="{{fromIndex}}" bindchange="onFrom">
+        <view class="field-pick">{{fromNames[fromIndex] || '暂未选择'}}</view>
+      </picker>
+    </view>
+    <view class="swap-line" bindtap="swapAccounts" aria-label="交换转出与转入账户">⇅ 交换方向</view>
+    <view class="field">
+      <text class="field-label">转入账户</text>
+      <picker mode="selector" range="{{toNames}}" value="{{toIndex}}" bindchange="onTo">
+        <view class="field-pick">{{toNames[toIndex] || '暂未选择'}}</view>
+      </picker>
+    </view>
+    <view class="field">
+      <text class="field-label">日期</text>
+      <picker mode="date" value="{{form.date}}" bindchange="onDate">
+        <view class="field-pick">{{form.date}}</view>
+      </picker>
+    </view>
+    <view class="field">
+      <text class="field-label">备注（可留空）</text>
+      <input class="field-input" value="{{form.note}}" data-field="note" placeholder="例如：提现、还款到银行卡" placeholder-style="color:#9ba19c" bindinput="onFormInput" maxlength="60" adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeightChange" />
+    </view>
+    <view class="form-error" wx:if="{{formError}}">{{formError}}</view>
+    <view class="sheet-note">保存后两个账户余额一减一加，合计不变；这笔划转不会进收入、支出或预算统计。</view>
+  </scroll-view>
+  <view class="sheet-foot"><button class="btn-primary" bindtap="save">保存</button></view>
+</view>

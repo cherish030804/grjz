@@ -1,0 +1,37 @@
+.health-page { position: fixed; left: 0; right: 0; top: 0; bottom: 0; }
+.health-head { display: flex; flex-direction: column; align-items: flex-start; padding: 40rpx 0 8rpx; }
+.health-head .h1 { margin-bottom: 8rpx; }
+.health-advice { display: block; margin-top: 16rpx; }
+.health-divider { margin-top: var(--s3); }
+.health-btn { margin-top: var(--s3); }
+.health-note { display: block; margin-top: var(--s2); line-height: 1.7; }
+.health-segment { margin: var(--s3) 0 var(--s2); }
+.health-issues { margin-top: var(--s2); }
+.health-archived { margin-top: var(--s2); padding: 12rpx 0; border-top: 1rpx solid var(--line-soft); line-height: 1.7; }
+.health-issue { display: flex; flex-direction: column; padding: 12rpx 0; border-bottom: 1rpx solid var(--line-soft); }
+.usage-row { padding: 16rpx 0; border-bottom: 1rpx solid var(--line-soft); }
+.usage-row:last-child { border-bottom: none; }
+.usage-row .tiny { display: block; margin-top: 6rpx; }
+.bar-thin { height: 6rpx; margin-top: 10rpx; }
+/* 1.7：真孤儿修复入口、导出文件看板与修复弹层 */
+.health-orphan {
+  display: flex; flex-direction: column;
+  margin-top: var(--s2); padding-top: var(--s2);
+  border-top: 1rpx solid var(--line-soft);
+}
+.health-orphan .health-btn { align-self: stretch; }
+.health-recheck { margin-top: var(--s2); }
+.health-help { margin-top: var(--s2); display: flex; justify-content: flex-start; }
+.health-help .link-more { text-align: left; justify-content: flex-start; }
+.health-file-name { padding-right: var(--s2); }
+.repair-sheet { max-height: 80vh; }
+.repair-intro { display: block; margin-top: var(--s2); line-height: 1.7; }
+.repair-label { margin-top: var(--s3); }
+.repair-tag-note {
+  margin-top: var(--s3); padding: var(--s2);
+  background: var(--surface); border-radius: var(--r-sm); line-height: 1.7;
+}
+.repair-preview { margin-top: var(--s3); }
+.repair-preview-row { padding: 6rpx 0; }
+/* 全面屏底部留白：与其它列表页同一条规则 */
+.page-tail { height: calc(80rpx + env(safe-area-inset-bottom)); }

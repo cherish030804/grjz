@@ -10,4 +10,6 @@
 .day-head { padding: 24rpx 0 8rpx; }
 .day-label { font-size: 26rpx; font-weight: 600; }
 .day-sum { font-size: 22rpx; color: var(--muted); }
-.page-tail { height: 80rpx; }
+.summary-card .sum-value { letter-spacing: -0.3rpx; }
+.day-head { padding-bottom: 12rpx; }
+.page-tail { height: calc(80rpx + env(safe-area-inset-bottom)); }

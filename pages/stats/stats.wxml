@@ -32,6 +32,7 @@
       <view class="sum-col"><text class="sum-label">结余</text><text class="sum-value num">{{sum.balanceText}}</text></view>
     </view>
     <view class="count-line">{{sum.count}} 笔账单 · {{accountLabel}}</view>
+    <view wx:if="{{transferCount > 0}}" class="count-line">已排除 {{transferCount}} 笔账户间转账（它们只改变账户余额，不算收支）</view>
 
     <block wx:if="{{sum.count > 0}}">
       <!-- 预算执行 -->
@@ -57,6 +58,73 @@
             </view>
           </view>
           <view wx:if="{{budget.items.length === 0}}" class="budget-none">按分类设预算后，这里会逐项显示用了多少。</view>
+        </view>
+      </view>
+
+      <!-- 1.4 本期洞察：日均可用 + 环比 -->
+      <view class="section">
+        <view class="section-head"><text class="section-title">本期洞察</text><text class="link-more" bindtap="goRecurring" aria-label="查看订阅看板">订阅看板 ›</text></view>
+        <view class="card insight-card">
+          <view class="row between">
+            <view class="grow">
+              <text class="label">本月剩余日均可用</text>
+              <text class="h1 num insight-value">{{insight.perDayText}}</text>
+            </view>
+            <view class="insight-side">
+              <text class="small muted">剩余 {{insight.restText}}</text>
+              <text class="small muted">还有 {{insight.remainingDays}} 天</text>
+            </view>
+          </view>
+          <text class="tiny muted">可用 {{insight.effectiveText}} · {{insight.carryText}}</text>
+          <text class="tiny muted">{{insight.paceHint}}</text>
+          <view class="hairline"></view>
+          <view class="row mom-row">
+            <view class="mom-col">
+              <text class="label">收入环比</text>
+              <text class="h3 num {{insight.momIncomePct >= 0 ? 'income' : 'warn'}}">{{insight.momIncomePct >= 0 ? '+' : ''}}{{insight.momIncomePct}}%</text>
+              <text class="tiny muted">本月 {{insight.momIncomeText}} · 上月 {{insight.prevMonth}}</text>
+            </view>
+            <view class="mom-col">
+              <text class="label">支出环比</text>
+              <text class="h3 num {{insight.momExpensePct > 0 ? 'warn' : 'income'}}">{{insight.momExpensePct >= 0 ? '+' : ''}}{{insight.momExpensePct}}%</text>
+              <text class="tiny muted">本月 {{insight.momExpenseText}}</text>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <!-- 1.4 支出日历热力 -->
+      <view class="section">
+        <view class="section-head"><text class="section-title">支出日历</text><text class="small muted">单日最高 {{heatMaxText}}</text></view>
+        <view class="card">
+          <view class="heat-week"><text wx:for="{{weekNames}}" wx:key="*this" class="heat-week-name">{{item}}</text></view>
+          <view class="heat-grid">
+            <view wx:for="{{heatCells}}" wx:key="key" class="heat-cell">
+              <view wx:if="{{!item.blank}}" class="heat-box level-{{item.level}} {{item.isToday ? 'is-today' : ''}}"><text class="heat-day">{{item.day}}</text></view>
+            </view>
+          </view>
+          <text class="tiny muted">颜色越深，当天支出越高；账户间转账不计入支出。</text>
+        </view>
+      </view>
+
+      <!-- 1.4 现金流去向 -->
+      <view class="section">
+        <view class="section-head"><text class="section-title">现金流去向</text><text class="small muted num">结余 {{flowBalance}}</text></view>
+        <view class="card">
+          <text class="label">收入来源 · {{flowTotalIncome}}</text>
+          <view wx:for="{{flowIncome}}" wx:key="name" class="flow-row">
+            <text class="flow-name ellipsis">{{item.name}}</text>
+            <view class="grow flow-track"><view class="flow-fill is-income" style="width:{{item.width}}%"></view></view>
+            <text class="flow-val num">{{item.amountText}}</text>
+          </view>
+          <view class="hairline flow-divider"></view>
+          <text class="label">支出分类 · {{flowTotalExpense}}</text>
+          <view wx:for="{{flowExpense}}" wx:key="name" class="flow-row">
+            <text class="flow-name ellipsis">{{item.name}}</text>
+            <view class="grow flow-track"><view class="flow-fill" style="width:{{item.width}}%"></view></view>
+            <text class="flow-val num">{{item.amountText}}</text>
+          </view>
+          <view wx:if="{{!flowIncome.length && !flowExpense.length}}" class="budget-none">这个月还没有流水。</view>
         </view>
       </view>
 
@@ -88,6 +156,20 @@
         </view>
       </view>
 
+      <!-- 收入分类：与支出分类分开成榜，不共用同一张占比图 -->
+      <view class="section">
+        <view class="section-head"><text class="section-title">收入分类</text><text class="small muted">{{incomeCatList.length}} 个分类</text></view>
+        <view class="card">
+          <view wx:for="{{incomeCatList}}" wx:key="id" class="flow-row" data-id="{{item.id}}" bindtap="goCategory">
+            <text class="flow-name ellipsis">{{item.name}}</text>
+            <view class="grow flow-track"><view class="flow-fill is-income" style="width:{{item.width}}%"></view></view>
+            <text class="flow-val num">{{item.amountText}}</text>
+          </view>
+          <view wx:if="{{!incomeCatList.length}}" class="budget-none">这个时间段没有收入。</view>
+          <view class="tiny muted">只统计收入分类；支出分类在上一张环形图里，两套分开看。</view>
+        </view>
+      </view>
+
       <!-- 每日趋势 -->
       <view class="section">
         <view class="section-head">
@@ -109,17 +191,24 @@
         </view>
       </view>
 
-      <!-- 标签 -->
+      <!-- 标签：支出 / 收入两套各自成榜，不再混排靠小标记区分 -->
       <view class="section">
-        <view class="section-head"><text class="section-title">标签</text><text class="small muted">按使用次数排</text></view>
+        <view class="section-head"><text class="section-title">标签</text><text class="small muted">两套分开 · 按使用次数排</text></view>
         <view class="card tag-section">
-          <view class="tag-cloud">
-            <view wx:for="{{tagList}}" wx:key="id" class="tag-cell" data-id="{{item.id}}" bindtap="goTag">
-              <text class="tag-name">#{{item.name}}<text class="tag-scope">{{item.scopeMark}}</text></text>
-              <text class="tag-meta num">{{item.count}} 笔 · {{item.amountText}}</text>
+          <block wx:for="{{tagGroups}}" wx:for-item="group" wx:key="key">
+            <view class="scope-group-head">
+              <text class="scope-group-title">{{group.label}}</text>
+              <text class="small muted">{{group.countText}}</text>
             </view>
-          </view>
-          <view wx:if="{{tagList.length === 0}}" class="budget-none">这些账单还没打标签。</view>
+            <view wx:if="{{group.items.length}}" class="tag-cloud">
+              <view wx:for="{{group.items}}" wx:for-item="tag" wx:key="id" class="tag-cell" data-id="{{tag.id}}" bindtap="goTag">
+                <text class="tag-name">#{{tag.name}}</text>
+                <text class="tag-meta num">{{tag.count}} 笔 · {{tag.amountText}}</text>
+              </view>
+            </view>
+            <view wx:else class="budget-none">这些账单里没有{{group.label}}。</view>
+          </block>
+          <view wx:if="{{!tagTotal}}" class="budget-none">这些账单还没打标签。</view>
         </view>
       </view>
 

@@ -30,6 +30,8 @@
 .bill-wrap { position: relative; overflow: hidden; border-bottom: 1rpx solid var(--line); }
 .bill-actions { position: absolute; right: 0; top: 0; bottom: 0; display: flex; flex-direction: row; }
 .act { width: 88rpx; display: flex; align-items: center; justify-content: center; font-size: 26rpx; color: #ffffff; }
+/* 从左到右：详情（最轻）→ 编辑 → 删除（最重），删除离内容最远，避免误触 */
+.act-detail { background: #5a625c; }
 .act-edit { background: #8b918c; }
 .act-del { background: var(--warn); }
 .bill-row { position: relative; z-index: 1; display: flex; flex-direction: row; align-items: center; min-height: 118rpx; background: var(--bg); padding: 16rpx 0; transition: transform 140ms ease; }
@@ -40,7 +42,55 @@
 .bill-sub { font-size: 22rpx; color: var(--muted); margin-top: 6rpx; }
 .bill-tags { font-size: 22rpx; color: var(--mint-deep); margin-top: 6rpx; }
 .ocr-badge { font-size: 20rpx; color: var(--mint-deep); background: var(--mint); border-radius: 4rpx; padding: 2rpx 8rpx; margin-right: 10rpx; }
-.list-tail { height: 48rpx; }
+.filter-entry, .tag-toggle, .tag-stat-row { transition: background 140ms ease, opacity 120ms ease; }
+.filter-entry:active, .tag-toggle:active, .tag-stat-row:active { opacity: 0.65; }
+.summary-card .sum-value { letter-spacing: -0.3rpx; }
+
+/* ---- 账单详情弹层 ----
+   备注、交易单号这类长文本在这里完整换行展示，不做省略号截断。 */
+.detail-hero { display: flex; flex-direction: row; align-items: center; padding: 4rpx 0 20rpx; }
+.detail-icon { width: 88rpx; height: 88rpx; border-radius: var(--r-md); background: var(--surface); display: flex; align-items: center; justify-content: center; font-size: 38rpx; margin-right: 20rpx; flex-shrink: 0; }
+.detail-cat { display: block; font-size: 32rpx; font-weight: 600; letter-spacing: -0.3rpx; }
+.detail-hero-sub { display: block; font-size: 24rpx; color: var(--muted); margin-top: 8rpx; }
+.detail-amount { font-size: 40rpx; font-weight: 600; margin-left: 16rpx; flex-shrink: 0; }
+
+.detail-rows { border-top: 1rpx solid var(--line); }
+.detail-row { display: flex; flex-direction: row; align-items: flex-start; padding: 22rpx 0; border-bottom: 1rpx solid var(--line); }
+.detail-label { width: 150rpx; flex-shrink: 0; font-size: 24rpx; color: var(--muted); line-height: 1.65; }
+.detail-value { flex: 1; min-width: 0; font-size: 26rpx; line-height: 1.65; color: var(--ink); text-align: right; word-break: break-all; }
+.detail-value.is-strong { font-weight: 600; }
+/* 长文本上下排，宽度给满，保证完整可读 */
+.detail-row.is-multiline { flex-direction: column; align-items: stretch; }
+.detail-row.is-multiline .detail-label { width: auto; margin-bottom: 8rpx; }
+.detail-row.is-multiline .detail-value { text-align: left; }
+
+.detail-tip { margin-top: 20rpx; padding: 18rpx 20rpx; background: var(--surface); border-radius: var(--r-md); font-size: 22rpx; color: var(--muted); line-height: 1.65; }
+.detail-foot { display: flex; flex-direction: row; }
+.detail-foot .btn-secondary { margin-right: 16rpx; }
+.detail-foot .btn-primary.is-disabled { opacity: 0.42; box-shadow: none; }
+
+/* ---- 就地编辑弹层 ----
+   数字键盘放在弹层内部，不依赖系统键盘，也不占首页的自绘键盘。 */
+.edit-amount { padding: 8rpx 0 20rpx; }
+.edit-type { width: 260rpx; }
+.edit-amount-line { display: flex; flex-direction: row; align-items: baseline; padding: 18rpx 0 16rpx; }
+.edit-cny { font-size: 30rpx; color: var(--muted); margin-right: 10rpx; }
+.edit-num { font-size: 64rpx; font-weight: 600; letter-spacing: -1rpx; line-height: 1.1; }
+.edit-num.is-zero { color: var(--faint); }
+.edit-keys { display: flex; flex-direction: row; flex-wrap: wrap; }
+/* 每行 3 个，减去两个间隙；88rpx 高度满足触摸区 */
+.edit-key {
+  width: calc((100% - 24rpx) / 3); margin-right: 12rpx; margin-bottom: 12rpx;
+  height: 88rpx; display: flex; align-items: center; justify-content: center;
+  background: var(--surface); border-radius: var(--r-md); font-size: 34rpx; color: var(--ink);
+}
+.edit-key:nth-child(3n) { margin-right: 0; }
+.edit-key:active { background: var(--tap); }
+.edit-key.is-fn { background: var(--bg); border: 1rpx solid var(--line); color: var(--muted); }
+.edit-time-row { display: flex; flex-direction: row; }
+.edit-time-row .custom-pick { margin-right: 16rpx; }
+.edit-error { margin-top: 20rpx; font-size: 24rpx; color: var(--warn); line-height: 1.6; }
+.list-tail { height: calc(48rpx + env(safe-area-inset-bottom)); }
 
 /* 标签收支面板 */
 .tag-toggle { font-size: 22rpx; color: var(--muted); padding: 0 0 16rpx; }
@@ -75,4 +125,9 @@
 .field-tip { font-size: 22rpx; color: var(--faint); margin-left: 12rpx; }
 .filter-sheet .sheet-body { padding-right: 4rpx; }
 .filter-sheet .tag-chip { margin: 0 16rpx 16rpx 0; }
-.tag-scope { font-size: 19rpx; color: var(--faint); margin-left: 6rpx; }
+
+/* 分类 / 标签的支出、收入两个独立区块 */
+.scope-group-head { display: flex; flex-direction: row; align-items: baseline; margin: 24rpx 0 12rpx; }
+.scope-group-title { font-size: 24rpx; font-weight: 600; color: var(--muted); margin-right: 16rpx; }
+.scope-group-empty { font-size: 22rpx; color: var(--faint); }
+.tag-chip.is-disabled { opacity: 0.38; }

@@ -1,6 +1,11 @@
 // v1 数据层：微信小程序本地 Storage。所有金额单位为「分」的整数。
+// 1.3 起新增 rules / templates / recurring / undo 四个 key；前三个随账号存档换入换出，
+// undo 是「当前会话的瞬时后悔药」，不进存档、切换账号时清空，避免跨账号撤销串号。
 const F = require('./format');
 const R = require('./reorder');
+const T = require('./transfer');
+const H = require('./health');
+const BT = require('./bill-time');
 
 const K = {
   bills: 'fenli.v1.bills',
@@ -9,14 +14,26 @@ const K = {
   accounts: 'fenli.v1.accounts',
   budgets: 'fenli.v1.budgets',
   meta: 'fenli.v1.meta',
+  rules: 'fenli.v1.rules',
+  templates: 'fenli.v1.templates',
+  recurring: 'fenli.v1.recurring',
+  undo: 'fenli.v1.undo',
 };
+// 新增 key 一律走「读不到就当空数组」的兼容路径，老用户 Storage 无需迁移即可运行。
+const LIST_KEYS = ['rules', 'templates', 'recurring', 'undo'];
 
+// 1.5：图标版本。老版本的默认分类用 emoji，部分安卓机型缺字形、基线不齐，
+// 会把分类格子与统计列表的文字挤歪；升级时幂等换成单字，用户自定义图标不动。
+const ICON_VERSION = 2;
+
+// 1.5：默认分类图标统一成单字。部分安卓机型的 emoji 字形缺失、基线不齐，
+// 会让分类格子和统计列表的文字错位；用户自定义图标仍可自由填写，不做限制。
 const DEFAULT_EXPENSE = [
-  ['餐饮', '🍜'], ['交通', '🚕'], ['购物', '🛍️'], ['居住', '🏠'], ['娱乐', '🎬'],
-  ['医疗', '💊'], ['教育', '📚'], ['通讯', '📱'], ['人情', '🎁'], ['其他', '📦'],
+  ['餐饮', '食'], ['交通', '行'], ['购物', '购'], ['居住', '居'], ['娱乐', '娱'],
+  ['医疗', '医'], ['教育', '学'], ['通讯', '讯'], ['人情', '礼'], ['其他', '他'],
 ];
 const DEFAULT_INCOME = [
-  ['工资', '💼'], ['兼职', '🧾'], ['理财', '📈'], ['红包', '🧧'], ['其他', '✨'],
+  ['工资', '薪'], ['兼职', '兼'], ['理财', '财'], ['红包', '包'], ['其他', '他'],
 ];
 // 标签分两套：支出 / 收入各一份，互不共用。支出沿用旧 id（tag_0…），
 // 示例账本与老数据里的引用都能继续对上；收入用 tag_i 前缀另起一套。
@@ -53,7 +70,10 @@ function defaultCategories() {
   });
   return out;
 }
-function tagType(t) { return t && t.type === 'income' ? 'income' : 'expense'; }
+// 分类和标签都分「支出 / 收入」两套实体，判定口径全站统一：只有显式 type=income 才算收入，
+// 缺省 / 脏数据一律归支出。同名跨套必须按 id 区分，不能按名字合并。
+function scopeOf(x) { return x && x.type === 'income' ? 'income' : 'expense'; }
+function tagType(t) { return scopeOf(t); }
 function normalizeTagType(type) { return type === 'income' ? 'income' : 'expense'; }
 
 function defaultTags() {
@@ -82,7 +102,7 @@ function defaultAccounts() {
 function migrateTagTypes() {
   const tags = getTags();
   if (!tags.length || tags.every(function (t) { return t && t.type; })) return false;
-  const bills = getBills();
+  const bills = getBills().slice();
   const ref = { expense: {}, income: {} };
   bills.forEach(function (b) {
     const k = normalizeTagType(b.type);
@@ -132,22 +152,77 @@ function ensureStarterIncomeTags() {
   return true;
 }
 
+// 幂等：按「默认分类 id」逐项校正，只改 is_default 且图标仍是旧值的项。
+// 用户自己建的分类、以及把默认分类改名/换过图标的情况都不受影响。
+function migrateDefaultIcons() {
+  const icons = {};
+  DEFAULT_EXPENSE.forEach(function (p, i) { icons['cat_e' + i] = p[1]; });
+  DEFAULT_INCOME.forEach(function (p, i) { icons['cat_i' + i] = p[1]; });
+  const cats = getCategories();
+  let changed = false;
+  const next = cats.map(function (c) {
+    if (!c || !c.is_default || !icons[c.id] || c.icon === icons[c.id]) return c;
+    changed = true;
+    return Object.assign({}, c, { icon: icons[c.id] });
+  });
+  if (changed) write(K.categories, next);
+  return changed;
+}
+
+// 历史上有几个入口只写了 "09:51" 这类裸 HH:MM（Excel 导入、OCR、模板），
+// 而展示层按完整时间戳解析，会出现 NaN:NaN。这里把库里所有账单的 time
+// 补成 "YYYY-MM-DD HH:MM:SS"；幂等、无变化不写库，也不进 undo（纯显示修正）。
+// 不用版本号跳过：账号切换恢复存档、导入旧备份都可能重新带回脏数据。
+function migrateBillTimes() {
+  const out = BT.migrateBills(getBills(), '12:00');
+  if (out.changed) write(K.bills, out.bills);
+  return out.changed;
+}
+
 function init() {
   if (!read(K.tags, null)) write(K.tags, defaultTags());
-  const meta = read(K.meta, null) || {};
-  if (Number(meta.tags_version) < 2) {
+  let meta = read(K.meta, null) || {};
+  // 用 `Number(x) || 0`：老数据没有版本号时 Number(undefined) 是 NaN，
+  // 直接 `NaN < 2` 会是 false，迁移反而被跳过。
+  if ((Number(meta.tags_version) || 0) < 2) {
     migrateTagTypes();
     ensureStarterIncomeTags();
     setMeta({ tags_version: 2 });
+    meta = getMeta();
   }
+  // 1.3 新增 key：老用户手机上没有，补成空数组即可，不动任何已有数据。
+  LIST_KEYS.forEach(function (k) { if (!read(K[k], null)) write(K[k], []); });
+  // 1.5：老账本的默认分类 emoji 换成单字；只跑一次，之后靠 icon_version 跳过。
+  if ((Number(meta.icon_version) || 0) < ICON_VERSION) {
+    migrateDefaultIcons();
+    setMeta({ icon_version: ICON_VERSION });
+    meta = getMeta();
+  }
+  // 老账本没有引用名快照：启动时补一次，之后分类/标签/账户被删除也不会丢历史语义。
+  // 幂等且无变化不写库，对新用户是空操作。
+  backfillRefNames();
+  // 历史脏 time（裸 HH:MM / NaN:NaN）补成完整时间戳，修掉账单页的 NaN:NaN。
+  migrateBillTimes();
   if (meta.initialized) return;
   if (!read(K.categories, null)) write(K.categories, defaultCategories());
   if (!read(K.accounts, null)) write(K.accounts, defaultAccounts());
   if (!read(K.bills, null)) write(K.bills, []);
   if (!read(K.budgets, null)) write(K.budgets, []);
-  write(K.meta, { initialized: true, version: 1, tags_version: 2, created_at: F.formatStamp(new Date()) });
+  write(K.meta, {
+    initialized: true, version: 1, tags_version: 2, icon_version: ICON_VERSION,
+    schema: SCHEMA, created_at: F.formatStamp(new Date()),
+  });
 }
 
+function getRules() { const v = read(K.rules, []); return Array.isArray(v) ? v : []; }
+function getTemplates() { const v = read(K.templates, []); return Array.isArray(v) ? v : []; }
+function getRecurring() { const v = read(K.recurring, []); return Array.isArray(v) ? v : []; }
+function setRules(list) { write(K.rules, Array.isArray(list) ? list : []); }
+function setTemplates(list) { write(K.templates, Array.isArray(list) ? list : []); }
+function setRecurring(list) { return write(K.recurring, Array.isArray(list) ? list : []); }
+
+// 调用方一律先 .slice() 再 push：某些宿主/桩件的 getStorageSync 直接返回 Storage
+// 里的数组引用，先改后写的话，即使 write 失败，内存里的账本也已经被改脏了。
 function getBills() { const v = read(K.bills, []); return Array.isArray(v) ? v : []; }
 function getCategories() { const v = read(K.categories, []); return Array.isArray(v) ? v : []; }
 // 不传 type = 两套全部；传 'expense' / 'income' = 只取对应的一套。
@@ -184,8 +259,130 @@ function verifyClearPassword(pwd) {
 }
 function clearClearPassword() { setMeta({ clear_password_hash: '' }); }
 
+// ---- 增量撤销日志（1.3）----
+// 单笔账单的增删改只记受影响的实体；清空 / 导入 / 恢复 / 删档案这类整体操作记一条
+// 「检查点」，把当时的完整账本写进 USER_DATA_PATH 文件，不占 Storage 的单 key 额度。
+const UNDO_LIMIT = 20;
+function getUndo() { const v = read(K.undo, []); return Array.isArray(v) ? v : []; }
+function clearUndo() { write(K.undo, []); }
+function undoInfo() {
+  const log = getUndo();
+  const e = log.length ? log[log.length - 1] : null;
+  return e
+    ? { available: true, label: e.label || '上一步操作', op: e.op, count: log.length }
+    : { available: false, label: '', op: '', count: 0 };
+}
+
+function checkpointPath() {
+  if (!hasWx() || !wx.env || !wx.env.USER_DATA_PATH) return '';
+  return String(wx.env.USER_DATA_PATH) + '/fenli_checkpoint_' + uid('cp') + '.json';
+}
+function writeCheckpoint(snap) {
+  const p = checkpointPath();
+  if (!p || typeof wx.getFileSystemManager !== 'function') return '';
+  try { wx.getFileSystemManager().writeFileSync(p, JSON.stringify(snap), 'utf8'); return p; }
+  catch (e) { return ''; }
+}
+function readCheckpoint(p) {
+  if (!p || !hasWx() || typeof wx.getFileSystemManager !== 'function') return null;
+  try {
+    const txt = wx.getFileSystemManager().readFileSync(p, 'utf8');
+    return JSON.parse(typeof txt === 'string' ? txt : String(txt));
+  } catch (e) { return null; }
+}
+function dropCheckpoint(p) {
+  if (!p || !hasWx() || typeof wx.getFileSystemManager !== 'function') return;
+  try { wx.getFileSystemManager().unlinkSync(p); } catch (e) {}
+}
+
+function recordUndo(entry) {
+  const log = getUndo();
+  log.push(Object.assign({ id: uid('undo'), ts: F.formatStamp(new Date()) }, entry));
+  while (log.length > UNDO_LIMIT) {
+    const old = log.shift();
+    if (old && old.checkpoint) dropCheckpoint(old.checkpoint);
+  }
+  write(K.undo, log);
+}
+function makeCheckpointEntry(label) {
+  const snap = snapshot();
+  const p = writeCheckpoint(snap);
+  // 写文件失败时把快照直接塞进日志兜底，保证「清空」仍然有后悔药。
+  return { op: 'checkpoint', label: label, checkpoint: p, snap: p ? null : snap, count: snap.bills.length };
+}
+function checkpointUndo(label) { recordUndo(makeCheckpointEntry(label)); }
+
+// 单 key 1MB / 总量 10MB 写满时 setStorageSync 会抛错。以前所有写入点都不检查
+// write() 的返回值：账单没落库却记了 undo、周期模板仍推进，用户看到「成功」但数据丢了。
+// 统一收口：写账单成功才允许记日志 / 推进模板。
+function commitBills(bills) {
+  if (!write(K.bills, bills)) return false;
+  syncTagCounts();
+  return true;
+}
+function writeFailed() {
+  return { ok: false, error: 'WRITE_FAILED', message: '本机存储空间不足或写入失败，数据未改动；请先导出备份并清理空间' };
+}
+// 撤销刚写入的检查点日志：操作失败时不能留一条「可撤销」的假记录。
+function dropLastUndo() {
+  const log = getUndo();
+  if (!log.length) return;
+  const e = log.pop();
+  if (e && e.checkpoint) dropCheckpoint(e.checkpoint);
+  write(K.undo, log);
+}
+
+// 下面四个是「不记日志」的底层写入，撤销时直接调用，避免撤销动作又生成新日志。
+function writeBillsRaw(bills) { write(K.bills, bills); syncTagCounts(); }
+function removeBillRaw(id) {
+  const bills = getBills().slice();
+  const next = bills.filter(function (b) { return b.id !== id; });
+  if (next.length === bills.length) return false;
+  writeBillsRaw(next);
+  return true;
+}
+function removeBillsRaw(ids) {
+  const set = {};
+  (ids || []).forEach(function (id) { set[id] = true; });
+  const bills = getBills().slice();
+  const next = bills.filter(function (b) { return !set[b.id]; });
+  // 和 removeBillRaw 对齐：一条都没删就返回 false，否则撤销会「成功」地什么都没恢复，
+  // 还把这条撤销日志弹掉，用户再也重试不了。
+  if (next.length === bills.length) return false;
+  writeBillsRaw(next);
+  return true;
+}
+function putBillRaw(bill) {
+  if (!bill || !bill.id) return false;
+  const bills = getBills().slice();
+  let hit = false;
+  const next = bills.map(function (b) { if (b.id !== bill.id) return b; hit = true; return bill; });
+  if (!hit) next.push(bill);
+  writeBillsRaw(next);
+  return true;
+}
+
+function undoLast() {
+  const log = getUndo();
+  if (!log.length) return { ok: false, error: 'NOTHING_TO_UNDO', message: '没有可撤销的操作' };
+  const e = log[log.length - 1];
+  let ok = false;
+  if (e.op === 'addBill') ok = removeBillRaw(e.after && e.after.id);
+  else if (e.op === 'addBills' || e.op === 'addTransferPair') ok = removeBillsRaw(e.ids || []);
+  else if (e.op === 'removeBill' || e.op === 'updateBill') ok = putBillRaw(e.before);
+  else if (e.op === 'checkpoint') {
+    const snap = e.checkpoint ? readCheckpoint(e.checkpoint) : e.snap;
+    if (!snap) return { ok: false, error: 'CHECKPOINT_MISSING', message: '撤销所需的本地快照已不在，无法恢复' };
+    ok = restore(snap, snapshot());
+    if (ok && e.checkpoint) dropCheckpoint(e.checkpoint);
+  }
+  if (!ok) return { ok: false, error: 'UNDO_FAILED', message: '撤销失败，数据未改动' };
+  write(K.undo, log.slice(0, -1));
+  return { ok: true, op: e.op, label: e.label || '', remaining: log.length - 1 };
+}
+
 function syncTagCounts() {
-  const bills = getBills();
+  const bills = getBills().slice();
   const counts = {};
   bills.forEach(function (b) {
     (b.tags || []).forEach(function (id) { counts[id] = (counts[id] || 0) + 1; });
@@ -202,27 +399,108 @@ function getTagsOrdered(type) {
   return R.orderTags(getTags(type), getBills());
 }
 
-function addBill(payload) {
-  const now = F.formatStamp(new Date());
+// ---- 引用名快照：账单是历史事实 ----
+// 分类 / 标签 / 账户以后被删除或改名，都不该改写已经记下的账。写入账单时把当时的
+// 名字冻结下来；实体查不到时，账单详情、统计、Excel 导出都靠它兜底。
+// tag_names 与 tags 严格等长、按 index 对应，解析不到的位置留空字符串，
+// 这样删标签时能准确地把名字补到对应位置。
+function catalog() {
+  const cm = {}, tm = {}, am = {};
+  getCategories().forEach(function (c) { cm[c.id] = c.name; });
+  getTags().forEach(function (t) { tm[t.id] = t.name; });
+  getAccounts().forEach(function (a) { am[a.id] = a.name; });
+  return { cm: cm, tm: tm, am: am };
+}
+function refNames(bill, cat) {
+  const c = cat || catalog();
+  return {
+    category_name: c.cm[bill.category_id] || '',
+    account_name: c.am[bill.account_id] || '',
+    tag_names: (bill.tags || []).map(function (id) { return c.tm[id] || ''; }),
+  };
+}
+// 删除实体前调用：把名字写回所有引用它的账单，历史账单因此仍能解释。
+function freezeRefsFor(kind, id, name) {
+  const field = kind === 'category' ? 'category_name' : 'account_name';
+  const match = kind === 'tag'
+    ? function (b) { return (b.tags || []).indexOf(id) >= 0; }
+    : function (b) { return kind === 'category' ? b.category_id === id : b.account_id === id; };
+  const bills = getBills().slice();
+  let touched = 0;
+  const next = bills.map(function (b) {
+    if (!b || !match(b)) return b;
+    touched += 1;
+    if (kind === 'tag') {
+      const names = Array.isArray(b.tag_names) ? b.tag_names.slice() : [];
+      while (names.length < (b.tags || []).length) names.push('');
+      (b.tags || []).forEach(function (t, i) { if (t === id) names[i] = name || names[i] || ''; });
+      return Object.assign({}, b, { tag_names: names });
+    }
+    const patch = {};
+    patch[field] = name || b[field] || '';
+    return Object.assign({}, b, patch);
+  });
+  if (touched) write(K.bills, next);
+  return touched;
+}
+// 老账本 / 外部备份没有快照：只要实体还在就补一次，之后删除不会再丢名字。
+// 幂等，且只在真的有变化时写一次 Storage。
+function backfillRefNames() {
+  const cat = catalog();
+  let changed = 0;
+  const next = getBills().map(function (b) {
+    if (!b || typeof b !== 'object') return b;
+    const fresh = refNames(b, cat);
+    const patch = {};
+    if (!b.category_name && fresh.category_name) patch.category_name = fresh.category_name;
+    if (!b.account_name && fresh.account_name) patch.account_name = fresh.account_name;
+    const old = Array.isArray(b.tag_names) ? b.tag_names : [];
+    const merged = fresh.tag_names.map(function (n, i) { return n || old[i] || ''; });
+    if (merged.some(Boolean) && merged.join('|') !== old.join('|')) patch.tag_names = merged;
+    if (!Object.keys(patch).length) return b;
+    changed += 1;
+    return Object.assign({}, b, patch);
+  });
+  if (changed) write(K.bills, next);
+  return changed;
+}
+
+// 1.5：可选字段「有才写」，老账单没有这些字段完全不受影响。
+const EXTRA_BILL_FIELDS = ['pair_id', 'transfer_side', 'recurring_id'];
+function buildBill(payload, now, defaultSource, cat) {
+  // 所有写入口（手动记账 / Excel 导入 / OCR / 模板 / 周期 / 转账）都在这里收口：
+  // 传进来的 time 可能是 "09:51"、完整时间戳或空值，一律按账单 date 归一成
+  // "YYYY-MM-DD HH:MM:SS"，避免展示层 F.toDate('09:51') 得到 NaN:NaN。
+  const date = payload.date || F.today();
   const bill = {
     id: uid('bill'),
     type: payload.type === 'income' ? 'income' : 'expense',
     amount: Math.round(payload.amount),
     category_id: payload.category_id,
     tags: Array.isArray(payload.tags) ? payload.tags.slice() : [],
-    date: payload.date || F.today(),
-    time: payload.time || now,
+    date: date,
+    time: BT.normalize(payload.time, date, now),
     note: payload.note || '',
     account_id: payload.account_id,
-    source: payload.source || 'manual',
+    source: payload.source || defaultSource || 'manual',
     screenshot_path: payload.screenshot_path || '',
     created_at: now,
     updated_at: now,
   };
-  const bills = getBills();
+  EXTRA_BILL_FIELDS.forEach(function (k) {
+    if (payload[k] !== undefined && payload[k] !== null && payload[k] !== '') bill[k] = payload[k];
+  });
+  // 冻结引用名：cat 由批量写入方算好传进来，避免几百笔账单各查一次 Storage。
+  Object.assign(bill, refNames(bill, cat));
+  return bill;
+}
+
+function addBill(payload) {
+  const bill = buildBill(payload, F.formatStamp(new Date()));
+  const bills = getBills().slice();
   bills.push(bill);
-  write(K.bills, bills);
-  syncTagCounts();
+  if (!commitBills(bills)) return null;
+  recordUndo({ op: 'addBill', label: '记一笔账单', after: bill });
   return bill;
 }
 
@@ -231,52 +509,135 @@ function addBills(payloads) {
   const list = Array.isArray(payloads) ? payloads : [];
   if (!list.length) return { ok: true, count: 0, data: [] };
   const now = F.formatStamp(new Date());
-  const bills = getBills();
+  const cat = catalog();
+  const bills = getBills().slice();
   const created = [];
   list.forEach(function (payload) {
     if (!payload || !payload.category_id || !payload.account_id) return;
-    const bill = {
-      id: uid('bill'),
-      type: payload.type === 'income' ? 'income' : 'expense',
-      amount: Math.round(payload.amount),
-      category_id: payload.category_id,
-      tags: Array.isArray(payload.tags) ? payload.tags.slice() : [],
-      date: payload.date || F.today(),
-      time: payload.time || now,
-      note: payload.note || '',
-      account_id: payload.account_id,
-      source: payload.source || 'import',
-      screenshot_path: '',
-      created_at: now,
-      updated_at: now,
-    };
+    const bill = buildBill(payload, now, 'import', cat);
     bills.push(bill);
     created.push(bill);
   });
-  write(K.bills, bills);
-  syncTagCounts();
+  if (!commitBills(bills)) return writeFailed();
+  if (created.length) {
+    recordUndo({
+      op: 'addBills', label: '批量导入 ' + created.length + ' 笔',
+      ids: created.map(function (b) { return b.id; }),
+    });
+  }
   return { ok: true, count: created.length, data: created };
 }
+
+// 账户间转账：一次写两条、一次撤销。转出 / 转入共用 pair_id，统计时互相抵消。
+function addTransferPair(input) {
+  const now = F.formatStamp(new Date());
+  const cat = catalog();
+  const created = T.makePair(input).map(function (p) { return buildBill(p, now, undefined, cat); });
+  const bills = getBills().slice();
+  created.forEach(function (b) { bills.push(b); });
+  if (!commitBills(bills)) return writeFailed();
+  recordUndo({
+    op: 'addTransferPair', label: '记一笔账户间转账',
+    ids: created.map(function (b) { return b.id; }),
+  });
+  return { ok: true, data: created, pair_id: created[0].pair_id };
+}
+function removeTransferPair(pid) {
+  const hit = getBills().filter(function (b) { return b.pair_id === pid; });
+  if (!hit.length) return { ok: false, error: 'NOT_FOUND' };
+  checkpointUndo('删除一笔转账');
+  writeBillsRaw(getBills().filter(function (b) { return b.pair_id !== pid; }));
+  return { ok: true, count: hit.length };
+}
+
+/**
+ * 1.5 B2：周期账单补记。账单 + 模板的 last_generated 必须同进同退，
+ * 所以用一条「检查点」撤销记录包住整个动作：撤销后既没有多余账单，
+ * 也不会因为 last_generated 已经推进而永远补不回来。
+ */
+function generateRecurring(input) {
+  const i = input || {};
+  const payloads = Array.isArray(i.payloads) ? i.payloads : [];
+  if (!payloads.length) return { ok: true, count: 0, data: [] };
+  checkpointUndo('补记 ' + payloads.length + ' 笔周期账单');
+  const now = F.formatStamp(new Date());
+  const cat = catalog();
+  const bills = getBills().slice();
+  const created = payloads.map(function (p) { return buildBill(p, now, undefined, cat); });
+  created.forEach(function (b) { bills.push(b); });
+  if (!commitBills(bills)) { dropLastUndo(); return writeFailed(); }
+  if (Array.isArray(i.nextList) && !setRecurring(i.nextList)) {
+    // 模板没推进却把账单写进去了：下次打开会重复补记同一期。撤回账单与检查点，
+    // 保持「账单 + last_generated」同进同退。
+    writeBillsRaw(getBills().filter(function (b) {
+      return !created.some(function (c) { return c.id === b.id; });
+    }));
+    dropLastUndo();
+    return writeFailed();
+  }
+  return { ok: true, count: created.length, data: created };
+}
+
 function updateBill(id, patch) {
-  const bills = getBills();
-  let hit = null;
+  const bills = getBills().slice();
+  const cat = catalog();
+  let before = null, hit = null;
   const next = bills.map(function (b) {
     if (b.id !== id) return b;
-    hit = Object.assign({}, b, patch, { id: b.id, created_at: b.created_at, updated_at: F.formatStamp(new Date()) });
+    before = b;
+    // 改了分类 / 账户 / 标签就同步刷新快照；查不到新实体时保留旧名字，别把快照抹掉。
+    const names = {};
+    if (patch.category_id !== undefined) names.category_name = cat.cm[patch.category_id] || b.category_name || '';
+    if (patch.account_id !== undefined) names.account_name = cat.am[patch.account_id] || b.account_name || '';
+    if (patch.tags !== undefined) {
+      // 已删除标签在 cat.tm 里查不到：按 id 从旧冻结名字里回填，否则光改个备注
+      // 就会把「（已删除标签：xxx）」的历史归属永久抹掉。
+      const oldNames = {};
+      const oldTags = Array.isArray(b.tags) ? b.tags : [];
+      const oldTagNames = Array.isArray(b.tag_names) ? b.tag_names : [];
+      oldTags.forEach(function (id, idx) { if (oldTagNames[idx]) oldNames[id] = oldTagNames[idx]; });
+      names.tag_names = (patch.tags || []).map(function (t) { return cat.tm[t] || oldNames[t] || ''; });
+    }
+    const merged = Object.assign({}, b, patch, names);
+    // 编辑也是写入口：按「合并后的 date」重新归一 time。既挡住外部传进来的裸 HH:MM，
+    // 也修掉「只改日期、没改时间」时 time 里还留着旧日期的情况。
+    merged.time = BT.normalize(merged.time, merged.date, b.time);
+    hit = Object.assign(merged, { id: b.id, created_at: b.created_at, updated_at: F.formatStamp(new Date()) });
     return hit;
   });
   if (!hit) return { ok: false, error: 'NOT_FOUND' };
-  write(K.bills, next);
-  syncTagCounts();
+  if (!commitBills(next)) return writeFailed();
+  recordUndo({ op: 'updateBill', label: '修改一笔账单', before: before, after: hit });
   return { ok: true, data: hit };
 }
 function removeBill(id) {
-  const bills = getBills();
-  const next = bills.filter(function (b) { return b.id !== id; });
-  if (next.length === bills.length) return { ok: false, error: 'NOT_FOUND' };
-  write(K.bills, next);
+  const bills = getBills().slice();
+  const target = bills.find(function (b) { return b.id === id; });
+  if (!target) return { ok: false, error: 'NOT_FOUND' };
+  // 删转账的任一条都整对删，避免留下半截配对让一致性自检报错
+  if (target.pair_id) return removeTransferPair(target.pair_id);
+  write(K.bills, bills.filter(function (b) { return b.id !== id; }));
   syncTagCounts();
+  recordUndo({ op: 'removeBill', label: '删除一笔账单', before: target });
   return { ok: true };
+}
+
+/**
+ * 1.7：批量修复「连当时的名字都没有」的真孤儿引用。
+ * 目标分类 / 账户由用户在数据健康页显式选择；已归档（有快照）的历史一律不动。
+ * 整个动作压一条检查点，撤销一次即可把整本账本恢复回去（含 syncTagCounts 的副作用）。
+ */
+function repairOrphans(options) {
+  const ctx = { categories: getCategories(), tags: getTags(), accounts: getAccounts() };
+  const bills = getBills().slice();
+  const plan = H.orphanPlan(Object.assign({ bills: bills }, ctx));
+  if (!plan.total) return { ok: false, error: 'NOTHING_TO_REPAIR', message: '没有需要修复的失效引用' };
+  const res = H.applyRepair(bills, options || {}, ctx, F.formatStamp(new Date()));
+  if (!res.total) return { ok: false, error: 'NO_TARGET', message: '请先选择要改到的分类 / 账户' };
+  checkpointUndo('批量修复 ' + res.total + ' 处失效引用');
+  write(K.bills, res.bills);
+  syncTagCounts();
+  return { ok: true, data: res, plan: plan };
 }
 
 function upsert(listKey, item, defaults) {
@@ -306,7 +667,7 @@ function removeFrom(listKey, id) {
 }
 
 function addCategory(payload) {
-  return upsert(K.categories, payload, { type: 'expense', icon: '📦', sort: getCategories().length, budget: 0, is_default: false });
+  return upsert(K.categories, payload, { type: 'expense', icon: '类', sort: getCategories().length, budget: 0, is_default: false });
 }
 function updateCategory(id, patch) { return upsert(K.categories, Object.assign({ id: id }, patch)); }
 
@@ -328,10 +689,13 @@ function reorderCategories(ids) {
 }
 function resetCategoryOrder() { setMeta({ category_sort_mode: 'auto' }); }
 function removeCategory(id) {
-  if (getBills().some(function (b) { return b.category_id === id; })) {
-    return { ok: false, error: 'IN_USE', message: '这个分类下还有账单，先改掉这些账单的分类' };
-  }
-  return removeFrom(K.categories, id);
+  const c = getCategories().find(function (x) { return x.id === id; });
+  if (!c) return { ok: false, error: 'NOT_FOUND' };
+  // 不再拒绝删除：先把当时的名字冻结到历史账单上，再删实体。
+  // 账单保留原 category_id，展示与导出用 category_name 兜底，历史语义不丢。
+  const archived = freezeRefsFor('category', id, c.name);
+  checkpointUndo('删除一个分类');
+  return Object.assign(removeFrom(K.categories, id), { archived: archived });
 }
 
 function addTag(payload) {
@@ -346,15 +710,15 @@ function addTag(payload) {
 }
 function updateTag(id, patch) { return upsert(K.tags, Object.assign({ id: id }, patch)); }
 function removeTag(id) {
-  const bills = getBills();
-  const next = bills.map(function (b) {
-    if ((b.tags || []).indexOf(id) < 0) return b;
-    return Object.assign({}, b, { tags: b.tags.filter(function (t) { return t !== id; }) });
-  });
-  write(K.bills, next);
+  const t = getTags().find(function (x) { return x.id === id; });
+  if (!t) return { ok: false, error: 'NOT_FOUND' };
+  // 不再把标签从账单里摘掉：摘掉等于抹掉历史归属。先把名字冻结到 tag_names，
+  // 再删实体，账单仍保留该 id，展示与导出用快照兜底。
+  const archived = freezeRefsFor('tag', id, t.name);
+  checkpointUndo('删除一个标签');
   const res = removeFrom(K.tags, id);
   syncTagCounts();
-  return res;
+  return Object.assign(res, { archived: archived });
 }
 
 function addAccount(payload) {
@@ -362,30 +726,50 @@ function addAccount(payload) {
 }
 function updateAccount(id, patch) { return upsert(K.accounts, Object.assign({ id: id }, patch)); }
 function removeAccount(id) {
+  // 账户是「带余额的实体」，和分类/标签这种「标签」不同：删掉会让余额对不上账，
+  // 所以仍然保持 RESTRICT（有流水就拒绝），与 SQLite 的 RESTRICT 语义一致。
+  // 分类 / 标签则改为冻结名字后删除——它们是描述，不是账目本身。
   if (getBills().some(function (b) { return b.account_id === id; })) {
     return { ok: false, error: 'IN_USE', message: '这个账户下还有流水，先改掉这些账单的账户' };
   }
+  checkpointUndo('删除一个账户');
   return removeFrom(K.accounts, id);
 }
 
 function getBudget(month) {
   const list = getBudgets();
-  return list.find(function (b) { return b.month === month; }) || { month: month, total_budget: 0, category_budgets: {} };
+  return list.find(function (b) { return b.month === month; })
+    || { month: month, total_budget: 0, category_budgets: {}, carry_over: false };
 }
-function setBudget(month, total, categoryBudgets) {
+// 1.4 B1：滚存开关随预算按月保存。旧预算没有 carry_over 字段时按关闭处理，
+// 且未显式传 extra 的调用不会把已有开关抹掉。
+function setBudget(month, total, categoryBudgets, extra) {
+  checkpointUndo('调整预算');
   const list = getBudgets();
   const idx = list.findIndex(function (b) { return b.month === month; });
-  const item = { month: month, total_budget: Math.round(total || 0), category_budgets: categoryBudgets || {} };
+  const old = idx >= 0 ? list[idx] : null;
+  const carry = extra && Object.prototype.hasOwnProperty.call(extra, 'carry_over')
+    ? !!extra.carry_over : !!(old && old.carry_over);
+  const item = {
+    month: month, total_budget: Math.round(total || 0),
+    category_budgets: categoryBudgets || {}, carry_over: carry,
+  };
   if (idx >= 0) list[idx] = item; else list.push(item);
   write(K.budgets, list);
   return item;
 }
 
+// 导出带 schema：以后改字段时导入侧可以按 schema 分支，而不是靠猜。
+const SCHEMA = 1;
+const EXPORT_FIELDS = ['bills', 'categories', 'tags', 'accounts', 'budgets', 'rules', 'templates', 'recurring'];
+
 function exportAll() {
   return JSON.stringify({
-    app: '分厘', version: 1, exported_at: F.formatStamp(new Date()),
+    app: '分厘', version: 1, schema: SCHEMA, exported_at: F.formatStamp(new Date()),
+    fields: EXPORT_FIELDS.slice(),
     bills: getBills(), categories: getCategories(), tags: getTags(),
     accounts: getAccounts(), budgets: getBudgets(),
+    rules: getRules(), templates: getTemplates(), recurring: getRecurring(),
   }, null, 2);
 }
 function importAll(text) {
@@ -393,46 +777,148 @@ function importAll(text) {
   let data;
   try { data = JSON.parse(text); } catch (e) { return { ok: false, error: 'BAD_JSON', message: '这段内容不是有效的 JSON' }; }
   if (!data || !Array.isArray(data.bills)) return { ok: false, error: 'BAD_SHAPE', message: '缺少账单数据' };
-  write(K.bills, data.bills);
+  checkpointUndo('从 JSON 恢复账本');
+  const schema = Number(data.schema) || 0;
+  // 旧备份 / 手改过的 JSON 可能带回裸 HH:MM 的 time，恢复时顺手归一。
+  write(K.bills, BT.migrateBills(data.bills, '12:00').bills);
   write(K.categories, Array.isArray(data.categories) ? data.categories : defaultCategories());
   write(K.tags, Array.isArray(data.tags) ? data.tags : defaultTags());
   write(K.accounts, Array.isArray(data.accounts) ? data.accounts : defaultAccounts());
   write(K.budgets, Array.isArray(data.budgets) ? data.budgets : []);
+  // 无 schema 的老备份：新 key 回到空数组，避免把别的账号的规则 / 订阅误带进来。
+  write(K.rules, schema >= 1 && Array.isArray(data.rules) ? data.rules : []);
+  write(K.templates, schema >= 1 && Array.isArray(data.templates) ? data.templates : []);
+  write(K.recurring, schema >= 1 && Array.isArray(data.recurring) ? data.recurring : []);
   // 旧备份里的标签可能没有 type，按账单引用补归属，避免导入后两套混在一起。
   migrateTagTypes();
-  write(K.meta, { initialized: true, version: 1, tags_version: 2, created_at: F.formatStamp(new Date()), clear_password_hash: pwdHash });
+  // 旧备份可能带回旧版默认分类的 emoji，同样按 icon_version 口径校正一次。
+  migrateDefaultIcons();
+  write(K.meta, {
+    initialized: true, version: 1, tags_version: 2, icon_version: ICON_VERSION,
+    schema: SCHEMA, created_at: F.formatStamp(new Date()), clear_password_hash: pwdHash,
+  });
+  // 外部备份可能没有引用名快照（老版本导出、手改过的 JSON），补一次再返回。
+  backfillRefNames();
   syncTagCounts();
-  return { ok: true, count: data.bills.length };
+  return { ok: true, count: data.bills.length, schema: schema };
 }
 function resetAll() {
-  // 清空「账本数据」但保留清空密码，避免保护被一次清空动作顺带解除。
+  // 清空「账本数据」但保留清空密码。checkpoint 要在清 K 之前生成，
+  // 清完再单独写回一条日志（Object.keys(K) 会把 undo key 也删掉）。
   const pwdHash = getMeta().clear_password_hash || '';
+  const entry = makeCheckpointEntry('清空全部数据');
   Object.keys(K).forEach(function (k) { if (hasWx()) { try { wx.removeStorageSync(K[k]); } catch (e) {} } });
   init();
   if (pwdHash) setMeta({ clear_password_hash: pwdHash });
+  write(K.undo, [Object.assign({ id: uid('undo'), ts: F.formatStamp(new Date()) }, entry)]);
 }
 function applySeed(data) {
   const pwdHash = getMeta().clear_password_hash || '';
-  write(K.bills, data.bills || []);
+  checkpointUndo('载入示例账本');
+  write(K.bills, BT.migrateBills(data.bills || [], '12:00').bills);
   write(K.categories, data.categories || getCategories());
   write(K.tags, data.tags || getTags());
   write(K.accounts, data.accounts || getAccounts());
   write(K.budgets, data.budgets || []);
-  write(K.meta, { initialized: true, version: 1, tags_version: 2, created_at: F.formatStamp(new Date()), clear_password_hash: pwdHash });
+  write(K.meta, {
+    initialized: true, version: 1, tags_version: 2, icon_version: ICON_VERSION,
+    schema: SCHEMA, created_at: F.formatStamp(new Date()), clear_password_hash: pwdHash,
+  });
   migrateTagTypes();
+  // 示例账本也走一次快照回填，保证演示数据里删分类/标签的行为与真实数据一致。
+  backfillRefNames();
   syncTagCounts();
 }
 
+// ---- 多账号账本存档（纯本地）----
+// 设计要点：活跃账本永远是原来那批 key，页面代码、账单字段、导出格式、页面流程
+// 一概不改。每个「本机身份」另有一份完整存档；切换 = 把当前活跃账本写回当前身份
+// 的存档，再把目标身份的存档写回活跃 key。同一时刻只有一份活跃数据，因此
+// 账单的 category_id / account_id / tag_id 引用永远自洽，不会串号。
+// 1.3 新增的 rules / templates / recurring 一并进存档（随账号隔离）；undo 刻意不进，
+// 由 identity.notifySwitch() 清空，避免「撤销上一步」跨账号串到别人的账本。
+// 存档 key 故意不放在 K 里：resetAll() 只清活跃账本，不误删其它身份的备份。
+const ARCHIVE_PREFIX = 'fenli.v1.profile.';
+const DATA_KEYS = ['bills', 'categories', 'tags', 'accounts', 'budgets', 'meta', 'rules', 'templates', 'recurring'];
+
+function emptyFor(key) { return key === 'meta' ? {} : []; }
+
+function snapshot() {
+  const out = { updated_at: F.formatStamp(new Date()) };
+  DATA_KEYS.forEach(function (k) { out[k] = read(K[k], emptyFor(k)); });
+  return out;
+}
+
+// 写回活跃账本。任何一步失败都用 before 整体回滚，避免出现「半套新账号 + 半套旧账号」。
+function restore(snap, before) {
+  if (!snap || typeof snap !== 'object' || !Array.isArray(snap.bills)) return false;
+  const next = {};
+  DATA_KEYS.forEach(function (k) {
+    next[k] = snap[k] === undefined || snap[k] === null ? emptyFor(k) : snap[k];
+  });
+  try {
+    for (let i = 0; i < DATA_KEYS.length; i++) {
+      if (!write(K[DATA_KEYS[i]], next[DATA_KEYS[i]])) throw new Error('write failed: ' + DATA_KEYS[i]);
+    }
+    // 存档可能是老版本写的，没有引用名快照；切换身份后补一次，之后删除实体不会丢名字。
+    backfillRefNames();
+    return true;
+  } catch (e) {
+    if (before) {
+      DATA_KEYS.forEach(function (k) {
+        try { write(K[k], before[k] === undefined ? emptyFor(k) : before[k]); } catch (e2) {}
+      });
+    }
+    return false;
+  }
+}
+
+function archiveKey(id) { return ARCHIVE_PREFIX + String(id) + '.data'; }
+function readArchive(id) {
+  const v = read(archiveKey(id), null);
+  if (!v || typeof v !== 'object' || !Array.isArray(v.bills)) return null;
+  return v;
+}
+function writeArchive(id, snap) { return write(archiveKey(id), snap); }
+function removeArchive(id) {
+  if (!hasWx()) return;
+  try { wx.removeStorageSync(archiveKey(id)); } catch (e) {}
+}
+function hasArchive(id) { return !!readArchive(id); }
+function archiveBillCount(id) {
+  const a = readArchive(id);
+  return a ? a.bills.length : 0;
+}
+
+// 新身份的起点：一套默认分类/标签/账户 + 空账单，和首次启动 init() 的结果一致。
+function blankArchive() {
+  const now = F.formatStamp(new Date());
+  return {
+    bills: [], categories: defaultCategories(), tags: defaultTags(),
+    accounts: defaultAccounts(), budgets: [],
+    meta: { initialized: true, version: 1, tags_version: 2, icon_version: ICON_VERSION, schema: SCHEMA, created_at: now },
+    rules: [], templates: [], recurring: [],
+    updated_at: now,
+  };
+}
+
 module.exports = {
-  K, init, uid,
-  getBills, getCategories, getTags, getTagsOrdered, tagType, migrateTagTypes,
+  K, init, uid, SCHEMA, EXPORT_FIELDS, ICON_VERSION, migrateDefaultIcons, migrateBillTimes,
+  getBills, getCategories, getTags, getTagsOrdered, tagType, scopeOf, migrateTagTypes,
+  catalog, refNames, freezeRefsFor, backfillRefNames,
   getAccounts, getBudgets, getMeta, setMeta,
+  getRules, getTemplates, getRecurring,
+  setRules, setTemplates, setRecurring,
   hasClearPassword, setClearPassword, verifyClearPassword, clearClearPassword,
-  addBill, addBills, updateBill, removeBill,
+  addBill, addBills, updateBill, removeBill, addTransferPair, removeTransferPair,
+  generateRecurring, buildBill, repairOrphans,
   addCategory, updateCategory, removeCategory,
   getCategorySortMode, reorderCategories, resetCategoryOrder,
   addTag, updateTag, removeTag,
   addAccount, updateAccount, removeAccount,
   getBudget, setBudget,
   exportAll, importAll, resetAll, applySeed, syncTagCounts,
+  getUndo, clearUndo, undoInfo, undoLast, recordUndo,
+  snapshot, restore, readArchive, writeArchive, removeArchive, hasArchive,
+  archiveBillCount, blankArchive, archiveKey,
 };

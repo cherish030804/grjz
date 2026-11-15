@@ -1,5 +1,11 @@
 // 汇总计算。页面只消费这里算好的字符串与数值，WXML 里不写函数调用。
+// 1.5 B3：账户间转账是「一进一出」的成对账单，只在账户余额里体现，
+// 所有收支 / 预算 / 分类 / 标签 / 趋势口径统一在这里排除，避免每个页面各写一遍。
 const F = require('./format');
+const T = require('./transfer');
+const BT = require('./bill-time');
+
+function statBills(bills) { return T.excludeTransfers(bills); }
 
 function mapById(list) {
   const m = {};
@@ -7,23 +13,40 @@ function mapById(list) {
   return m;
 }
 
-// 把账单补上展示用字段，避免 WXML 里做复杂表达式
+// 把账单补上展示用字段，避免 WXML 里做复杂表达式。
+// 分类 / 标签 / 账户被删除后，先用账单上冻结的名字（category_name / tag_names /
+// account_name）兜底——账单是历史事实，不能因为实体被删就显示成「未分类」。
+// 连快照都没有才是真孤儿，这时才退回占位文案，并打上 *Orphan 标记供页面提示。
 function decorate(bills, categories, tags, accounts) {
   const cm = mapById(categories), tm = mapById(tags), am = mapById(accounts);
   return (bills || []).map(function (b) {
-    const cat = cm[b.category_id] || { name: '未分类', icon: '📦' };
-    const names = (b.tags || []).map(function (id) { return tm[id] ? tm[id].name : ''; }).filter(Boolean);
-    const acc = am[b.account_id] || { name: '未指定', type: 'other' };
+    const cat = cm[b.category_id];
+    const catName = cat ? cat.name : (b.category_name || '');
+    const names = (b.tags || []).map(function (id, i) {
+      const t = tm[id];
+      if (t) return t.name;
+      return (Array.isArray(b.tag_names) ? b.tag_names[i] : '') || '';
+    }).filter(Boolean);
+    const acc = am[b.account_id];
+    const accName = acc ? acc.name : (b.account_name || '');
+    const isTransfer = T.isTransfer(b);
     return Object.assign({}, b, {
-      icon: cat.icon,
-      categoryName: cat.name,
+      icon: isTransfer ? '转' : (cat ? cat.icon : (catName ? '档' : '未')),
+      categoryName: isTransfer ? (b.transfer_side === 'in' ? '转入' : '转出') : (catName || '未分类'),
+      categoryArchived: !isTransfer && !cat && !!catName,
+      categoryOrphan: !isTransfer && !cat && !catName,
+      isTransfer: isTransfer,
+      transferBadge: isTransfer ? '转账' : '',
       tagNames: names,
       tagsText: names.length ? names.map(function (n) { return '#' + n; }).join(' ') : '',
-      accountName: acc.name,
-      accountType: acc.type,
+      accountName: accName || '未指定',
+      accountType: acc ? acc.type : 'other',
+      accountOrphan: !acc && !accName,
       amountText: F.signedMoney(b.type, b.amount),
       amountPlain: F.money(b.amount),
-      timeText: F.formatTime(b.time || b.created_at || new Date()),
+      // 不能把裸 "09:51" 交给 F.toDate()：会得到 Invalid Date 并显示 NaN:NaN。
+      // 脏 time 退到 created_at，最后才用当前时间，保证任何历史数据都有可读时钟。
+      timeText: BT.clockOf(b.time) || BT.clockOf(b.created_at) || F.formatTime(new Date()),
       isIncome: b.type === 'income',
     });
   });
@@ -61,17 +84,20 @@ function filterBills(bills, opts) {
 
 function summary(bills) {
   let income = 0, expense = 0;
-  (bills || []).forEach(function (b) {
+  const list = statBills(bills);
+  list.forEach(function (b) {
     if (b.type === 'income') income += b.amount; else expense += b.amount;
   });
-  return { income: income, expense: expense, balance: income - expense, count: (bills || []).length };
+  return { income: income, expense: expense, balance: income - expense, count: list.length };
 }
 
 function groupByDay(decorated) {
   const map = {};
   decorated.forEach(function (b) {
     if (!map[b.date]) map[b.date] = { date: b.date, label: F.relativeLabel(b.date), income: 0, expense: 0, items: [] };
+    // 转账行照常出现在列表里（可编辑 / 删除整对），但不进当日收支合计。
     map[b.date].items.push(b);
+    if (T.isTransfer(b)) return;
     if (b.type === 'income') map[b.date].income += b.amount; else map[b.date].expense += b.amount;
   });
   return Object.keys(map).sort().reverse().map(function (k) {
@@ -87,17 +113,21 @@ function byCategory(bills, categories, type) {
   const cm = mapById(categories);
   const map = {};
   let total = 0;
-  bills.forEach(function (b) {
+  statBills(bills).forEach(function (b) {
     if (b.type !== type) return;
-    if (!map[b.category_id]) map[b.category_id] = { id: b.category_id, amount: 0, count: 0 };
+    if (!map[b.category_id]) map[b.category_id] = { id: b.category_id, amount: 0, count: 0, snap: '' };
+    // 分类已被删除时，用账单冻结的名字顶上；同 id 取第一个非空快照即可。
+    if (!map[b.category_id].snap && b.category_name) map[b.category_id].snap = b.category_name;
     map[b.category_id].amount += b.amount;
     map[b.category_id].count += 1;
     total += b.amount;
   });
   return Object.keys(map).map(function (id) {
-    const c = cm[id] || { name: '未分类', icon: '📦' };
+    const c = cm[id];
+    const name = c ? c.name : (map[id].snap || '未分类');
     return {
-      id: id, name: c.name, icon: c.icon,
+      id: id, name: name, icon: c ? c.icon : (map[id].snap ? '档' : '未'),
+      archived: !c && !!map[id].snap,
       amount: map[id].amount, amountText: F.money(map[id].amount),
       count: map[id].count, ratio: total ? (map[id].amount / total) * 100 : 0,
       ratioText: (total ? (map[id].amount / total) * 100 : 0).toFixed(1),
@@ -108,38 +138,48 @@ function byCategory(bills, categories, type) {
 function byTag(bills, tags) {
   const tm = mapById(tags);
   const map = {};
-  bills.forEach(function (b) {
-    (b.tags || []).forEach(function (id) {
-      if (!map[id]) map[id] = { id: id, amount: 0, count: 0, expense: 0 };
+  statBills(bills).forEach(function (b) {
+    const names = Array.isArray(b.tag_names) ? b.tag_names : [];
+    (b.tags || []).forEach(function (id, i) {
+      if (!map[id]) map[id] = { id: id, amount: 0, count: 0, expense: 0, snap: '' };
+      if (!map[id].snap && names[i]) map[id].snap = names[i];
       map[id].amount += b.amount;
       map[id].count += 1;
       if (b.type === 'expense') map[id].expense += b.amount;
     });
   });
   return Object.keys(map).map(function (id) {
-    const t = tm[id] || { name: '已删除' };
-    return Object.assign({}, map[id], { name: t.name, amountText: F.money(map[id].amount) });
+    const t = tm[id];
+    return Object.assign({}, map[id], {
+      name: t ? t.name : (map[id].snap || '已删除标签'),
+      archived: !t && !!map[id].snap,
+      amountText: F.money(map[id].amount),
+    });
   }).sort(function (a, b) { return b.count - a.count || b.amount - a.amount; });
 }
 
 // 时间段内各标签的记录数与收支情况，供账单页的「标签收支」面板使用。
-// 与 byTag 的区别：分别统计收入/支出，并带出选中态；byTag 保持不变以免影响统计页。
+// 与 byTag 的区别：分别统计收入/支出，并带出选中态。两个页面拿到结果后都要再按
+// store.scopeOf 分成支出 / 收入两区展示，不要把两套标签混排。
 function tagBreakdown(bills, tags, selectedIds) {
   const tm = mapById(tags);
   const map = {};
-  (bills || []).forEach(function (b) {
-    (b.tags || []).forEach(function (id) {
-      if (!map[id]) map[id] = { id: id, count: 0, income: 0, expense: 0 };
+  statBills(bills).forEach(function (b) {
+    const names = Array.isArray(b.tag_names) ? b.tag_names : [];
+    (b.tags || []).forEach(function (id, i) {
+      if (!map[id]) map[id] = { id: id, count: 0, income: 0, expense: 0, snap: '' };
+      if (!map[id].snap && names[i]) map[id].snap = names[i];
       map[id].count += 1;
       if (b.type === 'income') map[id].income += b.amount; else map[id].expense += b.amount;
     });
   });
   const sel = selectedIds || [];
   return Object.keys(map).map(function (id) {
-    const t = tm[id] || { name: '已删除' };
+    const t = tm[id];
     const m = map[id];
     return {
-      id: id, name: t.name, count: m.count,
+      id: id, name: t ? t.name : (m.snap || '已删除标签'), count: m.count,
+      archived: !t && !!m.snap,
       income: m.income, expense: m.expense,
       incomeText: F.money(m.income), expenseText: F.money(m.expense),
       net: m.income - m.expense, netText: F.money(m.income - m.expense),
@@ -153,7 +193,7 @@ function tagBreakdown(bills, tags, selectedIds) {
 function byAccount(bills, accounts) {
   const am = mapById(accounts);
   const map = {};
-  bills.forEach(function (b) {
+  statBills(bills).forEach(function (b) {
     if (!map[b.account_id]) map[b.account_id] = { id: b.account_id, income: 0, expense: 0, count: 0 };
     map[b.account_id].count += 1;
     if (b.type === 'income') map[b.account_id].income += b.amount; else map[b.account_id].expense += b.amount;
@@ -172,6 +212,8 @@ function accountGlyph(type) {
 }
 
 function accountBalances(accounts, allBills) {
+  // 这里刻意用「全量账单」：转账虽然不是收支，但确实让一个账户减少、另一个增加，
+  // 余额必须体现，否则各账户余额与合计会对不上。
   const map = {};
   allBills.forEach(function (b) {
     if (!map[b.account_id]) map[b.account_id] = { income: 0, expense: 0 };
@@ -192,7 +234,7 @@ function accountBalances(accounts, allBills) {
 
 function dailySeries(bills, dates, type) {
   const map = {};
-  bills.forEach(function (b) {
+  statBills(bills).forEach(function (b) {
     if (b.type !== type) return;
     map[b.date] = (map[b.date] || 0) + b.amount;
   });
@@ -216,7 +258,7 @@ function stateOf(pct) {
 }
 
 function budgetProgress(month, bills, categories, budget) {
-  const expense = bills.filter(function (b) { return b.type === 'expense' && b.date.slice(0, 7) === month; });
+  const expense = statBills(bills).filter(function (b) { return b.type === 'expense' && b.date.slice(0, 7) === month; });
   const spent = summary(expense).expense;
   const setTotal = budget.total_budget || 0;
   const totalPct = setTotal ? Math.round((spent / setTotal) * 100) : 0;
@@ -248,4 +290,5 @@ function budgetProgress(month, bills, categories, budget) {
 module.exports = {
   decorate, filterBills, summary, groupByDay, byCategory, byTag, tagBreakdown, byAccount,
   accountBalances, accountGlyph, dailySeries, budgetProgress, stateOf, mapById,
+  statBills, excludeTransfers: T.excludeTransfers, isTransfer: T.isTransfer,
 };

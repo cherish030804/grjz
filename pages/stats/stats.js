@@ -2,9 +2,15 @@ const F = require('../../utils/format');
 const S = require('../../utils/store');
 const A = require('../../utils/analytics');
 const DEMO = require('../../utils/demo');
+const INS = require('../../utils/insight');
+const T = require('../../utils/transfer');
 
 // 同一色系的深浅，不引入第二套强调色
 const COLORS = ['#0B4F31', '#146B43', '#1F8A57', '#35A66E', '#5CC48D', '#8BE0B0', '#A1FFCB', '#BDCFC3', '#9BA19C', '#C9CEC9'];
+// 分类 / 标签都分「支出 / 收入」两套，归属判定与账单页、导出面板共用 store.scopeOf。
+const SCOPES = ['expense', 'income'];
+const scopeOf = S.scopeOf;
+const scopeLabel = function (scope) { return scope === 'income' ? '收入' : '支出'; };
 
 Page({
   data: {
@@ -12,9 +18,14 @@ Page({
     rangeLabel: '', accountId: '', accountLabel: '全部账户', accounts: [], accountSheet: false,
     sum: { incomeText: '0.00', expenseText: '0.00', balanceText: '0.00', count: 0 },
     budget: { month: '', total: { isSet: false }, items: [] },
-    catList: [], donutFailed: false,
+    catList: [], incomeCatList: [], donutFailed: false,
     trendType: 'expense', trend: [], trendTip: '点柱子看当天金额', trendMaxText: '0.00',
-    tagList: [], accountList: [], hasAnyBills: false,
+    // 标签榜按支出 / 收入两套分区；tagList 只是两组的扁平视图，供计数与回归用例使用
+    tagGroups: [], tagList: [], tagTotal: 0, accountList: [], hasAnyBills: false,
+    insight: {}, heatCells: [], heatMaxText: '0.00', heatMonth: '',
+    weekNames: ['日', '一', '二', '三', '四', '五', '六'],
+    flowIncome: [], flowExpense: [], flowTotalIncome: '0.00', flowTotalExpense: '0.00', flowBalance: '0.00',
+    transferCount: 0,
   },
 
   onLoad() {
@@ -28,6 +39,18 @@ Page({
     this.refresh();
   },
   onShow() { if (this.data.anchor) this.refresh(); },
+
+  // 切换账号后账户筛选可能指向旧账本 id，回到「全部账户」再重算。
+  onAccountSwitch() {
+    this.setData({
+      mode: 'month', anchor: F.today(),
+      customStart: F.formatDate(F.startOfMonth(new Date())),
+      customEnd: F.today(),
+      accountId: '', accountLabel: '全部账户', accountSheet: false,
+      donutFailed: false, trendType: 'expense', trendTip: '点柱子看当天金额',
+    });
+    this.refresh();
+  },
 
   range() {
     const d = this.data;
@@ -59,9 +82,26 @@ Page({
     const catList = A.byCategory(filtered, cats, 'expense').map(function (c, i) {
       return Object.assign({}, c, { color: COLORS[i % COLORS.length], pct: Number(c.ratio.toFixed(2)) });
     });
-    // 两套标签混在一张云图里，同名标签用小标记区分归属
-    const tagList = A.byTag(filtered, tags).slice(0, 16).map(function (t) {
-      return Object.assign({}, t, { scopeMark: S.tagType(t) === 'income' ? '收' : '支' });
+    // 分类也是两套口径：支出走环形图，收入单独成榜，不混进同一张占比里。
+    const incomeCats = A.byCategory(filtered, cats, 'income');
+    const maxIncomeCat = incomeCats.reduce(function (m, c) { return Math.max(m, c.amount); }, 0);
+    const incomeCatList = incomeCats.map(function (c) {
+      return Object.assign({}, c, { width: F.percent(c.amount, maxIncomeCat) });
+    });
+    // 标签榜按支出 / 收入分区，不再把同名跨套标签混排、靠「支 / 收」小标记区分。
+    const tagList = A.byTag(filtered, tags).map(function (t) {
+      const own = tags.find(function (x) { return x.id === t.id; });
+      return Object.assign({}, t, { scope: own ? scopeOf(own) : 'expense' });
+    });
+    const tagGroups = SCOPES.map(function (scope) {
+      const items = tagList.filter(function (t) { return t.scope === scope; }).slice(0, 12);
+      return {
+        key: scope,
+        label: scopeLabel(scope) + '标签',
+        count: items.length,
+        countText: items.length ? items.length + ' 个 · 按使用次数' : '这些账单里没有这一套标签',
+        items: items,
+      };
     });
     let maxAccExpense = 0;
     const accountList = A.byAccount(filtered, accounts).map(function (a) {
@@ -91,21 +131,47 @@ Page({
     const balances = A.accountBalances(accounts, allBills);
     const account = balances.find(function (a) { return a.id === d.accountId; });
 
+    // 1.4：预算滚存 / 日均可用 / 环比 / 日历热力 / 现金流，全部本地只读计算。
+    const budgets = S.getBudgets();
+    const roll = INS.rollover(month, allBills, budgets);
+    const daily = INS.dailyAvailable(month, roll.spent, roll.effective, F.today());
+    const mom = INS.momCompare(allBills, month);
+    const heat = INS.calendarHeat(allBills, month, F.today());
+    const flow = INS.cashFlow(allBills, month, cats);
+    const insight = {
+      perDayText: daily.perDayText, restText: daily.restText,
+      remainingDays: daily.remainingDays, paceHint: daily.paceHint,
+      effectiveText: roll.effectiveText,
+      carryText: roll.enabled ? '含上月滚存 ' + roll.carryOverText : '本月未开启滚存',
+      momIncomePct: mom.incomePct, momExpensePct: mom.expensePct,
+      momIncomeText: mom.incomeText, momExpenseText: mom.expenseText,
+      prevMonth: mom.prevMonth,
+    };
+
     this.setData({
       rangeLabel: r.label,
       accountLabel: account ? account.name : '全部账户',
       accounts: balances,
       hasAnyBills: allBills.length > 0,
+      transferCount: T.groupPairs(allBills).length,
       sum: {
         incomeText: F.money(sum.income), expenseText: F.money(sum.expense),
         balanceText: F.money(sum.balance), count: sum.count,
       },
       budget: budget,
       catList: catList,
+      incomeCatList: incomeCatList,
+      tagGroups: tagGroups,
       tagList: tagList,
+      tagTotal: tagList.length,
       accountList: accountList,
       trend: trend,
       trendMaxText: F.money(trendMax),
+      insight: insight,
+      heatCells: heat.cells, heatMaxText: heat.maxText, heatMonth: month,
+      flowIncome: flow.incomes, flowExpense: flow.expenses,
+      flowTotalIncome: flow.totalIncomeText, flowTotalExpense: flow.totalExpenseText,
+      flowBalance: flow.balanceText,
     });
     if (sum.count > 0) {
       const that = this;
@@ -200,6 +266,7 @@ Page({
     wx.navigateTo({ url: this.ledgerUrl({ accountId: id, title: '账户 · ' + (a ? a.name : '') }) });
   },
   goBudget() { wx.navigateTo({ url: '/pages/budget/budget' }); },
+  goRecurring() { wx.navigateTo({ url: '/pages/recurring/recurring' }); },
   goRecord() { wx.switchTab({ url: '/pages/index/index' }); },
   loadDemo() {
     S.applySeed(DEMO.buildDemo());

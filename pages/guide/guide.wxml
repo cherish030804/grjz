@@ -1,0 +1,63 @@
+<scroll-view class="page guide-page" scroll-y enhanced show-scrollbar="{{false}}">
+  <view class="wrap">
+    <view class="guide-head">
+      <text class="h1">使用说明</text>
+      <text class="small muted">周期账单、订阅看板、账户间转账、撤销、数据健康、删除与改名后的历史账单、规则与模板 —— 分别是什么、怎么用、怎么改、怎么清理</text>
+    </view>
+
+    <view class="guide-tools row between">
+      <text class="caption">{{allOpen ? '已全部展开' : '点标题展开 / 收起'}}</text>
+      <view class="row">
+        <text class="link-more" bindtap="expandAll">全部展开</text>
+        <text class="link-more guide-tool-gap" bindtap="collapseAll">全部收起</text>
+      </view>
+    </view>
+
+    <view wx:for="{{sections}}" wx:key="key" class="guide-card card">
+      <view class="guide-title-row" data-key="{{item.key}}" bindtap="toggle" aria-label="展开或收起{{item.title}}">
+        <text class="guide-glyph">{{item.icon}}</text>
+        <text class="guide-title grow">{{item.title}}</text>
+        <text class="guide-caret">{{item.isOpen ? '▴ 收起' : '▾ 展开'}}</text>
+      </view>
+
+      <block wx:if="{{item.isOpen}}">
+        <view class="guide-what">{{item.what}}</view>
+
+        <view class="guide-block">
+          <text class="guide-label">怎么用</text>
+          <view wx:for="{{item.how}}" wx:for-item="step" wx:key="key" class="guide-step">
+            <text class="guide-num num">{{index + 1}}</text>
+            <text class="guide-text grow">{{step.text}}</text>
+          </view>
+        </view>
+
+        <view class="guide-block" wx:if="{{item.edit.length}}">
+          <text class="guide-label">怎么改</text>
+          <view wx:for="{{item.edit}}" wx:for-item="row" wx:key="key" class="guide-bullet">
+            <text class="guide-dot">·</text>
+            <text class="guide-text grow">{{row.text}}</text>
+          </view>
+        </view>
+
+        <view class="guide-block" wx:if="{{item.clean.length}}">
+          <text class="guide-label">怎么清理</text>
+          <view wx:for="{{item.clean}}" wx:for-item="row" wx:key="key" class="guide-bullet">
+            <text class="guide-dot">·</text>
+            <text class="guide-text grow">{{row.text}}</text>
+          </view>
+        </view>
+
+        <view class="guide-note" wx:if="{{item.notes.length}}">
+          <text class="guide-label">注意</text>
+          <view wx:for="{{item.notes}}" wx:for-item="row" wx:key="key" class="guide-bullet">
+            <text class="guide-dot">·</text>
+            <text class="guide-text grow">{{row.text}}</text>
+          </view>
+        </view>
+      </block>
+    </view>
+
+    <view class="sheet-note guide-foot">本页只是说明，不读写任何数据。所有账单、模板与规则都只存在这台手机上，不联网、不上传。</view>
+    <view class="page-tail"></view>
+  </view>
+</scroll-view>
