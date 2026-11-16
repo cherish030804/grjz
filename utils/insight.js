@@ -131,11 +131,14 @@ function cashFlow(bills, month, categories) {
   const rows = function (map) {
     return Object.keys(map).map(function (name) {
       return { name: name, amount: map[name], amountText: F.money(map[name]) };
-    }).sort(function (a, b) { return b.amount - a.amount; }).slice(0, 6);
+    }).sort(function (a, b) { return b.amount - a.amount; });
   };
-  const incomes = rows(inc), expenses = rows(exp);
-  const totalIncome = incomes.reduce(function (s, r) { return s + r.amount; }, 0);
-  const totalExpense = expenses.reduce(function (s, r) { return s + r.amount; }, 0);
+  // 先按全量算总额，再只展示前 6 行；否则分类超过 6 个时「结余」会把
+  // 第 7 个及之后的收支漏掉，现金流卡片的总额与统计汇总对不上。
+  const allIncomes = rows(inc), allExpenses = rows(exp);
+  const incomes = allIncomes.slice(0, 6), expenses = allExpenses.slice(0, 6);
+  const totalIncome = allIncomes.reduce(function (s, r) { return s + r.amount; }, 0);
+  const totalExpense = allExpenses.reduce(function (s, r) { return s + r.amount; }, 0);
   const pct = function (v, t) { return t ? Math.max(2, Math.round((v / t) * 100)) : 0; };
   incomes.forEach(function (r) { r.width = pct(r.amount, totalIncome); });
   expenses.forEach(function (r) { r.width = pct(r.amount, totalExpense); });

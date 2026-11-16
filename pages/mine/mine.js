@@ -232,7 +232,8 @@ Page(KB.withKeyboard({
   loadDemo() {
     const that = this;
     const run = function () {
-      S.applySeed(DEMO.buildDemo());
+      const out = S.applySeed(DEMO.buildDemo());
+      if (!out || !out.ok) { wx.showToast({ title: (out && out.message) || '载入失败，请重试', icon: 'none' }); return; }
       that.refresh();
       wx.showToast({ title: '示例账本已载入', icon: 'none' });
     };
@@ -1024,7 +1025,8 @@ Page(KB.withKeyboard({
       confirmText: '清空', confirmColor: '#CF4327',
       success(res) {
         if (!res.confirm) return;
-        S.resetAll();
+        const out = S.resetAll();
+        if (!out || !out.ok) { wx.showToast({ title: (out && out.message) || '清空失败，请重试', icon: 'none' }); return; }
         that.refresh();
         wx.showToast({ title: '已清空', icon: 'none' });
       },

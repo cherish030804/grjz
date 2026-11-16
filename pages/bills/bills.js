@@ -635,7 +635,12 @@ Page(KB.withKeyboard({
       confirmText: '删除', confirmColor: '#CF4327',
       success(res) {
         if (!res.confirm) return;
-        S.removeBill(id);
+        const out = S.removeBill(id);
+        if (!out || !out.ok) {
+          that.refresh();
+          wx.showToast({ title: (out && out.message) || '删除失败，请重试', icon: 'none' });
+          return;
+        }
         delete that._offsets[id];
         that.refresh();
         wx.showToast({ title: isPair ? '整对已删除' : '已删除', icon: 'none' });
@@ -644,7 +649,8 @@ Page(KB.withKeyboard({
   },
 
   loadDemo() {
-    S.applySeed(DEMO.buildDemo());
+    const out = S.applySeed(DEMO.buildDemo());
+    if (!out || !out.ok) { wx.showToast({ title: (out && out.message) || '载入失败，请重试', icon: 'none' }); return; }
     this._offsets = {};
     this.setData({
       month: F.thisMonth(), mode: 'month', noteKeyword: '', accountId: '',

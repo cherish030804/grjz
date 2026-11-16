@@ -91,7 +91,8 @@ Page(KB.withKeyboard({
       confirmText: '归档并删除', confirmColor: '#CF4327',
       success(res) {
         if (!res.confirm) return;
-        S.removeTag(id);
+        const out = S.removeTag(id);
+        if (!out || !out.ok) { wx.showToast({ title: (out && out.message) || '删除失败，请重试', icon: 'none' }); return; }
         that.setData({ sheet: false });
         that.refresh();
         wx.showToast({ title: '已归档并删除，历史账未变', icon: 'none' });

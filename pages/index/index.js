@@ -348,12 +348,13 @@ Page(KB.withKeyboard({
     if (!tag) return;
     const that = this;
     wx.showModal({
-      title: '删除标签 #' + tag.name + '？',
-      content: '它会从所有账单上摘掉，账单本身保留。',
+      title: '归档并删除标签 #' + tag.name + '？',
+      content: '删除后它不再出现在记账选项里，已记的账会保留当时的标签名「' + tag.name + '」，账单本身不变。',
       confirmText: '删除', confirmColor: '#CF4327',
       success(res) {
         if (!res.confirm) return;
-        S.removeTag(id);
+        const out = S.removeTag(id);
+        if (!out || !out.ok) { wx.showToast({ title: (out && out.message) || '删除失败，请重试', icon: 'none' }); return; }
         that.setData({ tagIds: that.data.tagIds.filter(function (x) { return x !== id; }) });
         that.refresh();
         wx.showToast({ title: '已删除', icon: 'none' });

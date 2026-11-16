@@ -59,7 +59,8 @@ Page(KB.withKeyboard({
       if (fen === null || fen < 0) { wx.showToast({ title: item.name + ' 的预算不对', icon: 'none' }); return; }
       if (fen > 0) map[item.id] = fen;
     }
-    S.setBudget(this.data.month, total, map, { carry_over: this.data.carryOver });
+    const out = S.setBudget(this.data.month, total, map, { carry_over: this.data.carryOver });
+    if (out && out.error) { wx.showToast({ title: out.message || '保存失败，请重试', icon: 'none' }); return; }
     this.refresh();
     wx.showToast({ title: '预算已保存', icon: 'none' });
   },

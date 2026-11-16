@@ -269,7 +269,8 @@ Page({
   goRecurring() { wx.navigateTo({ url: '/pages/recurring/recurring' }); },
   goRecord() { wx.switchTab({ url: '/pages/index/index' }); },
   loadDemo() {
-    S.applySeed(DEMO.buildDemo());
+    const out = S.applySeed(DEMO.buildDemo());
+    if (!out || !out.ok) { wx.showToast({ title: (out && out.message) || '载入失败，请重试', icon: 'none' }); return; }
     this.setData({ anchor: F.today(), accountId: '' });
     this.refresh();
     wx.showToast({ title: '示例账本已载入', icon: 'none' });

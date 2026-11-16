@@ -12,6 +12,10 @@ const S = require('./store');
 const F = require('./format');
 
 const STATE_KEY = 'fenli.v1.identity';
+// 切换 / 新建账号的「进行中」日志。激活账本与写 state 不是原子操作，进程若在这两步
+// 之间被杀，会把目标账号的账本当成旧账号的活跃数据、下次切换时覆盖旧账号存档。
+// 日志在 restore 之前写入，启动时若发现它就把切换补完；成功后才删除。
+const SWITCH_KEY = 'fenli.v1.identity.switch';
 const GUEST = '__guest__';
 const VERSION = 1;
 
@@ -45,10 +49,53 @@ function state() {
   return { version: VERSION, profiles: v.profiles.filter(Boolean), activeId: v.activeId || GUEST };
 }
 function writeState(st) { return write(STATE_KEY, st); }
+function readJournal() {
+  const j = read(SWITCH_KEY, null);
+  return j && typeof j === 'object' && j.to ? j : null;
+}
+function writeJournal(from, to, profile) {
+  return write(SWITCH_KEY, { from: from, to: to, profile: profile || null, at: now() });
+}
+function clearJournal() {
+  if (!hasWx()) return;
+  try { wx.removeStorageSync(SWITCH_KEY); } catch (e) {}
+}
+
+// 启动时补完上次未完成的切换。restore 以当前活跃账本为 before，写失败会回滚，
+// 日志保留到下次启动再试，不会出现「状态说 A、数据是 B」继续被使用。
+function finishSwitch(j) {
+  const st = state();
+  let p = j.to === GUEST ? null : st.profiles.find(function (x) { return x.id === j.to; });
+  if (j.to !== GUEST && !p && j.profile) {
+    st.profiles.push(j.profile);
+    p = st.profiles[st.profiles.length - 1];
+  }
+  if (j.to !== GUEST && !p) { clearJournal(); return false; }
+  const target = j.to === GUEST ? (S.readArchive(GUEST) || S.blankArchive()) : S.readArchive(j.to);
+  if (!target) { clearJournal(); return false; }
+  const before = S.snapshot();
+  if (!S.restore(target, before)) return false;
+  st.activeId = j.to;
+  if (p) p.last_active_at = now();
+  if (!writeState(st)) {
+    // state 仍指向上一个账号：把活跃账本退回 from 的存档，避免本次启动以错的身份读写。
+    // 日志保留，下次启动再补完。
+    const back = j.from === GUEST ? (S.readArchive(GUEST) || before) : (S.readArchive(j.from) || before);
+    S.restore(back, null);
+    return false;
+  }
+  clearJournal();
+  // 撤销日志属于上一个账号，补完切换后同样不能跨账号使用。
+  S.clearUndo();
+  return true;
+}
 
 // 老版本没有 identity key：初始化成「未登录 / 本机账本」，活跃账本原样不动，
 // 这就是对已有本地数据的兼容——一条账单都不会被改写或搬走。
 function init() {
+  // 上次切换在「账本已换入、state 还没写」时被打断：先把切换补完再继续。
+  const j = readJournal();
+  if (j) finishSwitch(j);
   const st = state();
   const exists = st.profiles.some(function (p) { return p.id === st.activeId; });
   if (st.activeId !== GUEST && !exists) st.activeId = GUEST;
@@ -131,6 +178,8 @@ function activate(nextId) {
     target = S.blankArchive();
     if (!S.writeArchive(nextId, target)) return { ok: false, error: 'ARCHIVE_FAILED' };
   }
+  // 先落「切换中」日志，再换活跃账本；进程被杀后由 init() 补完。
+  if (!writeJournal(curId, nextId, null)) return { ok: false, error: 'JOURNAL_FAILED' };
   if (!S.restore(target, before)) return { ok: false, error: 'RESTORE_FAILED' };
 
   st.activeId = nextId;
@@ -139,9 +188,11 @@ function activate(nextId) {
   if (!writeState(st)) {
     // 活跃账本已经换成目标账号，但 state 里仍写着旧账号：不回滚就会串号，
     // 下次切换还会把新账号的数据覆盖写进旧账号的存档。
-    S.restore(before, S.snapshot());
+    const rolled = S.restore(before, S.snapshot());
+    if (rolled) clearJournal();   // 回滚成功才删日志；失败则留给下次启动补完
     return { ok: false, error: 'STATE_FAILED' };
   }
+  clearJournal();
   notifySwitch();
   return { ok: true, profile: p || null };
 }
@@ -165,6 +216,9 @@ function login(input) {
     if (!S.writeArchive(curId, before)) return { ok: false, error: 'ARCHIVE_FAILED' };
     const blank = S.blankArchive();
     if (!S.writeArchive(p.id, blank)) return { ok: false, error: 'ARCHIVE_FAILED' };
+    // 新建账号会清空活跃账本；日志里带上 profile，进程被杀后 init() 能把
+    // 「账号已建、账本还没切」补完，避免旧账号数据被空白账本覆盖。
+    if (!writeJournal(curId, p.id, p)) return { ok: false, error: 'JOURNAL_FAILED' };
     if (!S.restore(blank, before)) return { ok: false, error: 'RESTORE_FAILED' };
   }
 
@@ -173,9 +227,10 @@ function login(input) {
   if (!writeState(st)) {
     // 第二分支已经把活跃账本清空成空白：state 没写进去时若不恢复，
     // 下次切换会用这份空白账本覆盖当前账号的存档，原账本永久丢失。
-    if (before) S.restore(before, S.snapshot());
+    if (before && S.restore(before, S.snapshot())) clearJournal();
     return { ok: false, error: 'STATE_FAILED' };
   }
+  clearJournal();
   notifySwitch();
   return { ok: true, profile: p };
 }
@@ -228,4 +283,5 @@ function describe() {
 module.exports = {
   GUEST, guestId, init, state, activeId, current, isLoggedIn, list,
   login, logout, switchTo, updateProfile, describe, persistAvatar, shortCode,
+  SWITCH_KEY,
 };
