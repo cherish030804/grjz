@@ -247,7 +247,7 @@ grjz/
 └── .workbuddy/            项目日志与元数据（不进小程序代码包）
 ```
 
-`project.config.json` 的 `packOptions.ignore` 排除了 `.git`、`.gitignore`、`README.md`、`.workbuddy/`、`.taste-skill/`、`tools/`，这些内容不会被打进上传代码包。`utils/` 里的四个 Excel 相关模块会进包，合计约 74 KB 源码。
+`project.config.json` 的 `packOptions.ignore` 排除了 `.git`、`.gitignore`、`README.md`、`.workbuddy/`、`tools/`，这些内容不会被打进上传代码包。`utils/` 里的四个 Excel 相关模块会进包，合计约 74 KB 源码。
 
 ---
 
@@ -775,13 +775,13 @@ v1.1.0 基准实测（历史记录）：冒烟测试 PASS（11 页）、`tools/c
 
 | 引用 | 状态 | 用途 |
 |---|---|---|
-| `main` | 已推送到 GitHub 私有仓库 | 主分支；已合入 1.2.0-dev ~ 1.7.6-dev 全部开发内容，**与 `v1.2.0` 提审基准标签一致**（`v1.1.0` 为历史基线） |
+| `main` | 已推送到 GitHub 私有仓库 | 主分支；已合入 1.2.0-dev ~ 1.7.6-dev 全部开发内容，**代码包与 `v1.2.0` 提审基准标签一致**（2026-11-16 标签后仅删除 `.taste-skill/` 与日更日志等文档，均被 `packOptions.ignore` 排除；`v1.1.0` 为历史基线） |
 | `v1.2.0` | 附注标签（**当前上线提审基准**） | 2026-11-15 打标、2026-11-16 重指；汇总 1.2.0-dev ~ 1.7.6-dev 全部内容（16 页、本机账号隔离、规则 / 周期 / 转账 / 健康页、Excel 判重与时间口径治理、全项目审视修复、写失败原子与切换崩溃恢复）；备案审核中，待上传提审 |
 | `v1.1.0` | 附注标签（历史基线） | 上一版提审基准，已被 `v1.2.0` 取代，仅用于回滚 |
 | `v1.0.0` | 附注标签（历史首版基线） | 首版快照，仅用于回滚 |
 | `dev` | 已推送，长期开发分支，已快进追平 `main` | 不每轮新建；新功能在此开发，合并回 `main` 后按下方规则快进同步 |
 
-> 2026-11-15 已把 1.2.0-dev ~ 1.7.5-dev 的工作副本改动一次性提交到 `dev`，再 `--no-ff` 合并回 `main`；随后把版本口径切到 1.2.0 并打附注标签 `v1.2.0`，`dev` 已快进追平；**尚未上传、尚未提审**。工作目录停在 `main`，内容与 `v1.2.0` 标签一致。同日修复「我的 → 关于分厘」版本号显示 `v1.0` 的 bug 后，因该标签从未上传／提审、无外部依赖，已把 `v1.2.0` 附注标签**重指到修复后的提交**（旧标签对象作废），因此标签内含正确的版本展示。2026-11-16 又因 1.7.6-dev 的写失败原子性、账号切换崩溃恢复与统计 / 导入边界修复，再次把该标签**重指到合并后的新提交**并推送。此后若只追加 README 与 `.workbuddy/` 下的文档／合规材料，它们均被 `packOptions.ignore` 排除，**小程序代码包与 `v1.2.0` 标签仍一致**；要绝对干净的上传目录，用标签 worktree 检出即可。
+> 2026-11-15 已把 1.2.0-dev ~ 1.7.5-dev 的工作副本改动一次性提交到 `dev`，再 `--no-ff` 合并回 `main`；随后把版本口径切到 1.2.0 并打附注标签 `v1.2.0`，`dev` 已快进追平；**尚未上传、尚未提审**。工作目录停在 `main`，内容与 `v1.2.0` 标签一致。同日修复「我的 → 关于分厘」版本号显示 `v1.0` 的 bug 后，因该标签从未上传／提审、无外部依赖，已把 `v1.2.0` 附注标签**重指到修复后的提交**（旧标签对象作废），因此标签内含正确的版本展示。2026-11-16 又因 1.7.6-dev 的写失败原子性、账号切换崩溃恢复与统计 / 导入边界修复，再次把该标签**重指到合并后的新提交**并推送。此后若只追加 README 与 `.workbuddy/` 下的文档／合规材料，它们均被 `packOptions.ignore` 排除，**小程序代码包与 `v1.2.0` 标签仍一致**；要绝对干净的上传目录，用标签 worktree 检出即可。2026-11-16 另清理了 `.taste-skill/` 与 `.workbuddy/memory/` 下 2026-11-10 ~ 11-15 的日更日志（仅文档与工具元数据，代码包不变；历史仍可从 Git 找回）。
 >
 > ⚠️ 应用卡读的是 `localDir` 目录里的**当前文件内容**、不认识 Git 分支。当前 `main` = `v1.2.0`，直接上传本目录即可；若日后 `main` 又加入了未冻结的新功能，改用 `git worktree add ../grjz-release v1.2.0` 检出干净基线并把应用卡 `localDir` 指过去，避免把开发中的代码打进提审包。
 
@@ -860,7 +860,7 @@ git cherry-pick <hotfix-commit>           # 回到主目录同步到 dev
 ### 忽略规则
 
 - `.gitignore`：排除 `project.private.config.json`、`node_modules/`、`.DS_Store`、`*.log`、`*.tmp`、`.miniprogram/`、`.workbuddy-ai/`（另一套 AI 工具的本地记忆，与 `.workbuddy/memory` 重复，只保留在本机）。
-- `project.config.json` → `packOptions.ignore`：排除 `.git`、`.gitignore`、`README.md`、`.workbuddy/`、`.workbuddy-ai/`、`.taste-skill/`、`tools/`，避免仓库对象与文档被打进小程序代码包。
+- `project.config.json` → `packOptions.ignore`：排除 `.git`、`.gitignore`、`README.md`、`.workbuddy/`、`.workbuddy-ai/`、`tools/`，避免仓库对象与文档被打进小程序代码包。
 - 仓库局部设置 `core.autocrlf false`，避免 Windows 下切换分支时行尾变化导致上传包字节不一致。
 
 ---
