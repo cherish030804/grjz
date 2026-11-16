@@ -138,7 +138,7 @@ Page(KB.withKeyboard({
       success(res) {
         if (!res.confirm) return;
         const out = S.removeTransferPair(pid);
-        if (!out.ok) { wx.showToast({ title: '没找到这笔转账', icon: 'none' }); return; }
+        if (!out.ok) { wx.showToast({ title: out.message || '删除失败，请重试', icon: 'none' }); return; }
         that.refresh();
         wx.showToast({ title: '整对已删除', icon: 'none' });
       },

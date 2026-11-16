@@ -414,6 +414,13 @@ function serialToTime(serial) {
 function parseDateCell(v, opts) {
   if (v === null || v === undefined || v === '') return '';
   if (typeof v === 'number' && isFinite(v)) {
+    // 数字格式的 20261114 是「年月日」而不是序列号：Excel 把它存成数值时
+    // serialToDate 会算出公元 5 万年，导入直接判成非法日期。
+    const n = Math.floor(v);
+    if (n === v && n >= 19000101 && n <= 21001231) {
+      const ds = String(n);
+      return buildDate(ds.slice(0, 4), ds.slice(4, 6), ds.slice(6, 8));
+    }
     if (v > 1000) return serialToDate(v, opts);
     return '';
   }
@@ -543,15 +550,49 @@ function cell(row, idx) {
   return v === undefined || v === null ? '' : v;
 }
 
+// 分隔符不能只看总数量：Excel 复制的 TSV 备注里常有逗号，逗号一多就会被判成
+// CSV，整行挤进一列。这里按「每行（引号外）的分隔符数是否一致」判断：
+// TSV 的制表符每行都等于列数-1，CSV 的逗号同样稳定；都不稳定时才比总数。
+function pickDelimiter(src) {
+  const counts = { '\t': [], ',': [] };
+  let quoted = false, tab = 0, comma = 0;
+  for (let i = 0; i < src.length; i++) {
+    const ch = src[i];
+    if (quoted) {
+      if (ch === '"') {
+        if (src[i + 1] === '"') i++; else quoted = false;
+      }
+      continue;
+    }
+    if (ch === '"') { quoted = true; continue; }
+    if (ch === '\t') tab++;
+    else if (ch === ',') comma++;
+    else if (ch === '\n' || ch === '\r') {
+      if (ch === '\r' && src[i + 1] === '\n') i++;
+      counts['\t'].push(tab);
+      counts[','].push(comma);
+      tab = 0; comma = 0;
+    }
+  }
+  counts['\t'].push(tab);
+  counts[','].push(comma);
+  const stable = function (arr) {
+    const nz = arr.filter(function (n) { return n > 0; });
+    return nz.length > 0 && nz.every(function (n) { return n === nz[0]; });
+  };
+  if (stable(counts['\t'])) return '\t';
+  if (stable(counts[','])) return ',';
+  const sum = function (arr) { return arr.reduce(function (s, n) { return s + n; }, 0); };
+  return sum(counts[',']) > sum(counts['\t']) ? ',' : '\t';
+}
+
 // 从 Excel / WPS 里直接复制单元格区域得到的文本（TSV），或从 CSV 文本粘贴（逗号）。
 // 这是「从聊天选文件」之外的兜底通道：PC 端小程序 chooseMessageFile 可能无任何回调。
 // Excel 复制含制表符 / 换行 / 双引号的单元格时会用 "..." 包裹，内部 "" 表示一个引号。
 function parseClipboardRows(text) {
   const src = String(text == null ? '' : text).replace(/^\uFEFF/, '');
   if (!src.trim()) return [];
-  const tabs = (src.match(/\t/g) || []).length;
-  const commas = (src.match(/,/g) || []).length;
-  const sep = tabs > 0 && tabs >= commas ? '\t' : (commas > 0 ? ',' : '\t');
+  const sep = pickDelimiter(src);
   const rows = [];
   let row = [], buf = '', quoted = false;
   for (let i = 0; i < src.length; i++) {

@@ -154,7 +154,8 @@ Page(KB.withKeyboard({
     const cb = Object.assign({}, b.category_budgets || {});
     if (f.type === 'expense' && budgetFen > 0) cb[id] = budgetFen;
     else delete cb[id];
-    S.setBudget(month, b.total_budget, cb);
+    const bo = S.setBudget(month, b.total_budget, cb);
+    if (bo && bo.error) { wx.showToast({ title: bo.message || '分类预算保存失败', icon: 'none' }); return; }
 
     this.setData({ sheet: false, type: f.type });
     this.refresh();
@@ -181,7 +182,8 @@ Page(KB.withKeyboard({
         const b = S.getBudget(month);
         const cb = Object.assign({}, b.category_budgets || {});
         delete cb[id];
-        S.setBudget(month, b.total_budget, cb);
+        const bo = S.setBudget(month, b.total_budget, cb);
+        if (bo && bo.error) { wx.showToast({ title: bo.message || '分类预算清理失败', icon: 'none' }); return; }
         that.setData({ sheet: false });
         that.refresh();
         wx.showToast({ title: '已归档并删除，历史账未变', icon: 'none' });

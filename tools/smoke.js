@@ -1473,6 +1473,13 @@ step('import: 剪贴板表格解析（TSV / 引号 / CSV / 空值）', () => {
   if (csv.length !== 2 || csv[1][1] !== '28.5') throw new Error('CSV 逗号分隔没识别');
   const multi = EB.parseClipboardRows('A\tB\n"跨\n行备注"\t2\n');
   if (multi.length !== 2 || multi[1][0] !== '跨\n行备注') throw new Error('引号内换行没保留');
+  // TSV 备注里逗号很多时不能被误判成 CSV，否则整行挤进一列
+  const commaNote = EB.parseClipboardRows('日期\t金额\t备注\n2026-11-11\t28.5\t咖啡,加冰,少糖,不要吸管\n2026-11-10\t30\t午饭,加饭\n');
+  if (commaNote.length !== 3 || commaNote[1][2] !== '咖啡,加冰,少糖,不要吸管') {
+    throw new Error('TSV 备注里的逗号把分隔符带偏了：' + JSON.stringify(commaNote[1]));
+  }
+  const csvQuoted = EB.parseClipboardRows('日期,金额,备注\n2026-11-11,28.5,"咖啡,加冰,少糖"\n');
+  if (csvQuoted.length !== 2 || csvQuoted[1][2] !== '咖啡,加冰,少糖') throw new Error('CSV 引号内逗号没保留');
   if (EB.parseClipboardRows('  \n ').length !== 0) throw new Error('空剪贴板应返回空数组');
   console.log(' ok clipboard TSV/CSV/quoted cells');
 });
@@ -2039,6 +2046,20 @@ step('1.4: budget rollover + daily available + insight', () => {
     { type: 'expense', amount: 30000, date: month + '-03', category_id: 'cat_e0' },
   ], month, [{ id: 'cat_i0', name: '工资' }, { id: 'cat_e0', name: '餐饮' }]);
   if (flow.totalIncome !== 100000 || flow.totalExpense !== 30000 || flow.balance !== 70000) throw new Error('cash flow wrong');
+  // 分类超过 6 个时，展示只取 Top6，但总额 / 结余必须按全量算。
+  const many = [], manyCats = [];
+  for (let i = 0; i < 7; i++) {
+    many.push({ type: 'income', amount: 10000 + i, date: month + '-02', category_id: 'fi' + i });
+    many.push({ type: 'expense', amount: 5000 + i, date: month + '-03', category_id: 'fe' + i });
+    manyCats.push({ id: 'fi' + i, name: '收' + i }, { id: 'fe' + i, name: '支' + i });
+  }
+  const flow7 = INS.cashFlow(many, month, manyCats);
+  const in7 = many.filter((b) => b.type === 'income').reduce((s, b) => s + b.amount, 0);
+  const out7 = many.filter((b) => b.type === 'expense').reduce((s, b) => s + b.amount, 0);
+  if (flow7.incomes.length !== 6 || flow7.expenses.length !== 6) throw new Error('cash flow should show top 6');
+  if (flow7.totalIncome !== in7 || flow7.totalExpense !== out7 || flow7.balance !== in7 - out7) {
+    throw new Error('cash flow totals dropped categories beyond top 6');
+  }
   const st = mount('stats');
   if (!st.data.insight || st.data.insight.perDayText === undefined) throw new Error('stats insight missing');
   if (!st.data.heatCells.length || st.data.weekNames.length !== 7) throw new Error('stats heat missing');
@@ -2718,6 +2739,7 @@ step('1.7.2: 时间口径 —— 各种 Excel 日期 / 时间写法统一归一'
     ['2026-11-14', '2026-11-14'], ['2026/11/14', '2026-11-14'],
     ['2026年11月14日', '2026-11-14'], ['11/14/2026', '2026-11-14'],
     ['14/11/2026', '2026-11-14'], ['20261114', '2026-11-14'],
+    [20261114, '2026-11-14'],
     [46340, '2026-11-14'], [46340.4909722222, '2026-11-14'],
     ['2026-11-14T09:51:00', '2026-11-14'], ["'2026-11-14'", '2026-11-14'],
     ['2026-13-99', ''], ['看不懂', ''],
@@ -3068,6 +3090,77 @@ step('1.7.5: 编辑不丢已删除标签、写失败不落半套数据、撤销�
   console.log(' ok archived tag kept, write failures atomic, undo no false success');
 });
 
+step('1.7.6: 删除 / 转账 / 归档 / 恢复写失败不再假成功', () => {
+  S.applySeed(DEMO.buildDemo());
+  S.clearUndo();
+  const cats = S.getCategories(), accs = S.getAccounts();
+  const ec = cats.find((c) => c.type === 'expense'), ic = cats.find((c) => c.type === 'income');
+  const orig = global.wx.setStorageSync;
+  const withFail = (keys, fn) => {
+    global.wx.setStorageSync = function (k, v) {
+      if (keys.indexOf(k) >= 0) throw new Error('quota exceeded');
+      mem[k] = v;
+    };
+    try { return fn(); } finally { global.wx.setStorageSync = orig; }
+  };
+
+  // 单笔删除：写失败必须如实返回 WRITE_FAILED，账单还在、undo 不新增
+  const b = S.addBill({ type: 'expense', amount: 300, category_id: ec.id, account_id: accs[0].id,
+    tags: [], date: '2026-11-14', time: '09:51', note: '删除写失败' });
+  const u = S.getUndo().length;
+  const r1 = withFail([S.K.bills], () => S.removeBill(b.id));
+  if (r1.ok || r1.error !== 'WRITE_FAILED') throw new Error('removeBill 写失败仍报成功');
+  if (!S.getBills().some((x) => x.id === b.id)) throw new Error('removeBill 写失败却删掉了账单');
+  if (S.getUndo().length !== u) throw new Error('removeBill 写失败仍记了 undo');
+
+  // 撤销写失败：返回 UNDO_FAILED，日志保留以便重试
+  const r2 = withFail([S.K.bills], () => S.undoLast());
+  if (r2.ok || r2.error !== 'UNDO_FAILED') throw new Error('undoLast 写失败仍报成功');
+  if (!S.getBills().some((x) => x.id === b.id)) throw new Error('撤销写失败却改了账单');
+  if (S.getUndo().length !== u) throw new Error('撤销写失败把日志弹掉了');
+
+  // 转账整对删除：写失败不能报成功，也不能留下检查点日志
+  const pair = S.addTransferPair({ amount: 500, from_account_id: accs[0].id, to_account_id: accs[1].id,
+    expense_category_id: ec.id, income_category_id: ic.id, date: '2026-11-14', time: '09:51', note: '转账写失败' });
+  const pairCount = S.getBills().length, pairUndo = S.getUndo().length;
+  const r3 = withFail([S.K.bills], () => S.removeTransferPair(pair.pair_id));
+  if (r3.ok || r3.error !== 'WRITE_FAILED') throw new Error('removeTransferPair 写失败仍报成功');
+  if (S.getBills().length !== pairCount) throw new Error('转账删除写失败却改了账单');
+  if (S.getUndo().length !== pairUndo) throw new Error('转账删除写失败留下了假撤销日志');
+
+  // 分类 / 标签 / 账户的归档删除：写失败返回 WRITE_FAILED 且实体还在
+  const tag = S.addTag({ name: '写失败标签' + Date.now(), type: 'expense' });
+  const tagUndo = S.getUndo().length;
+  const r4 = withFail([S.K.tags], () => S.removeTag(tag.data.id));
+  if (r4.ok || r4.error !== 'WRITE_FAILED') throw new Error('removeTag 写失败仍报成功');
+  if (!S.getTags().some((x) => x.id === tag.data.id)) throw new Error('removeTag 写失败却删掉了标签');
+  if (S.getUndo().length !== tagUndo) throw new Error('removeTag 写失败留下了假撤销日志');
+
+  // 预算写失败：返回错误对象且不留下假撤销日志
+  const budgetUndo = S.getUndo().length;
+  const rb = withFail([S.K.budgets], () => S.setBudget('2026-11', 1000, {}));
+  if (!rb || !rb.error) throw new Error('setBudget 写失败仍报成功');
+  if (S.getUndo().length !== budgetUndo) throw new Error('setBudget 写失败留下了假撤销日志');
+
+  // JSON 恢复：中途写失败要整体回滚，不能落半套账本
+  const beforeNote = S.getBills()[0].note;
+  const payload = JSON.parse(S.exportAll());
+  payload.bills[0].note = 'ROLLBACK-CHECK';
+  const r5 = withFail([S.K.meta], () => S.importAll(JSON.stringify(payload)));
+  if (r5.ok || r5.error !== 'WRITE_FAILED') throw new Error('importAll 写失败仍报成功');
+  if (S.getBills()[0].note !== beforeNote) throw new Error('importAll 写失败后账单没有回滚');
+
+  // 示例账本：同样整体回滚
+  const seedCount = S.getBills().length;
+  const r6 = withFail([S.K.meta], () => S.applySeed(DEMO.buildDemo()));
+  if (!r6 || r6.ok) throw new Error('applySeed 写失败仍报成功');
+  if (S.getBills().length !== seedCount) throw new Error('applySeed 写失败后账本没有回滚');
+
+  S.applySeed(DEMO.buildDemo());
+  S.clearUndo();
+  console.log(' ok delete / transfer / archive / restore write failures are atomic');
+});
+
 step('1.7.5: 账号切换写 state 失败时回滚活跃账本', () => {
   const I = require(path.join(root, 'utils/identity'));
   S.applySeed(DEMO.buildDemo());
@@ -3105,6 +3198,91 @@ step('1.7.5: 账号切换写 state 失败时回滚活跃账本', () => {
   I.init();
   S.applySeed(DEMO.buildDemo());
   console.log(' ok identity state-write failure rolls back active ledger');
+});
+
+step('1.7.5: 切换 / 新建账号被中断后启动时补完，不串号', () => {
+  const I = require(path.join(root, 'utils/identity'));
+  const resetIdentity = () => {
+    delete mem['fenli.v1.identity'];
+    delete mem[I.SWITCH_KEY];
+    Object.keys(mem).forEach((k) => { if (k.indexOf('fenli.v1.profile.') === 0) delete mem[k]; });
+  };
+
+  // A) 切换：账本已换入 A，但 state 还写着 B 时进程被杀。
+  resetIdentity();
+  S.applySeed(DEMO.buildDemo());
+  I.init();
+  S.addBill({ type: 'expense', amount: 200,
+    category_id: S.getCategories()[0].id, account_id: S.getAccounts()[0].id,
+    tags: [], date: '2026-11-14', time: '09:51', note: 'A-ONLY' });
+  if (!I.login({ nickName: '甲', avatarUrl: '' }).ok) throw new Error('建 A 失败');
+  const A = I.activeId();
+  if (!I.login({ nickName: '乙', avatarUrl: '' }).ok) throw new Error('建 B 失败');
+  const B = I.activeId();
+  S.addBill({ type: 'expense', amount: 300,
+    category_id: S.getCategories()[0].id, account_id: S.getAccounts()[0].id,
+    tags: [], date: '2026-11-14', time: '09:52', note: 'B-ONLY' });
+
+  mem[I.SWITCH_KEY] = { from: B, to: A, profile: null, at: '2026-11-14 09:53:00' };
+  if (!S.writeArchive(B, S.snapshot())) throw new Error('模拟切换前存档失败');
+  if (!S.restore(S.readArchive(A), S.snapshot())) throw new Error('模拟切换中断失败');
+  if (I.activeId() !== B) throw new Error('前置条件应该是 state 仍指向 B');
+
+  I.init();
+  if (I.activeId() !== A) throw new Error('启动后没有补完切换：activeId=' + I.activeId());
+  if (mem[I.SWITCH_KEY]) throw new Error('补完切换后 journal 没有清除');
+  if (!S.getBills().some((x) => x.note === 'A-ONLY')) throw new Error('补完后不是 A 的账本');
+  if (S.getBills().some((x) => x.note === 'B-ONLY')) throw new Error('补完后把 B 的账单串进了 A');
+  if (S.getUndo().length) throw new Error('补完切换后撤销日志没有清空');
+
+  resetIdentity();
+  S.applySeed(DEMO.buildDemo());
+  I.init();
+  S.addBill({ type: 'expense', amount: 210,
+    category_id: S.getCategories()[0].id, account_id: S.getAccounts()[0].id,
+    tags: [], date: '2026-11-14', time: '09:55', note: 'A2-ONLY' });
+  if (!I.login({ nickName: '甲2', avatarUrl: '' }).ok) throw new Error('建 A2 失败');
+  const A2 = I.activeId();
+  if (!I.login({ nickName: '乙2', avatarUrl: '' }).ok) throw new Error('建 B2 失败');
+  const B2 = I.activeId();
+  S.addBill({ type: 'expense', amount: 310,
+    category_id: S.getCategories()[0].id, account_id: S.getAccounts()[0].id,
+    tags: [], date: '2026-11-14', time: '09:56', note: 'B2-ONLY' });
+  mem[I.SWITCH_KEY] = { from: B2, to: A2, profile: null, at: '2026-11-14 09:57:00' };
+  if (!S.writeArchive(B2, S.snapshot())) throw new Error('模拟切换前存档失败');
+  if (!S.restore(S.readArchive(A2), S.snapshot())) throw new Error('模拟切换中断失败');
+  // 补完时 state 写不进去：本次启动必须回滚成 B2 的账本，日志留给下次
+  const origSet = global.wx.setStorageSync;
+  global.wx.setStorageSync = function (k, v) {
+    if (k === 'fenli.v1.identity') throw new Error('quota exceeded');
+    mem[k] = v;
+  };
+  try { I.init(); } finally { global.wx.setStorageSync = origSet; }
+  if (I.activeId() !== B2) throw new Error('补完失败时 activeId 不该变');
+  if (!mem[I.SWITCH_KEY]) throw new Error('补完失败时日志不该删');
+  if (!S.getBills().some((x) => x.note === 'B2-ONLY')) throw new Error('补完失败后没有回滚到 B2 账本');
+  I.init();
+  if (I.activeId() !== A2 || mem[I.SWITCH_KEY]) throw new Error('恢复写能力后没有补完切换');
+
+  // B) 新建账号：空白账本已换入、账号还没写进 state，journal 里带着 profile。
+  resetIdentity();
+  const oldProfile = { id: 'u_old', code: 'FL-OLD', nickName: '旧账号', avatarUrl: '', source: 'wechat_local' };
+  const fresh = { id: 'u_journal_x', code: 'FL-NEW', nickName: '补完账号', avatarUrl: '', source: 'wechat_local' };
+  mem['fenli.v1.identity'] = { version: 1, profiles: [oldProfile], activeId: 'u_old' };
+  mem[I.SWITCH_KEY] = { from: 'u_old', to: fresh.id, profile: fresh, at: '2026-11-14 09:54:00' };
+  if (!S.writeArchive(fresh.id, S.blankArchive())) throw new Error('写空白存档失败');
+  if (!S.restore(S.blankArchive(), S.snapshot())) throw new Error('模拟新建账号中断失败');
+
+  I.init();
+  if (I.activeId() !== fresh.id) throw new Error('启动后没有补完新建账号');
+  if (!I.list().some((p) => p.id === fresh.id)) throw new Error('journal 里的账号没有补进 state');
+  if (mem[I.SWITCH_KEY]) throw new Error('新建账号补完后 journal 没有清除');
+  if (S.getBills().length !== 0) throw new Error('补完新建账号后活跃账本不是空白');
+
+  resetIdentity();
+  I.init();
+  S.applySeed(DEMO.buildDemo());
+  console.log(' ok interrupted identity switch / new account finished on next init');
 });
 
 step('1.7.5: xlsx 尊重行号与自闭合空行，支持 1904 日期系统', () => {
