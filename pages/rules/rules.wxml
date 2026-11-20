@@ -65,12 +65,12 @@
 </scroll-view>
 
 <view class="mask" wx:if="{{showEditor}}" bindtap="closeEditor"></view>
-<view class="sheet" wx:if="{{showEditor}}" style="bottom:{{keyboardHeight}}px;max-height:{{sheetMaxHeight}}">
+<view class="sheet{{kbCompact ? ' kb-on' : ''}}" wx:if="{{showEditor}}" style="bottom:{{keyboardHeight}}px;max-height:{{sheetMaxHeight}}">
   <view class="sheet-head">
     <text class="sheet-title">{{editor === 'rule' ? (editId ? '编辑规则' : '新增规则') : (editId ? '编辑模板' : '新增模板')}}</text>
     <text class="sheet-close" bindtap="closeEditor">取消</text>
   </view>
-  <scroll-view class="sheet-body" scroll-y>
+  <scroll-view class="sheet-body" scroll-y="{{!kbTyping}}">
     <block wx:if="{{editor === 'rule'}}">
       <view class="field">
         <text class="field-label">备注里包含什么词</text>

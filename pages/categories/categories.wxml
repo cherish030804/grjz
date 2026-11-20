@@ -36,9 +36,9 @@
 <view class="fab" bindtap="openAdd">＋ 新增分类</view>
 
 <view class="mask" wx:if="{{sheet}}" bindtap="closeSheet"></view>
-<view class="sheet" wx:if="{{sheet}}" style="bottom:{{keyboardHeight}}px;max-height:{{sheetMaxHeight}}">
+<view class="sheet{{kbCompact ? ' kb-on' : ''}}" wx:if="{{sheet}}" style="bottom:{{keyboardHeight}}px;max-height:{{sheetMaxHeight}}">
   <view class="sheet-head"><text class="sheet-title">{{editing ? '编辑分类' : '新增分类'}}</text><text class="sheet-close" bindtap="closeSheet">取消</text></view>
-  <scroll-view class="sheet-body" scroll-y>
+  <scroll-view class="sheet-body" scroll-y="{{!kbTyping}}">
     <view class="field"><text class="field-label">名称</text><input class="field-input" value="{{form.name}}" placeholder="比如：宠物" placeholder-style="color:#9ba19c" bindinput="onName" maxlength="8" adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeightChange" /></view>
     <view class="field"><text class="field-label">图标（建议用一个汉字，部分安卓机型显示 emoji 会错位）</text><input class="field-input" value="{{form.icon}}" placeholder="宠" placeholder-style="color:#9ba19c" bindinput="onIcon" maxlength="4" aria-label="分类图标" adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeightChange" /></view>
     <view class="field">

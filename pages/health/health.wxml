@@ -133,7 +133,7 @@
     <text class="sheet-title">批量修复失效引用</text>
     <text class="sheet-close" bindtap="closeRepairSheet">取消</text>
   </view>
-  <scroll-view class="sheet-body" scroll-y>
+  <scroll-view class="sheet-body" scroll-y="{{!kbTyping}}">
     <text class="small">{{orphanText}}</text>
     <text class="small muted repair-intro">这些账单连当时的分类 / 账户 / 标签名字都没有，谁也说不清原本属于哪一类。下面由你指定新归属，确认后一次改好。</text>
 

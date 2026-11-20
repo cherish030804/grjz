@@ -99,9 +99,9 @@
 </scroll-view>
 
 <view class="mask" wx:if="{{ocrSheet}}" bindtap="closeOcrConfig"></view>
-<view class="sheet" wx:if="{{ocrSheet}}" style="bottom:{{keyboardHeight}}px;max-height:{{sheetMaxHeight}}">
+<view class="sheet{{kbCompact ? ' kb-on' : ''}}" wx:if="{{ocrSheet}}" style="bottom:{{keyboardHeight}}px;max-height:{{sheetMaxHeight}}">
   <view class="sheet-head"><text class="sheet-title">OCR 接口</text><text class="sheet-close" bindtap="closeOcrConfig">完成</text></view>
-  <scroll-view class="sheet-body" scroll-y>
+  <scroll-view class="sheet-body" scroll-y="{{!kbTyping}}">
     <view class="field">
       <text class="field-label">接口地址</text>
       <input class="field-input" value="{{ocrEndpoint}}" placeholder="https://…" placeholder-style="color:#9ba19c" bindinput="onEndpointInput" adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeightChange" />
@@ -114,9 +114,9 @@
 
 <!-- 导出 Excel：时间段 + 组合筛选 -->
 <view class="mask" wx:if="{{exportSheet}}" bindtap="closeExport"></view>
-<view class="sheet" wx:if="{{exportSheet}}" style="bottom:{{keyboardHeight}}px;max-height:{{sheetMaxHeight}}">
+<view class="sheet{{kbCompact ? ' kb-on' : ''}}" wx:if="{{exportSheet}}" style="bottom:{{keyboardHeight}}px;max-height:{{sheetMaxHeight}}">
   <view class="sheet-head"><text class="sheet-title">导出 Excel</text><text class="sheet-close" bindtap="closeExport">取消</text></view>
-  <scroll-view class="sheet-body" scroll-y>
+  <scroll-view class="sheet-body" scroll-y="{{!kbTyping}}">
     <text class="field-label">时间段</text>
     <view class="range-wrap">
       <view wx:for="{{exportRanges}}" wx:key="key"
@@ -233,7 +233,7 @@
 <view class="mask" wx:if="{{exportDone}}" bindtap="closeExportDone"></view>
 <view class="sheet" wx:if="{{exportDone}}" style="max-height:{{sheetMaxHeight}}">
   <view class="sheet-head"><text class="sheet-title">Excel 已生成</text><text class="sheet-close" bindtap="closeExportDone">完成</text></view>
-  <scroll-view class="sheet-body" scroll-y>
+  <scroll-view class="sheet-body" scroll-y="{{!kbTyping}}">
     <view class="export-file ellipsis">{{exportFileName}}</view>
     <view class="export-summary">
       <text class="export-num num">{{exportDoneCount}}</text>
@@ -255,7 +255,7 @@
 <view class="mask" wx:if="{{importSheet}}" bindtap="closeImport"></view>
 <view class="sheet" wx:if="{{importSheet}}" style="max-height:{{sheetMaxHeight}}">
   <view class="sheet-head"><text class="sheet-title">导入预览</text><text class="sheet-close" bindtap="closeImport">取消</text></view>
-  <scroll-view class="sheet-body" scroll-y>
+  <scroll-view class="sheet-body" scroll-y="{{!kbTyping}}">
     <view class="import-file ellipsis">{{importName}}</view>
     <view class="import-wizard">
       <view class="row between"><text class="small">识别为「{{importSource}}」</text><text class="tiny muted">列映射向导</text></view>
@@ -307,21 +307,30 @@
 </view>
 <!-- 设置 / 修改清空密码 -->
 <view class="mask" wx:if="{{pwdSetSheet}}" bindtap="closePwdSet"></view>
-<view class="sheet" wx:if="{{pwdSetSheet}}" style="bottom:{{keyboardHeight}}px;max-height:{{sheetMaxHeight}}">
+<view class="sheet{{kbCompact ? ' kb-on' : ''}}" wx:if="{{pwdSetSheet}}" style="bottom:{{keyboardHeight}}px;max-height:{{sheetMaxHeight}}">
   <view class="sheet-head"><text class="sheet-title">{{pwdMode === 'change' ? '修改清空密码' : '设置清空密码'}}</text><text class="sheet-close" bindtap="closePwdSet">取消</text></view>
-  <scroll-view class="sheet-body" scroll-y>
+  <scroll-view class="sheet-body" scroll-y="{{!kbTyping}}">
     <block wx:if="{{pwdMode === 'change'}}">
       <view class="field">
-        <text class="field-label">原密码</text>
+        <view class="field-label-row">
+          <text class="field-label">原密码</text>
+          <text class="field-hint" wx:if="{{pwdOldLen}}">已输入 {{pwdOldLen}} 位</text>
+        </view>
         <input class="field-input" password="{{true}}" value="{{pwdOld}}" placeholder="请输入原密码" placeholder-style="color:#9ba19c" bindinput="onPwdOld" maxlength="32" adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeightChange" />
       </view>
     </block>
     <view class="field">
-      <text class="field-label">新密码（4–32 位）</text>
+      <view class="field-label-row">
+        <text class="field-label">新密码（4–32 位）</text>
+        <text class="field-hint" wx:if="{{pwdNewLen}}">已输入 {{pwdNewLen}} 位</text>
+      </view>
       <input class="field-input" password="{{true}}" value="{{pwdNew}}" placeholder="请输入新密码" placeholder-style="color:#9ba19c" bindinput="onPwdNew" maxlength="32" adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeightChange" />
     </view>
     <view class="field">
-      <text class="field-label">确认新密码</text>
+      <view class="field-label-row">
+        <text class="field-label">确认新密码</text>
+        <text class="field-hint" wx:if="{{pwdConfirmLen}}">已输入 {{pwdConfirmLen}} 位</text>
+      </view>
       <input class="field-input" password="{{true}}" value="{{pwdConfirm}}" placeholder="再输入一次" placeholder-style="color:#9ba19c" bindinput="onPwdConfirm" maxlength="32" bindconfirm="savePwd" adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeightChange" />
     </view>
     <view class="form-error" wx:if="{{pwdSetError}}">{{pwdSetError}}</view>
@@ -336,11 +345,14 @@
 
 <!-- 清空前校验密码 -->
 <view class="mask" wx:if="{{pwdSheet}}" bindtap="closePwdSheet"></view>
-<view class="sheet" wx:if="{{pwdSheet}}" style="bottom:{{keyboardHeight}}px;max-height:{{sheetMaxHeight}}">
+<view class="sheet{{kbCompact ? ' kb-on' : ''}}" wx:if="{{pwdSheet}}" style="bottom:{{keyboardHeight}}px;max-height:{{sheetMaxHeight}}">
   <view class="sheet-head"><text class="sheet-title">验证清空密码</text><text class="sheet-close" bindtap="closePwdSheet">取消</text></view>
-  <scroll-view class="sheet-body" scroll-y>
+  <scroll-view class="sheet-body" scroll-y="{{!kbTyping}}">
     <view class="field">
-      <text class="field-label">输入清空密码</text>
+      <view class="field-label-row">
+        <text class="field-label">输入清空密码</text>
+        <text class="field-hint" wx:if="{{pwdLen}}">已输入 {{pwdLen}} 位</text>
+      </view>
       <input class="field-input" password="{{true}}" value="{{pwdInput}}" placeholder="请输入密码" placeholder-style="color:#9ba19c" bindinput="onPwdInput" maxlength="32" confirm-type="done" bindconfirm="submitPwd" adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeightChange" />
     </view>
     <view class="form-error" wx:if="{{pwdError}}">{{pwdError}}</view>
@@ -351,12 +363,12 @@
 
 <!-- 微信授权登录 / 编辑本机资料：只取微信前端提供的头像与昵称，全部写入本机 -->
 <view class="mask" wx:if="{{loginSheet}}" bindtap="closeLogin"></view>
-<view class="sheet" wx:if="{{loginSheet}}" style="bottom:{{keyboardHeight}}px;max-height:{{sheetMaxHeight}}">
+<view class="sheet{{kbCompact ? ' kb-on' : ''}}" wx:if="{{loginSheet}}" style="bottom:{{keyboardHeight}}px;max-height:{{sheetMaxHeight}}">
   <view class="sheet-head">
     <text class="sheet-title">{{loginMode === 'edit' ? '编辑本机资料' : '微信授权登录'}}</text>
     <text class="sheet-close" bindtap="closeLogin">取消</text>
   </view>
-  <scroll-view class="sheet-body" scroll-y>
+  <scroll-view class="sheet-body" scroll-y="{{!kbTyping}}">
     <view class="login-avatar-row">
       <button class="avatar-picker" open-type="chooseAvatar" bindchooseavatar="onChooseAvatar">
         <image wx:if="{{draftAvatar}}" class="avatar-img" src="{{draftAvatar}}" mode="aspectFill"></image>
@@ -387,7 +399,7 @@
     <text class="sheet-title">切换账号</text>
     <text class="sheet-close" bindtap="closeSwitch">完成</text>
   </view>
-  <scroll-view class="sheet-body" scroll-y>
+  <scroll-view class="sheet-body" scroll-y="{{!kbTyping}}">
     <view class="id-option {{idLogged ? '' : 'is-current'}}" data-id="__guest__" bindtap="pickIdentity">
       <view class="id-avatar id-avatar-sm id-avatar-fallback">本</view>
       <view class="id-option-main grow">

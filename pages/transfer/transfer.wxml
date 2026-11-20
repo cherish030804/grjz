@@ -44,12 +44,12 @@
 </scroll-view>
 
 <view class="mask" wx:if="{{showEditor}}" bindtap="closeEditor"></view>
-<view class="sheet" wx:if="{{showEditor}}" style="bottom:{{keyboardHeight}}px;max-height:{{sheetMaxHeight}}">
+<view class="sheet{{kbCompact ? ' kb-on' : ''}}" wx:if="{{showEditor}}" style="bottom:{{keyboardHeight}}px;max-height:{{sheetMaxHeight}}">
   <view class="sheet-head">
     <text class="sheet-title">记一笔转账</text>
     <text class="sheet-close" bindtap="closeEditor" aria-label="取消">取消</text>
   </view>
-  <scroll-view class="sheet-body" scroll-y>
+  <scroll-view class="sheet-body" scroll-y="{{!kbTyping}}">
     <view class="field">
       <text class="field-label">金额（元）</text>
       <input class="field-input num" type="digit" value="{{form.amount}}" data-field="amount" placeholder="0.00" placeholder-style="color:#9ba19c" bindinput="onFormInput" adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeightChange" />

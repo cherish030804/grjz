@@ -886,8 +886,9 @@ step('static guard: fixed sheet + native input keyboard layout', () => {
       if (!/bindkeyboardheightchange="onKeyboardHeightChange"/.test(tag)) throw new Error(d + ' input missing keyboard height handler');
     });
     if (!tags.length) return;
-    // 逐段判断：含输入框的弹层必须抬升；纯展示弹层（核对层）不必
-    const sheetRe = /<view class="sheet(?:\s[^"]*)?"[^>]*>/g;
+    // 逐段判断：含输入框的弹层必须抬升；纯展示弹层（核对层）不必。
+    // 1.2.1 起弹层根节点带 {{kbTyping ? ' kb-on' : ''}}，class 里可能有花括号，这里放宽匹配。
+    const sheetRe = /<view class="sheet(?=["{ ])[^"]*"[^>]*>/g;
     const starts = [];
     let m;
     while ((m = sheetRe.exec(wxml))) starts.push({ tag: m[0], index: m.index, end: sheetRe.lastIndex });
@@ -896,6 +897,12 @@ step('static guard: fixed sheet + native input keyboard layout', () => {
       const segment = wxml.slice(s.end, until);
       if (!/<(?:input|textarea)\b/.test(segment)) return;
       if (!/keyboardHeight/.test(s.tag)) throw new Error(d + ' sheet with inputs missing keyboard lift style');
+      // 键盘弹起期间正文不能滚动（原生输入框不跟随滚动，文字会跑到框外）
+      if (!/kbCompact/.test(s.tag)) throw new Error(d + ' sheet with inputs missing kbCompact state');
+      const bodies = segment.match(/<scroll-view class="sheet-body"[^>]*>/g) || [];
+      bodies.forEach((b) => {
+        if (b.indexOf('scroll-y="{{!kbTyping}}"') < 0) throw new Error(d + ' sheet-body still scrolls while typing');
+      });
     });
     // 输入框不在弹层里的页面，可滚动容器必须留出键盘高度的底部空间
     if (!/keyboardHeight/.test(wxml)) throw new Error(d + ' has inputs but no keyboard-aware container');
@@ -903,10 +910,20 @@ step('static guard: fixed sheet + native input keyboard layout', () => {
   if (!inputCount) throw new Error('no inputs found');
   const KB = require(path.join(root, 'utils/keyboard'));
   const fake = { data: KB.initial(), setData(patch) { Object.assign(this.data, patch); } };
-  KB.setHeight(fake, 320);
+  KB.setHeight(fake, 320, 0);
+  // 抬升必须等键盘动画结束再一次性完成，过程中不允许逐帧改位置
+  if (fake.data.keyboardHeight !== 0) throw new Error('keyboard lift applied before animation ended');
+  if (fake.data.kbTyping !== true) throw new Error('typing flag must turn on immediately');
+  if (fake.data.kbCompact !== false) throw new Error('compact state must wait for the keyboard animation');
+  KB.flush(fake);
   if (fake.data.keyboardHeight !== 320 || fake.data.sheetMaxHeight !== '356px') throw new Error('keyboard lift wrong');
+  if (fake.data.kbCompact !== true) throw new Error('compact state not applied with the lift');
+  // 输入法工具条级别的小变化不动弹层，避免文字层反复错位
+  KB.setHeight(fake, 340, 0);
+  if (fake.data.keyboardHeight !== 320) throw new Error('small keyboard jitter moved the sheet');
   KB.setHeight(fake, 0);
   if (fake.data.keyboardHeight !== 0 || fake.data.sheetMaxHeight !== '78vh') throw new Error('keyboard reset wrong');
+  if (fake.data.kbTyping !== false || fake.data.kbCompact !== false) throw new Error('typing flags must reset when keyboard closes');
   const wrapped = KB.withKeyboard({ data: { a: 1 }, closeSheet() { this.data.closed = true; } });
   if (wrapped.data.keyboardHeight !== 0 || typeof wrapped.onKeyboardHeight !== 'function') throw new Error('withKeyboard injection failed');
   if (!/KB\.broadcast\(\)/.test(fs.readFileSync(path.join(root, 'app.js'), 'utf8'))) throw new Error('app.js must register keyboard broadcast');
@@ -914,10 +931,18 @@ step('static guard: fixed sheet + native input keyboard layout', () => {
   KB.broadcast();
   if (typeof kbHandler !== 'function') throw new Error('broadcast did not register a listener');
   kbHandler({ height: 300 });
+  KB.flush(pages.categories);
   if (pages.categories.data.keyboardHeight !== 300) throw new Error('broadcast did not lift the sheet');
   pages.categories.closeSheet.call(pages.categories);
   if (pages.categories.data.keyboardHeight !== 0) throw new Error('closing a sheet did not reset keyboard height');
-  console.log(' ok static guard:', inputCount, 'inputs, keyboard lift verified');
+  // 上一次的键入态不能带进下一次打开的弹层（否则新弹层一打开就不能滚动）
+  pages.categories.setData({ kbTyping: true, kbCompact: true, keyboardHeight: 260 });
+  pages.categories.openAdd();
+  if (pages.categories.data.kbTyping || pages.categories.data.kbCompact || pages.categories.data.keyboardHeight) {
+    throw new Error('open* must clear residual keyboard state');
+  }
+  pages.categories.closeSheet.call(pages.categories);
+  console.log(' ok static guard:', inputCount, 'inputs, keyboard lift + no-scroll-while-typing verified');
 });
 
 step('reorder helpers + manual/auto modes', () => {

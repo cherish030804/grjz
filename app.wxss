@@ -158,12 +158,14 @@ input, textarea {
   box-shadow: 0 -8rpx 32rpx rgba(16, 23, 18, 0.09);
   padding: var(--s4) var(--edge) calc(var(--s4) + env(safe-area-inset-bottom));
   max-height: 78vh; display: flex; flex-direction: column;
-  /* 真机修复（两层）：
+  /* 真机修复（三层，缺一层就会复现「输入文字/密码圆点错位、消失」）：
      1) 这里原来有 translateY 位移动画（fill-mode: both 会长期保留 transform），
         安卓原生 input 的文字层不跟随祖先 transform；底部弹层一律不做 transform。
-     2) 弹层是 fixed 层，键盘弹起时页面被 adjust-position 上推而弹层不动，
-        文字层会跑到框上方。WXML 用 style 绑定键盘高度把弹层抬起来，
-        见 utils/keyboard.js。两条都不能回退。 */
+     2) 键盘弹起时弹层要抬到键盘上方：WXML 用 style 绑定 keyboardHeight，
+        且只在键盘动画结束后抬一次（utils/keyboard.js），输入过程中不再移动。
+     3) 聚焦中的 input 是原生组件，不会被 sheet-body 的滚动带起来：键盘弹出期间
+        sheet-body 的 scroll-y 关掉，并切到 .kb-on 压缩态让字段一次排完。
+     三条都不能回退，tools/check-pages.js 里有护栏。 */
 }
 .sheet-head { display: flex; flex-direction: row; align-items: center; justify-content: space-between; margin-bottom: var(--s3); }
 .sheet-title { font-size: 32rpx; font-weight: 600; letter-spacing: -0.3rpx; }
@@ -172,6 +174,15 @@ input, textarea {
 .sheet-body { overflow-y: auto; flex: 1; }
 .sheet-foot { padding-top: var(--s3); }
 .sheet-note { font-size: 24rpx; color: var(--muted); line-height: 1.65; margin-top: 24rpx; }
+
+/* 键盘弹起期间的弹层（kb-on）：正文已经不滚动，所以必须让表单在键盘上方一屏排完。
+   说明文字此时看不到也不影响填写，收起来正好给字段腾出高度；间距压到最小，
+   但输入框高度、字号、点击区一律不动（88rpx 触摸区不能为了省高度破掉）。 */
+.sheet.kb-on .sheet-note { display: none; }
+.sheet.kb-on .field { margin-bottom: var(--s1); }
+.sheet.kb-on .field-label { margin-bottom: 2rpx; }
+.sheet.kb-on .sheet-head { margin-bottom: var(--s1); }
+.sheet.kb-on .sheet-foot { padding-top: var(--s2); }
 
 /* 列表行 */
 .line-item { display: flex; flex-direction: row; align-items: center; min-height: 104rpx; border-bottom: 1rpx solid var(--line); }
@@ -182,6 +193,11 @@ input, textarea {
 /* 表单 */
 .field { margin-bottom: var(--s3); }
 .field-label { font-size: 24rpx; color: var(--muted); margin-bottom: var(--s1); display: block; }
+/* 标签行右侧的小提示（密码「已输入 N 位」）：和 label 同一行、高度恒定，
+   不新增一行，打字时弹层里的字段不会因此上下移动。 */
+.field-label-row { display: flex; flex-direction: row; align-items: baseline; justify-content: space-between; margin-bottom: var(--s1); }
+.field-label-row .field-label { margin-bottom: 0; }
+.field-hint { font-size: 22rpx; color: var(--faint); flex-shrink: 0; margin-left: 16rpx; }
 /* 单行 input 只给固定高度 + 左右 padding，垂直居中交给原生输入框自己处理。 */
 .field-input { width: 100%; height: 88rpx; background: var(--surface); border: 1rpx solid var(--line-soft); border-radius: var(--r-sm); padding: 0 20rpx; font-size: 28rpx; }
 .field-area { width: 100%; min-height: 160rpx; background: var(--surface); border: 1rpx solid var(--line-soft); border-radius: var(--r-sm); padding: 20rpx; font-size: 28rpx; line-height: 1.6; }

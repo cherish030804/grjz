@@ -38,10 +38,11 @@ Page(KB.withKeyboard({
     versionText: V.TEXT,
     dueCount: 0, transferCount: 0,
     // 校验密码（清空前）
-    pwdSheet: false, pwdInput: '', pwdError: '',
+    pwdSheet: false, pwdInput: '', pwdLen: 0, pwdError: '',
     // 设置 / 修改密码
     pwdSetSheet: false, pwdMode: 'set',
     pwdOld: '', pwdNew: '', pwdConfirm: '', pwdSetError: '',
+    pwdOldLen: 0, pwdNewLen: 0, pwdConfirmLen: 0,
     // 导出 / 导入 Excel
     exportSheet: false, exportRange: '3m', exportCount: 0, exportRangeText: '', exporting: false,
     exportRanges: EB.RANGES, exportEmptyHint: '', exportCanPickAll: false,
@@ -981,12 +982,15 @@ Page(KB.withKeyboard({
       pwdSetSheet: true, pwdSheet: false, ocrSheet: false,
       pwdMode: S.hasClearPassword() ? 'change' : 'set',
       pwdOld: '', pwdNew: '', pwdConfirm: '', pwdSetError: '',
+      pwdOldLen: 0, pwdNewLen: 0, pwdConfirmLen: 0,
     });
   },
   closePwdSet() { this.setData({ pwdSetSheet: false }); },
-  onPwdOld(e) { this.setData({ pwdOld: e.detail.value, pwdSetError: '' }); },
-  onPwdNew(e) { this.setData({ pwdNew: e.detail.value, pwdSetError: '' }); },
-  onPwdConfirm(e) { this.setData({ pwdConfirm: e.detail.value, pwdSetError: '' }); },
+  // 密码框的圆点由原生输入框绘制，个别安卓机在键盘弹起期间画不出来。
+  // 这里额外把「已输入 N 位」写进同一行 label，用户始终能看到有没有输进去。
+  onPwdOld(e) { this.setData({ pwdOld: e.detail.value, pwdOldLen: (e.detail.value || '').length, pwdSetError: '' }); },
+  onPwdNew(e) { this.setData({ pwdNew: e.detail.value, pwdNewLen: (e.detail.value || '').length, pwdSetError: '' }); },
+  onPwdConfirm(e) { this.setData({ pwdConfirm: e.detail.value, pwdConfirmLen: (e.detail.value || '').length, pwdSetError: '' }); },
   savePwd() {
     const d = this.data;
     if (d.pwdMode === 'change' && !S.verifyClearPassword(d.pwdOld || '')) {
@@ -996,7 +1000,10 @@ Page(KB.withKeyboard({
     if (p.length < 4 || p.length > 32) { this.setData({ pwdSetError: '密码需 4–32 位' }); return; }
     if (p !== String(d.pwdConfirm || '')) { this.setData({ pwdSetError: '两次输入不一致' }); return; }
     S.setClearPassword(p);
-    this.setData({ pwdSetSheet: false, pwdOld: '', pwdNew: '', pwdConfirm: '', pwdSetError: '' });
+    this.setData({
+      pwdSetSheet: false, pwdOld: '', pwdNew: '', pwdConfirm: '', pwdSetError: '',
+      pwdOldLen: 0, pwdNewLen: 0, pwdConfirmLen: 0,
+    });
     this.refresh();
     wx.showToast({ title: d.pwdMode === 'change' ? '密码已修改' : '密码已设置', icon: 'none' });
   },
@@ -1005,20 +1012,23 @@ Page(KB.withKeyboard({
       this.setData({ pwdSetError: '原密码不正确' }); return;
     }
     S.clearClearPassword();
-    this.setData({ pwdSetSheet: false, pwdOld: '', pwdNew: '', pwdConfirm: '', pwdSetError: '' });
+    this.setData({
+      pwdSetSheet: false, pwdOld: '', pwdNew: '', pwdConfirm: '', pwdSetError: '',
+      pwdOldLen: 0, pwdNewLen: 0, pwdConfirmLen: 0,
+    });
     this.refresh();
     wx.showToast({ title: '已关闭密码保护', icon: 'none' });
   },
 
-  closePwdSheet() { this.setData({ pwdSheet: false, pwdInput: '', pwdError: '' }); },
-  onPwdInput(e) { this.setData({ pwdInput: e.detail.value, pwdError: '' }); },
+  closePwdSheet() { this.setData({ pwdSheet: false, pwdInput: '', pwdLen: 0, pwdError: '' }); },
+  onPwdInput(e) { this.setData({ pwdInput: e.detail.value, pwdLen: (e.detail.value || '').length, pwdError: '' }); },
   submitPwd() {
     const that = this;
     if (!S.verifyClearPassword(this.data.pwdInput || '')) {
-      this.setData({ pwdError: '密码不正确，请重试', pwdInput: '' });
+      this.setData({ pwdError: '密码不正确，请重试', pwdInput: '', pwdLen: 0 });
       return;
     }
-    this.setData({ pwdSheet: false, pwdInput: '', pwdError: '' });
+    this.setData({ pwdSheet: false, pwdInput: '', pwdLen: 0, pwdError: '' });
     wx.showModal({
       title: '清空全部数据？',
       content: '密码校验通过。账单、分类、标签、账户和预算都会恢复成初始状态，密码本身会保留。清空后可在「数据健康 → 撤销上一步」恢复。',
@@ -1044,6 +1054,6 @@ Page(KB.withKeyboard({
       });
       return;
     }
-    this.setData({ pwdSheet: true, pwdInput: '', pwdError: '', ocrSheet: false, pwdSetSheet: false });
+    this.setData({ pwdSheet: true, pwdInput: '', pwdLen: 0, pwdError: '', ocrSheet: false, pwdSetSheet: false });
   },
 }));

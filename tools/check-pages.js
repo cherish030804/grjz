@@ -85,6 +85,31 @@ names.forEach(function (n) {
   console.log(n, 'wxml ok, handlers', handlers.length);
 });
 
+// 弹层输入框的真机护栏（2026-11-20 修「输入文字 / 密码圆点错位」）：
+// 聚焦中的 input 是原生组件，不会被 sheet-body 的滚动带起来，也不会被裁切。
+// 只要输入过程中弹层在滚或在逐帧位移，文字就会被画到框外面。三条绑定缺一条就会复现：
+//   1) 弹层正文 scroll-y 绑 !kbTyping（键盘弹出期间禁止滚动）；
+//   2) 带键盘高度的弹层根节点绑 kb-on（压缩态，让字段一次排完）；
+//   3) 有输入框的页面必须用 KB.withKeyboard 注入状态。
+names.forEach(function (n) {
+  const w = fs.readFileSync(path.join(root, 'pages', n, n + '.wxml'), 'utf8')
+    .replace(/<!--[\s\S]*?-->/g, '');
+  const bodies = w.match(/<scroll-view class="sheet-body"[^>]*>/g) || [];
+  bodies.forEach(function (b) {
+    if (b.indexOf('scroll-y="{{!kbTyping}}"') < 0) {
+      console.log(n, 'sheet-body 未绑定 scroll-y="{{!kbTyping}}"', b.slice(0, 60)); bad++;
+    }
+  });
+  const sheets = w.match(/<view class="sheet[^"]*"[^>]*style="bottom:\{\{keyboardHeight\}\}px[^>]*>/g) || [];
+  sheets.forEach(function (s) {
+    if (s.indexOf('kbCompact') < 0) { console.log(n, '弹层缺少 kbCompact 压缩态', s.slice(0, 60)); bad++; }
+  });
+  if (/<input|<textarea/.test(w)) {
+    const pjs = fs.readFileSync(path.join(root, 'pages', n, n + '.js'), 'utf8');
+    if (pjs.indexOf('withKeyboard(') < 0) { console.log(n, '有输入框但没用 withKeyboard 注入键盘状态'); bad++; }
+  }
+});
+
 // 版本号必须来自 utils/version.js。1.2.0 曾出现 about 页写 v1.2.0、
 // 「我的 → 关于分厘」写 v1.0，两处硬编码不同步；此后一律用 data.versionText 绑定。
 const VER_SRC = fs.readFileSync(path.join(root, 'utils/version.js'), 'utf8');

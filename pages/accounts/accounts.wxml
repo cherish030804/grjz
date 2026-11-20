@@ -26,9 +26,9 @@
 <view class="fab" bindtap="openAdd">＋ 新增账户</view>
 
 <view class="mask" wx:if="{{sheet}}" bindtap="closeSheet"></view>
-<view class="sheet" wx:if="{{sheet}}" style="bottom:{{keyboardHeight}}px;max-height:{{sheetMaxHeight}}">
+<view class="sheet{{kbCompact ? ' kb-on' : ''}}" wx:if="{{sheet}}" style="bottom:{{keyboardHeight}}px;max-height:{{sheetMaxHeight}}">
   <view class="sheet-head"><text class="sheet-title">{{editing ? '编辑账户' : '新增账户'}}</text><text class="sheet-close" bindtap="closeSheet">取消</text></view>
-  <scroll-view class="sheet-body" scroll-y>
+  <scroll-view class="sheet-body" scroll-y="{{!kbTyping}}">
     <view class="field"><text class="field-label">账户名</text><input class="field-input" value="{{form.name}}" placeholder="比如：招商银行储蓄卡" placeholder-style="color:#9ba19c" bindinput="onName" maxlength="16" adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeightChange" /></view>
     <view class="field">
       <text class="field-label">账户类型</text>
