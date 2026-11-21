@@ -111,7 +111,7 @@ module.exports = { mask: mask };
 
 <view class="mask" wx:if="{{ocrSheet}}" bindtap="closeOcrConfig"></view>
 <view class="sheet sheet-form" wx:if="{{ocrSheet}}">
-  <view class="sheet-head"><text class="sheet-title">OCR 接口</text><text class="sheet-close" bindtap="closeOcrConfig">完成</text></view>
+  <view class="sheet-head"><text class="sheet-title">OCR 接口</text><text class="sheet-action" bindtap="saveOcrConfig">保存</text></view>
   <scroll-view class="sheet-body" scroll-y>
     <view class="field">
       <text class="field-label">接口地址</text>
@@ -120,13 +120,13 @@ module.exports = { mask: mask };
     <view class="sheet-note">留空表示不联网识别。配置后，识别页会把截图以 JSON 的 image 字段（base64）POST 到这个地址，并读取返回里的 text 字段。接口需要在小程序后台加入 request 合法域名。</view>
     <view class="sheet-note">没有接口时，用系统自带的取字功能复制截图文字，粘贴到识别页，一样能自动填表。</view>
   </scroll-view>
-  <view class="sheet-foot"><button class="btn-primary" bindtap="saveOcrConfig">保存</button></view>
+  <view class="sheet-foot"><button class="btn-secondary" bindtap="closeOcrConfig">取消</button></view>
 </view>
 
 <!-- 导出 Excel：时间段 + 组合筛选 -->
 <view class="mask" wx:if="{{exportSheet}}" bindtap="closeExport"></view>
 <view class="sheet sheet-form" wx:if="{{exportSheet}}">
-  <view class="sheet-head"><text class="sheet-title">导出 Excel</text><text class="sheet-close" bindtap="closeExport">取消</text></view>
+  <view class="sheet-head"><text class="sheet-title">导出 Excel</text><button class="sheet-action {{exporting ? 'is-off' : ''}}" bindtap="doExport">{{exporting ? '正在生成…' : '生成文件'}}</button></view>
   <scroll-view class="sheet-body" scroll-y>
     <text class="field-label">时间段</text>
     <view class="range-wrap">
@@ -236,7 +236,7 @@ module.exports = { mask: mask };
       </view>
       <text class="export-foot-note" wx:if="{{exportFilterCount}}">{{exportFilterSummary}}</text>
     </view>
-    <button class="btn-primary" bindtap="doExport" disabled="{{exporting}}">{{exporting ? '正在生成…' : '生成文件'}}</button>
+    <button class="btn-secondary" bindtap="closeExport">取消</button>
   </view>
 </view>
 
@@ -319,7 +319,7 @@ module.exports = { mask: mask };
 <!-- 设置 / 修改清空密码 -->
 <view class="mask" wx:if="{{pwdSetSheet}}" bindtap="closePwdSet"></view>
 <view class="sheet sheet-form" wx:if="{{pwdSetSheet}}">
-  <view class="sheet-head"><text class="sheet-title">{{pwdMode === 'change' ? '修改清空密码' : '设置清空密码'}}</text><text class="sheet-close" bindtap="closePwdSet">取消</text></view>
+  <view class="sheet-head"><text class="sheet-title">{{pwdMode === 'change' ? '修改清空密码' : '设置清空密码'}}</text><text class="sheet-action" bindtap="savePwd">{{pwdMode === 'change' ? '保存修改' : '设置密码'}}</text></view>
   <scroll-view class="sheet-body" scroll-y>
     <block wx:if="{{pwdMode === 'change'}}">
       <view class="field">
@@ -373,7 +373,7 @@ module.exports = { mask: mask };
     <view class="sheet-note">忘记密码时，请先导出 JSON 备份，再到微信「设置 → 通用 → 存储空间」清理本小程序后重新进入；本机没有找回密码的入口。</view>
   </scroll-view>
   <view class="sheet-foot">
-    <button class="btn-primary" bindtap="savePwd">{{pwdMode === 'change' ? '保存修改' : '设置密码'}}</button>
+    <button class="btn-secondary grow" bindtap="closePwdSet">取消</button>
     <button wx:if="{{pwdMode === 'change'}}" class="btn-secondary pwd-remove" bindtap="removePwd">关闭密码保护（需输入原密码）</button>
   </view>
 </view>
@@ -381,7 +381,7 @@ module.exports = { mask: mask };
 <!-- 清空前校验密码 -->
 <view class="mask" wx:if="{{pwdSheet}}" bindtap="closePwdSheet"></view>
 <view class="sheet sheet-form" wx:if="{{pwdSheet}}">
-  <view class="sheet-head"><text class="sheet-title">验证清空密码</text><text class="sheet-close" bindtap="closePwdSheet">取消</text></view>
+  <view class="sheet-head"><text class="sheet-title">验证清空密码</text><text class="sheet-action is-danger" bindtap="submitPwd">验证并继续</text></view>
   <scroll-view class="sheet-body" scroll-y>
     <view class="field">
       <view class="field-label-row">
@@ -401,7 +401,7 @@ module.exports = { mask: mask };
     <view class="form-error" wx:if="{{pwdError}}">{{pwdError}}</view>
     <view class="sheet-note">验证通过后还会有一次确认。清空会重置账单、分类、标签、账户与预算，密码本身会保留。</view>
   </scroll-view>
-  <view class="sheet-foot"><button class="btn-primary btn-danger" bindtap="submitPwd">验证并继续</button></view>
+  <view class="sheet-foot"><button class="btn-secondary" bindtap="closePwdSheet">取消</button></view>
 </view>
 
 <!-- 微信授权登录 / 编辑本机资料：只取微信前端提供的头像与昵称，全部写入本机 -->
@@ -409,7 +409,7 @@ module.exports = { mask: mask };
 <view class="sheet sheet-form" wx:if="{{loginSheet}}">
   <view class="sheet-head">
     <text class="sheet-title">{{loginMode === 'edit' ? '编辑本机资料' : '微信授权登录'}}</text>
-    <text class="sheet-close" bindtap="closeLogin">取消</text>
+    <text class="sheet-action" bindtap="confirmLogin">{{loginMode === 'edit' ? '保存资料' : '确认登录'}}</text>
   </view>
   <scroll-view class="sheet-body" scroll-y>
     <view class="login-avatar-row">
@@ -431,7 +431,7 @@ module.exports = { mask: mask };
     <view class="sheet-note" wx:if="{{loginMode !== 'edit'}}">首次登录会把当前本机账本整体带入这个账号（不复制、不重复）；之后每个账号各有一套独立账本，切换时自动换入换出，互不串号。</view>
   </scroll-view>
   <view class="sheet-foot">
-    <button class="btn-primary" bindtap="confirmLogin">{{loginMode === 'edit' ? '保存资料' : '确认登录'}}</button>
+    <button class="btn-secondary" bindtap="closeLogin">取消</button>
   </view>
 </view>
 

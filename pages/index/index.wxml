@@ -140,7 +140,10 @@
         <text class="sheet-title">{{tagTypeText}}标签</text>
         <view class="tag-info {{tagTip ? 'is-on' : ''}}" catchtap="toggleTagTip">?</view>
       </view>
-      <view class="tag-add-fab" wx:if="{{!tagAdding}}" catchtap="openTagAdd">＋</view>
+      <view class="tag-head-right">
+        <view class="tag-add-fab" wx:if="{{!tagAdding}}" catchtap="openTagAdd">＋</view>
+        <text class="sheet-action" catchtap="closeSheet">完成</text>
+      </view>
     </view>
     <scroll-view class="sheet-body" scroll-y>
       <block wx:if="{{sheet === 'tag'}}">
@@ -174,9 +177,6 @@
         <view class="sheet-note">日期默认取当前时间，改了只影响这一笔。</view>
       </block>
     </scroll-view>
-    <view class="sheet-foot" wx:if="{{sheet === 'tag'}}">
-      <button class="btn-primary" bindtap="closeSheet">完成</button>
-    </view>
   </view>
 
   <!-- 保存前核对：确认后才写库 -->

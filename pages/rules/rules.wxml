@@ -68,7 +68,7 @@
 <view class="sheet sheet-form" wx:if="{{showEditor}}">
   <view class="sheet-head">
     <text class="sheet-title">{{editor === 'rule' ? (editId ? '编辑规则' : '新增规则') : (editId ? '编辑模板' : '新增模板')}}</text>
-    <text class="sheet-close" bindtap="closeEditor">取消</text>
+    <text class="sheet-action" bindtap="saveEditor">保存</text>
   </view>
   <scroll-view class="sheet-body" scroll-y>
     <block wx:if="{{editor === 'rule'}}">
@@ -135,5 +135,5 @@
     <view class="form-error" wx:if="{{formError}}">{{formError}}</view>
     <view class="sheet-note">规则与模板都只存这台手机，随当前账号的账本一起隔离，不上传。</view>
   </scroll-view>
-  <view class="sheet-foot"><button class="btn-primary" bindtap="saveEditor">保存</button></view>
+  <view class="sheet-foot"><button class="btn-secondary" bindtap="closeEditor">取消</button></view>
 </view>

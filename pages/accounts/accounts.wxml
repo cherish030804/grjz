@@ -27,7 +27,7 @@
 
 <view class="mask" wx:if="{{sheet}}" bindtap="closeSheet"></view>
 <view class="sheet sheet-form" wx:if="{{sheet}}">
-  <view class="sheet-head"><text class="sheet-title">{{editing ? '编辑账户' : '新增账户'}}</text><text class="sheet-close" bindtap="closeSheet">取消</text></view>
+  <view class="sheet-head"><text class="sheet-title">{{editing ? '编辑账户' : '新增账户'}}</text><text class="sheet-action" bindtap="save">保存</text></view>
   <scroll-view class="sheet-body" scroll-y>
     <view class="field"><text class="field-label">账户名</text><input class="field-input" value="{{form.name}}" placeholder="比如：招商银行储蓄卡" placeholder-style="color:#9ba19c" bindinput="onName" maxlength="16" adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeightChange" /></view>
     <view class="field">
@@ -42,6 +42,6 @@
   <view class="sheet-foot sheet-foot-actions">
     <button wx:if="{{editing}}" class="btn-secondary del-btn" bindtap="remove">删除</button>
     <button wx:if="{{editing}}" class="btn-secondary def-btn" bindtap="setDefault">设为默认</button>
-    <button class="btn-primary grow" bindtap="save">保存</button>
+    <button class="btn-secondary grow" bindtap="closeSheet">取消</button>
   </view>
 </view>

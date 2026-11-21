@@ -91,7 +91,7 @@
 <view class="sheet sheet-form" wx:if="{{showEditor}}">
   <view class="sheet-head">
     <text class="sheet-title">{{editId ? '编辑周期模板' : '新增周期模板'}}</text>
-    <text class="sheet-close" bindtap="closeEditor" aria-label="取消">取消</text>
+    <text class="sheet-action" bindtap="saveEditor">保存</text>
   </view>
   <scroll-view class="sheet-body" scroll-y>
     <view class="field">
@@ -149,5 +149,5 @@
     <view class="form-error" wx:if="{{formError}}">{{formError}}</view>
     <view class="sheet-note">模板只存这台手机，随当前账号的账本一起隔离，不上传、不联网、不设置后台提醒。</view>
   </scroll-view>
-  <view class="sheet-foot"><button class="btn-primary" bindtap="saveEditor">保存</button></view>
+  <view class="sheet-foot"><button class="btn-secondary" bindtap="closeEditor">取消</button></view>
 </view>

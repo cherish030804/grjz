@@ -91,6 +91,7 @@
 .tag-title { display: flex; flex-direction: row; align-items: center; }
 .tag-info { width: 34rpx; height: 34rpx; border-radius: 50%; border: 1rpx solid var(--line-strong); color: var(--muted); font-size: 22rpx; line-height: 32rpx; text-align: center; margin-left: 14rpx; }
 .tag-info.is-on { background: var(--mint); border-color: var(--deep); color: var(--ink); }
+.tag-head-right { display: flex; flex-direction: row; align-items: center; flex-shrink: 0; }
 .tag-add-fab { width: 64rpx; height: 64rpx; border-radius: 50%; background: var(--surface); color: var(--ink); font-size: 34rpx; font-weight: 300; line-height: 64rpx; text-align: center; }
 .tag-add-fab:active { opacity: 0.6; }
 .tag-tip { background: var(--surface); border-radius: var(--r-sm); padding: 18rpx 20rpx; margin-bottom: 22rpx; }

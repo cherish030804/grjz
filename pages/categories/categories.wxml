@@ -37,7 +37,7 @@
 
 <view class="mask" wx:if="{{sheet}}" bindtap="closeSheet"></view>
 <view class="sheet sheet-form" wx:if="{{sheet}}">
-  <view class="sheet-head"><text class="sheet-title">{{editing ? '编辑分类' : '新增分类'}}</text><text class="sheet-close" bindtap="closeSheet">取消</text></view>
+  <view class="sheet-head"><text class="sheet-title">{{editing ? '编辑分类' : '新增分类'}}</text><text class="sheet-action" bindtap="save">保存</text></view>
   <scroll-view class="sheet-body" scroll-y>
     <view class="field"><text class="field-label">名称</text><input class="field-input" value="{{form.name}}" placeholder="比如：宠物" placeholder-style="color:#9ba19c" bindinput="onName" maxlength="8" adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeightChange" /></view>
     <view class="field"><text class="field-label">图标（建议用一个汉字，部分安卓机型显示 emoji 会错位）</text><input class="field-input" value="{{form.icon}}" placeholder="宠" placeholder-style="color:#9ba19c" bindinput="onIcon" maxlength="4" aria-label="分类图标" adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeightChange" /></view>
@@ -56,6 +56,6 @@
   </scroll-view>
   <view class="sheet-foot sheet-foot-actions">
     <button wx:if="{{editing}}" class="btn-secondary del-btn" bindtap="remove">删除</button>
-    <button class="btn-primary grow" bindtap="save">保存</button>
+    <button class="btn-secondary grow" bindtap="closeSheet">取消</button>
   </view>
 </view>

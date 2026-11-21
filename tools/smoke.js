@@ -901,6 +901,14 @@ step('static guard: fixed sheet + native input keyboard layout', () => {
       if (!/<(?:input|textarea)\b/.test(segment)) return;
       if (s.cls.split(/\s+/).indexOf('sheet-form') < 0) throw new Error(d + ' sheet with inputs must be .sheet-form');
       if (/style=/.test(s.attrs)) throw new Error(d + ' form sheet must not bind style (it would reflow after focus)');
+      // 1.2.4：主操作必须在标题栏。底栏贴着屏幕底部，键盘一弹就被盖住，保存点不到。
+      const footAt = segment.indexOf('class="sheet-foot');
+      if (footAt >= 0 && segment.slice(footAt).indexOf('btn-primary') >= 0) {
+        throw new Error(d + ' primary action must sit in the sheet header, not the footer');
+      }
+      if (segment.indexOf('sheet-action') < 0 && segment.indexOf('sheet-close') < 0) {
+        throw new Error(d + ' form sheet header has neither primary action nor close');
+      }
     });
     // 输入框直接铺在整页可滚容器上的页面（预算 / 识别 / 规则 / 周期 / 转账），
     // 容器必须留出键盘高度的底部空白，否则键盘盖住的内容滚不出来

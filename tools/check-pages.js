@@ -118,6 +118,18 @@ names.forEach(function (n) {
     if (/style="/.test(s.attrs)) {
       console.log(n, '含输入框的弹层根节点不许绑 style', s.attrs.slice(0, 60)); bad++;
     }
+    // 1.2.4：主操作必须在标题栏。底栏在屏幕最底部，键盘一弹就被盖住，
+    // 用户得先用键盘工具条收起键盘才点得到「保存」。
+    const footAt = segment.indexOf('class="sheet-foot');
+    if (footAt >= 0 && segment.slice(footAt).indexOf('btn-primary') >= 0) {
+      console.log(n, '表单弹层的主按钮不能留在底栏（键盘会盖住）', s.cls); bad++;
+    }
+    if (segment.indexOf('sheet-action') < 0 && segment.indexOf('sheet-close') < 0) {
+      console.log(n, '表单弹层标题栏缺少主操作 / 关闭入口', s.cls); bad++;
+    }
+    if (segment.indexOf('>取消<') < 0 && segment.indexOf('>完成<') < 0) {
+      console.log(n, '表单弹层没有可退出的「取消」或「完成」', s.cls); bad++;
+    }
   });
   const inputs = w.match(/<(?:input|textarea)\b[^>]*>/g) || [];
   inputs.forEach(function (tag) {

@@ -181,6 +181,16 @@ input, textarea {
 .sheet-title { font-size: 32rpx; font-weight: 600; letter-spacing: -0.3rpx; }
 .sheet-close { font-size: 26rpx; color: var(--muted); padding: 8rpx 0 8rpx 24rpx; }
 .sheet-close:active { opacity: 0.55; }
+/* 表单弹层的主操作放在标题栏右侧（1.2.4）：
+   1.2.2 把含输入框的弹层改成全屏面板后，底栏落在屏幕最底部，键盘一弹就被盖住，
+   用户要先用键盘工具条的 ⌄ 收键盘才点得到「保存」。挪到标题栏后始终可点。
+   底栏只留次级操作与「取消」。tools/check-pages.js 里有护栏（foot 不许出现 btn-primary）。 */
+.sheet-action { flex-shrink: 0; font-size: 28rpx; font-weight: 600; color: var(--mint-deep); padding: 8rpx 0 8rpx 24rpx; line-height: 1.4; background: transparent; }
+.sheet-action:active { opacity: 0.55; }
+.sheet-action.is-off { color: var(--muted); }
+.sheet-action.is-danger { color: var(--warn); }
+/* 底栏并排时「取消」吃掉剩余宽度；单独一行时按钮本身就是整行 */
+.sheet-foot-actions .grow { width: auto; }
 .sheet-body { overflow-y: auto; flex: 1; min-height: 0; }
 .sheet-foot { padding-top: var(--s3); flex-shrink: 0; }
 .sheet-note { font-size: 24rpx; color: var(--muted); line-height: 1.65; margin-top: 24rpx; }

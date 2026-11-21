@@ -198,7 +198,7 @@
   <view class="sheet sheet-form edit-sheet" wx:if="{{editSheet}}">
     <view class="sheet-head">
       <text class="sheet-title">编辑这笔账单</text>
-      <text class="sheet-close" bindtap="closeEdit">取消</text>
+      <text class="sheet-action" bindtap="saveEdit">保存</text>
     </view>
     <scroll-view class="sheet-body" scroll-y>
       <view class="edit-amount">
@@ -251,9 +251,8 @@
       <view class="edit-error" wx:if="{{edit.error}}">{{edit.error}}</view>
       <view class="sheet-note">只改这一笔，不会影响首页正在填的内容；保存后可在「我的 → 撤销上一步」还原。</view>
     </scroll-view>
-    <view class="sheet-foot detail-foot">
-      <button class="btn-secondary grow" bindtap="closeEdit">取消</button>
-      <button class="btn-primary grow" bindtap="saveEdit">保存</button>
+    <view class="sheet-foot">
+      <button class="btn-secondary" bindtap="closeEdit">取消</button>
     </view>
   </view>
 
