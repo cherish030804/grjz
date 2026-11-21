@@ -1,0 +1,107 @@
+/* 信息小图标 + 说明层（全站唯一一处「折叠说明」）。
+   只做两件事：把非必要解释收起来、需要时能看清。
+   颜色写死并按设计系统取值，root-portal 挂到页面根后仍与页面一致。 */
+
+.note-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56rpx;
+  height: 56rpx;
+  margin-left: 4rpx;
+  flex-shrink: 0;
+  box-sizing: border-box;
+}
+.note-dot:active { opacity: 0.5; }
+
+.note-i {
+  box-sizing: border-box;
+  width: 30rpx;
+  height: 30rpx;
+  line-height: 28rpx;
+  border: 1rpx solid rgba(35, 38, 35, 0.26);
+  border-radius: 50%;
+  font-size: 20rpx;
+  font-style: italic;
+  font-weight: 600;
+  text-align: center;
+  /* 用页面同一套墨色变量：信息图标属于「辅助」层，不能自成一套灰 */
+  color: var(--muted, #6d746f);
+}
+.is-warn .note-i { border-color: rgba(207, 67, 39, 0.4); color: var(--warn, #cf4327); }
+
+.note-mask {
+  position: fixed;
+  left: 0; right: 0; top: 0; bottom: 0;
+  z-index: 200;
+  background: rgba(16, 23, 18, 0.42);
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  animation: note-fade 180ms ease both;
+}
+
+.note-panel {
+  box-sizing: border-box;
+  background: #ffffff;
+  border-radius: 24rpx 24rpx 0 0;
+  box-shadow: 0 -8rpx 32rpx rgba(16, 23, 18, 0.09);
+  padding: 32rpx 32rpx calc(24rpx + env(safe-area-inset-bottom));
+  max-height: 76vh;
+  display: flex;
+  flex-direction: column;
+  animation: note-fade 200ms ease both;
+}
+
+.note-head {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  flex-shrink: 0;
+  margin-bottom: 12rpx;
+}
+.note-title {
+  font-size: 32rpx;
+  font-weight: 600;
+  letter-spacing: -0.3rpx;
+  color: #232623;
+}
+.note-close {
+  flex-shrink: 0;
+  min-height: 88rpx;
+  min-width: 88rpx;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding-left: 24rpx;
+  font-size: 26rpx;
+  color: #6d746f;
+}
+.note-close:active { opacity: 0.55; }
+
+.note-body { flex: 1 1 auto; min-height: 0; }
+.note-inner { padding-bottom: 8rpx; }
+
+.note-foot { flex-shrink: 0; padding-top: 24rpx; }
+.note-ok {
+  box-sizing: border-box;
+  width: 100%;
+  height: 88rpx;
+  line-height: 88rpx;
+  border-radius: 8rpx;
+  background: #a1ffcb;
+  color: #101712;
+  font-size: 28rpx;
+  font-weight: 600;
+  box-shadow: 0 4rpx 14rpx rgba(11, 79, 49, 0.12);
+}
+.note-ok:active { opacity: 0.86; }
+
+/* 只用 opacity：项目全局约束是「弹层不做 translate 位移」（原生输入层不跟随祖先 transform），
+   这条也适用于说明层，保持一套动作语言。 */
+@keyframes note-fade { from { opacity: 0; } to { opacity: 1; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .note-mask, .note-panel { animation: none; }
+}

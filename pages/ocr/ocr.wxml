@@ -20,16 +20,19 @@
         <button class="btn-primary ocr-btn" bindtap="runOcr" disabled="{{!imagePath || stage === 'loading'}}">{{stage === 'loading' ? '识别中…' : '识别这张截图'}}</button>
       </view>
       <view class="no-endpoint" wx:else>
-        没有配置 OCR 接口。用手机自带的「取字 / 识别文字」复制截图上的内容，粘到下面，本地会解析出金额、商户和时间，一样能自动填表。
+        没有配置 OCR 接口：用手机自带的「取字」复制截图文字，粘到第 2 步，本地同样能解析。
       </view>
     </view>
 
     <!-- 第二步：文字解析 -->
     <view class="card text-card" wx:if="{{stage !== 'result' && stage !== 'failed'}}">
-      <view class="section-head"><text class="section-title">2 · 粘贴截图上的文字</text><text class="link-more" bindtap="useSample">填入示例</text></view>
+      <view class="section-head"><view class="page-head-row"><text class="section-title">2 · 粘贴截图上的文字</text><note title="识别是怎么做的">
+        <view class="note-para">解析只在本机做，文字不上传。</view>
+        <view class="note-para">会找出金额、付款对象、交易单号、时间和账户来源，备注自动拼成「付款对象 + 交易单号」。</view>
+        <view class="note-para">有优惠券时按实付金额记账，订单金额和优惠金额只作核对提示。</view>
+      </note></view><text class="link-more" bindtap="useSample">填入示例</text></view>
       <textarea class="field-area ocr-area" value="{{text}}" placeholder="把整段账单文字粘在这里，一行一条也可以" placeholder-style="color:#9ba19c" bindinput="onText" maxlength="2000" adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeightChange" />
       <button class="btn-primary ocr-btn" bindtap="parseText">解析文字并填充</button>
-      <view class="sheet-note">解析只在本机做，不上传文字。会找出金额、付款对象、交易单号、时间和账户来源，备注自动拼成「付款对象 + 交易单号」。有优惠券时按实付金额记账，订单金额和优惠金额只作核对提示。</view>
     </view>
 
     <!-- 识别失败 -->

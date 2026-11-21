@@ -1,5 +1,5 @@
 .manage-page { position: fixed; left: 0; right: 0; top: 0; bottom: 0; }
-.manage-head { display: flex; flex-direction: column; padding: 32rpx 0 24rpx; }
+.manage-head { display: flex; flex-direction: column; padding: var(--s4) 0 var(--s3); }
 .manage-head .h1 { margin-bottom: 8rpx; }
 .month-pick { display: inline-flex; align-items: center; align-self: flex-start; padding: 14rpx 24rpx; background: var(--surface); border-radius: var(--r-sm); font-size: 28rpx; font-weight: 600; margin-bottom: 24rpx; }
 .sub-head { display: flex; flex-direction: row; align-items: baseline; justify-content: space-between; margin: 24rpx 0 8rpx; }

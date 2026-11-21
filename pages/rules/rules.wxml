@@ -1,7 +1,15 @@
 <scroll-view class="page rules-page" scroll-y style="padding-bottom:{{keyboardHeight}}px">
   <view class="wrap">
     <view class="rules-head">
-      <text class="h1">规则与模板</text>
+      <view class="page-head-row">
+        <text class="h1">规则与模板</text>
+        <note title="规则与模板是什么">
+          <view class="note-para">规则：备注里命中关键词时，自动把分类、账户、标签填进记账页。</view>
+          <view class="note-para">模板：把常记的一笔存起来，点「用」直接带回记账页。</view>
+          <view class="note-para">两者都只影响预填，不改写你已经确认过的内容，也不会直接写进账本。</view>
+          <view class="note-para">数据只存这台手机，随当前账号的账本一起隔离，不上传。</view>
+        </note>
+      </view>
       <text class="small muted">只影响预填，不改写你已经确认过的内容</text>
     </view>
 
@@ -12,7 +20,11 @@
 
     <block wx:if="{{pane === 'rules'}}">
       <view class="section">
-        <view class="section-head"><text class="section-title">本机规则</text><text class="caption">{{ruleRows.length}} 条</text></view>
+        <view class="section-head"><view class="page-head-row"><text class="section-title">本机规则</text><note title="规则怎么匹配">
+          <view class="note-para">按优先级从高到低匹配第一条。</view>
+          <view class="note-para">只填空着的分类 / 账户、补上标签，不会覆盖你手动选过的值。</view>
+          <view class="note-para">规则表随账号隔离，切换账号自动换一套。</view>
+        </note></view><text class="caption">{{ruleRows.length}} 条</text></view>
         <view class="card">
           <view wx:for="{{ruleRows}}" wx:key="id" class="rule-row">
             <view class="grow">
@@ -33,12 +45,14 @@
       </view>
       <button class="btn-primary rules-btn" data-kind="rule" bindtap="openEditor">＋ 新增规则</button>
       <button class="btn-secondary rules-btn" bindtap="seedRules">载入常用规则</button>
-      <view class="sheet-note">规则按优先级从高到低匹配第一条，只填空的分类 / 账户、补标签，不会覆盖你手动选过的值。规则表随账号隔离，切换账号自动换一套。</view>
     </block>
 
     <block wx:else>
       <view class="section">
-        <view class="section-head"><text class="section-title">常用模板</text><text class="caption">{{tplRows.length}} 条</text></view>
+        <view class="section-head"><view class="page-head-row"><text class="section-title">常用模板</text><note title="模板怎么用">
+          <view class="note-para">点「用」或「复制上一笔」，只是把内容填进表单。</view>
+          <view class="note-para">仍要你核对后再确认保存，不会直接写进账本。</view>
+        </note></view><text class="caption">{{tplRows.length}} 条</text></view>
         <view class="card">
           <view wx:for="{{tplRows}}" wx:key="id" class="rule-row">
             <view class="grow">
@@ -57,7 +71,6 @@
       </view>
       <button class="btn-primary rules-btn" data-kind="template" bindtap="openEditor">＋ 新增模板</button>
       <button class="btn-secondary rules-btn" bindtap="copyLast">复制上一笔</button>
-      <view class="sheet-note">模板与「复制上一笔」都只是把内容填进表单，仍要你核对后再确认保存，不会直接写进账本。</view>
     </block>
 
     <view class="page-tail"></view>
@@ -133,7 +146,6 @@
     </block>
 
     <view class="form-error" wx:if="{{formError}}">{{formError}}</view>
-    <view class="sheet-note">规则与模板都只存这台手机，随当前账号的账本一起隔离，不上传。</view>
   </scroll-view>
   <view class="sheet-foot"><button class="btn-secondary" bindtap="closeEditor">取消</button></view>
 </view>

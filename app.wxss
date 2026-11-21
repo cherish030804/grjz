@@ -193,13 +193,38 @@ input, textarea {
 .sheet-foot-actions .grow { width: auto; }
 .sheet-body { overflow-y: auto; flex: 1; min-height: 0; }
 .sheet-foot { padding-top: var(--s3); flex-shrink: 0; }
-.sheet-note { font-size: 24rpx; color: var(--muted); line-height: 1.65; margin-top: 24rpx; }
+.sheet-note {
+  display: block; margin-top: var(--s3); padding: 16rpx 20rpx;
+  background: var(--surface); border-radius: var(--r-md);
+  font-size: 24rpx; color: var(--muted); line-height: 1.65;
+}
+/* 说明收纳（1.2.5）：只在「需要时才展开」的解释放进页面的信息图标里，
+   页面上直接可见的说明只保留影响操作、填写规则、风险与错误。
+   .page-head-row 让一级标题与图标同排、图标垂直居中且不改标题基线；
+   .sheet-title-row 同理用于弹层标题（弹层里图标贴在标题右侧）。 */
+.page-head-row { display: flex; flex-direction: row; align-items: center; min-width: 0; }
+.page-head-row .h1, .page-head-row .h2, .page-head-row .h3 { margin-bottom: 0; }
+/* 标题行与紧随其后的副标题之间保持一档小间距（h1 自己的 margin 已被清零） */
+.manage-head .page-head-row, .rules-head .page-head-row, .health-head .page-head-row,
+.ocr-head .page-head-row, .stats-head .page-head-row, .guide-head .page-head-row { margin-bottom: 8rpx; }
+/* 区块标题行直接领起卡片时，补上和 .section-head 同等的一档间距 */
+.section > .page-head-row { margin-bottom: var(--s3); }
+.sheet-title-row { display: flex; flex-direction: row; align-items: center; min-width: 0; }
+.sheet-title-row .sheet-title { flex-shrink: 1; min-width: 0; }
+/* 说明层里的段落：由页面提供内容，样式统一在这里，避免各页各写一套 */
+.note-para { font-size: 26rpx; line-height: 1.78; color: var(--muted); }
+.note-para + .note-para { margin-top: 16rpx; }
+.note-para.is-strong { color: var(--ink); }
+/* 说明层里的跳转入口（如「打开完整标签管理」）：与正文区分开，但仍是文字链，不用按钮 */
+.note-link { margin-top: 20rpx; font-size: 26rpx; font-weight: 600; color: var(--mint-deep); }
+.note-link:active { opacity: 0.6; }
+
 
 /* 表单弹层的内容区：给底部按钮留出安全距离；字段间距按键盘盖住下半屏的实际情况收紧一点，
    但输入框高度、字号、点击区一律不动（88rpx 触摸区不能为了省高度破掉）。 */
 .sheet-form .sheet-body { padding-bottom: var(--s2); }
-.sheet-form .field { margin-bottom: 20rpx; }
-.sheet-form .sheet-note { margin-top: 12rpx; }
+.sheet-form .field { margin-bottom: var(--s3); }
+.sheet-form .sheet-note { margin-top: var(--s2); }
 
 /* 列表行 */
 .line-item { display: flex; flex-direction: row; align-items: center; min-height: 104rpx; border-bottom: 1rpx solid var(--line); }
@@ -212,9 +237,9 @@ input, textarea {
 .field-label { font-size: 24rpx; color: var(--muted); margin-bottom: var(--s1); display: block; }
 /* 标签行右侧的小提示（密码「已输入 N 位」）：和 label 同一行、高度恒定，
    不新增一行，打字时弹层里的字段不会因此上下移动。 */
-.field-label-row { display: flex; flex-direction: row; align-items: baseline; justify-content: space-between; margin-bottom: var(--s1); }
+.field-label-row { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; margin-bottom: var(--s1); min-height: 40rpx; }
 .field-label-row .field-label { margin-bottom: 0; }
-.field-hint { font-size: 22rpx; color: var(--faint); flex-shrink: 0; margin-left: 16rpx; }
+.field-hint { font-size: 24rpx; color: var(--faint); flex-shrink: 0; margin-left: auto; padding-left: 16rpx; }
 /* 单行 input 只给固定高度 + 左右 padding，垂直居中交给原生输入框自己处理。 */
 .field-input { width: 100%; height: 88rpx; background: var(--surface); border: 1rpx solid var(--line-soft); border-radius: var(--r-sm); padding: 0 20rpx; font-size: 28rpx; }
 .field-area { width: 100%; min-height: 160rpx; background: var(--surface); border: 1rpx solid var(--line-soft); border-radius: var(--r-sm); padding: 20rpx; font-size: 28rpx; line-height: 1.6; }
@@ -228,7 +253,7 @@ input, textarea {
 .pwd-box { position: relative; width: 100%; height: 88rpx; }
 .pwd-view { position: absolute; left: 0; top: 0; right: 0; bottom: 0; display: flex; flex-direction: row; align-items: center; padding: 0 20rpx; overflow: hidden; background: var(--surface); border: 1rpx solid var(--line-soft); border-radius: var(--r-sm); }
 .pwd-view.is-focus { border-color: var(--line-strong); }
-.pwd-dots { font-size: 22rpx; letter-spacing: 16rpx; line-height: 1; color: var(--ink); white-space: nowrap; }
+.pwd-dots { font-size: 24rpx; letter-spacing: 16rpx; line-height: 1; color: var(--ink); white-space: nowrap; }
 .pwd-ph { font-size: 28rpx; color: #9ba19c; }
 .pwd-caret { flex-shrink: 0; width: 3rpx; height: 32rpx; background: var(--ink); animation: pwd-blink 1.05s steps(1, end) infinite; }
 .pwd-caret.after { margin-left: 12rpx; }

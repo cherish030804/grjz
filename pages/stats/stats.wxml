@@ -158,7 +158,10 @@
 
       <!-- 收入分类：与支出分类分开成榜，不共用同一张占比图 -->
       <view class="section">
-        <view class="section-head"><text class="section-title">收入分类</text><text class="small muted">{{incomeCatList.length}} 个分类</text></view>
+        <view class="section-head"><view class="page-head-row"><text class="section-title">收入分类</text><note title="收入分类怎么统计">
+          <view class="note-para">这里只统计收入分类。</view>
+          <view class="note-para">支出分类在上一张环形图里，两套分开看。</view>
+        </note></view><text class="small muted">{{incomeCatList.length}} 个分类</text></view>
         <view class="card">
           <view wx:for="{{incomeCatList}}" wx:key="id" class="flow-row" data-id="{{item.id}}" bindtap="goCategory">
             <text class="flow-name ellipsis">{{item.name}}</text>
@@ -166,7 +169,6 @@
             <text class="flow-val num">{{item.amountText}}</text>
           </view>
           <view wx:if="{{!incomeCatList.length}}" class="budget-none">这个时间段没有收入。</view>
-          <view class="tiny muted">只统计收入分类；支出分类在上一张环形图里，两套分开看。</view>
         </view>
       </view>
 

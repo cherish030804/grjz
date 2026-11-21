@@ -3418,6 +3418,31 @@ step('版本号：单一来源、两页展示一致、WXML 无硬编码', () => 
   console.log(' ok version single source: ' + V.TEXT + ' in mine + about');
 });
 
+step('1.2.5 note info icon: open / close / 定位', () => {
+  const file = path.join(root, 'components/note/note.js');
+  delete require.cache[require.resolve(file)];
+  let def = null;
+  const prev = global.Component;
+  global.Component = (d) => { def = d; };
+  require(file);
+  global.Component = prev;
+  if (!def || !def.methods) throw new Error('note 组件未导出 methods');
+  if (!def.options || !def.options.virtualHost) throw new Error('note 必须 virtualHost（不占布局节点）');
+  if (def.properties.title.value !== '') throw new Error('note 标题默认应为空，标题必须由页面写明');
+  const inst = { data: Object.assign({}, def.data), setData(p) { Object.assign(this.data, p); } };
+  if (inst.data.show !== false) throw new Error('note 默认必须关闭');
+  def.methods.open.call(inst);
+  if (inst.data.show !== true) throw new Error('open 未打开说明层');
+  def.methods.close.call(inst);
+  if (inst.data.show !== false) throw new Error('close 未关闭说明层');
+  if (typeof def.methods.block !== 'function') throw new Error('缺少 block，遮罩无法拦住滑动');
+  const css = fs.readFileSync(path.join(root, 'components/note/note.wxss'), 'utf8');
+  if (!/position:\s*fixed/.test(css)) throw new Error('说明层必须 fixed 贴底');
+  if (!/z-index:\s*200/.test(css)) throw new Error('说明层 z-index 必须高于弹层（61）');
+  if (/translateY/.test(css)) throw new Error('说明层不要用位移（与全站弹层口径一致）');
+  console.log(' ok note info icon: open/close wired, fixed + above sheet, no transform');
+});
+
 setTimeout(() => {
   // 备注失焦后 120ms 应自动恢复数字键盘
   const probe = global.__noteBlurProbe;

@@ -2,7 +2,7 @@
   <view class="wrap">
     <view class="guide-head">
       <text class="h1">使用说明</text>
-      <text class="small muted">周期账单、订阅看板、账户间转账、撤销、数据健康、删除与改名后的历史账单、规则与模板 —— 分别是什么、怎么用、怎么改、怎么清理</text>
+      <text class="small muted">进阶功能的用法、修改与清理，按主题展开查看</text>
     </view>
 
     <view class="guide-tools row between">

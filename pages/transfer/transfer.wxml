@@ -1,7 +1,15 @@
 <scroll-view class="page transfer-page" scroll-y style="padding-bottom:{{keyboardHeight}}px">
   <view class="wrap">
     <view class="rules-head">
-      <text class="h1">账户间转账</text>
+      <view class="page-head-row">
+        <text class="h1">账户间转账</text>
+        <note title="转账在账本里怎么记">
+          <view class="note-para">一笔转账会写成「转出 + 转入」两条金额相同的账单，共用一个配对标识。</view>
+          <view class="note-para">收支统计、预算、分类占比、趋势与现金流都会自动排除它们，只有账户余额会把划转算进去。</view>
+          <view class="note-para">删除时两条一起删；单条修改会破坏配对，所以转账行不提供编辑，要改金额或账户请删除后重记。</view>
+          <view class="note-para">「数据健康」会检查配对是否完整、两边金额是否一致。</view>
+        </note>
+      </view>
       <text class="small muted">钱只是换了个账户，不算收入也不算支出</text>
     </view>
 
@@ -36,9 +44,6 @@
       </view>
     </view>
 
-    <view class="sheet-note">一笔转账会在账本里写成「转出 + 转入」两条金额相同的账单，共用一个配对标识。所有收支、预算、分类占比、趋势与现金流都会自动排除它们，只有账户余额会把这笔划转算进去。</view>
-    <view class="sheet-note">删除时两条一起删，单条修改会破坏配对，因此转账行不提供编辑；要改金额或账户，请删除后重记。数据健康页会检查配对是否完整、两边金额是否一致。</view>
-    <view class="sheet-note">转账与账本一样只存这台手机，随账号隔离，不上传、不联网。</view>
     <view class="page-tail"></view>
   </view>
 </scroll-view>
@@ -46,7 +51,13 @@
 <view class="mask" wx:if="{{showEditor}}" bindtap="closeEditor"></view>
 <view class="sheet sheet-form" wx:if="{{showEditor}}">
   <view class="sheet-head">
-    <text class="sheet-title">记一笔转账</text>
+    <view class="sheet-title-row">
+      <text class="sheet-title">记一笔转账</text>
+      <note title="保存后会发生什么">
+        <view class="note-para">两个账户余额一减一加，合计不变。</view>
+        <view class="note-para">这笔划转不会进收入、支出或预算统计。</view>
+      </note>
+    </view>
     <text class="sheet-action" bindtap="save">保存</text>
   </view>
   <scroll-view class="sheet-body" scroll-y>
@@ -78,7 +89,6 @@
       <input class="field-input" value="{{form.note}}" data-field="note" placeholder="例如：提现、还款到银行卡" placeholder-style="color:#9ba19c" bindinput="onFormInput" maxlength="60" adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeightChange" />
     </view>
     <view class="form-error" wx:if="{{formError}}">{{formError}}</view>
-    <view class="sheet-note">保存后两个账户余额一减一加，合计不变；这笔划转不会进收入、支出或预算统计。</view>
   </scroll-view>
   <view class="sheet-foot"><button class="btn-secondary" bindtap="closeEditor">取消</button></view>
 </view>

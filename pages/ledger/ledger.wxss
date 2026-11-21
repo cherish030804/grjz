@@ -3,13 +3,13 @@
 .ledger-head .h1 { margin-bottom: 8rpx; }
 .summary-card { display: flex; flex-direction: row; align-items: center; padding: 26rpx 16rpx; background: var(--surface); }
 .sum-col { flex: 1; display: flex; flex-direction: column; align-items: center; }
-.sum-label { font-size: 22rpx; color: var(--muted); margin-bottom: 8rpx; }
+.sum-label { font-size: 24rpx; color: var(--muted); margin-bottom: 8rpx; }
 .sum-value { font-size: 32rpx; font-weight: 600; }
 .sum-line { width: 1rpx; height: 48rpx; background: var(--line); }
-.count-line { font-size: 22rpx; color: var(--faint); padding: 20rpx 0 0; }
+.count-line { font-size: 24rpx; color: var(--faint); padding: 20rpx 0 0; }
 .day-head { padding: 24rpx 0 8rpx; }
 .day-label { font-size: 26rpx; font-weight: 600; }
-.day-sum { font-size: 22rpx; color: var(--muted); }
+.day-sum { font-size: 24rpx; color: var(--muted); }
 .summary-card .sum-value { letter-spacing: -0.3rpx; }
 .day-head { padding-bottom: 12rpx; }
 .page-tail { height: calc(80rpx + env(safe-area-inset-bottom)); }

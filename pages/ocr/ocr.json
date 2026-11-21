@@ -2,5 +2,7 @@
   "navigationBarTitleText": "截图识别",
   "navigationBarBackgroundColor": "#ffffff",
   "navigationBarTextStyle": "black",
-  "usingComponents": {}
+  "usingComponents": {
+    "note": "/components/note/note"
+  }
 }

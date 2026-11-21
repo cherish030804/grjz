@@ -1,5 +1,5 @@
 .rules-page { position: fixed; left: 0; right: 0; top: 0; bottom: 0; }
-.rules-head { display: flex; flex-direction: column; align-items: flex-start; padding: 40rpx 0 var(--s3); }
+.rules-head { display: flex; flex-direction: column; align-items: flex-start; padding: var(--s4) 0 var(--s3); }
 .rules-head .h1 { margin-bottom: 8rpx; }
 .rules-segment { margin-bottom: var(--s2); }
 .rules-btn { margin-top: var(--s3); }

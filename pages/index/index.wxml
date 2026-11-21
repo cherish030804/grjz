@@ -138,7 +138,11 @@
     <view class="sheet-head tag-head" wx:if="{{sheet === 'tag'}}">
       <view class="tag-title">
         <text class="sheet-title">{{tagTypeText}}标签</text>
-        <view class="tag-info {{tagTip ? 'is-on' : ''}}" catchtap="toggleTagTip">?</view>
+        <note title="标签怎么用">
+          <view class="note-para">点一下选中，可以多选；长按标签删除；右上角「＋」新建。</view>
+          <view class="note-para">支出与收入各有一套标签，互不影响。</view>
+          <view class="note-link" catchtap="goTags">打开完整标签管理 ›</view>
+        </note>
       </view>
       <view class="tag-head-right">
         <view class="tag-add-fab" wx:if="{{!tagAdding}}" catchtap="openTagAdd">＋</view>
@@ -147,11 +151,6 @@
     </view>
     <scroll-view class="sheet-body" scroll-y>
       <block wx:if="{{sheet === 'tag'}}">
-        <view class="tag-tip" wx:if="{{tagTip}}">
-          <text class="tag-tip-text">点一下选中，可多选；长按标签删除；「＋」新建。收支各一套。</text>
-          <text class="tag-tip-link" catchtap="goTags">完整标签管理 ›</text>
-        </view>
-
         <view class="tag-wrap" wx:if="{{tags.length}}">
           <view wx:for="{{tags}}" wx:key="id" class="chip tag-chip {{item.selected ? 'is-on' : ''}}"
                 data-id="{{item.id}}" bindtap="toggleTag" bindlongpress="deleteTagByLong">{{item.name}}</view>

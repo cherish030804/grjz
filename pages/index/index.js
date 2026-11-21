@@ -22,7 +22,7 @@ Page(KB.withKeyboard({
     collapsedCount: COLLAPSED_COUNT, catExpanded: false,
     sortMode: false, dragIndex: -1,
     categoryId: '', categoryName: '',
-    tags: [], tagIds: [], tagsText: '', newTagName: '', tagTip: false, tagAdding: false,
+    tags: [], tagIds: [], tagsText: '', newTagName: '', tagAdding: false,
     tagTypeText: '支出',
     date: '', time: '', dateLabel: '',
     accounts: [], accountId: '', accountName: '',
@@ -69,7 +69,7 @@ Page(KB.withKeyboard({
     this.setData({
       amountStr: '', amountText: '0', amountFen: 0,
       note: '', noteDraft: '', noteFocus: false, noteEditing: false,
-      tagIds: [], tagsText: '', newTagName: '', tagTip: false, tagAdding: false,
+      tagIds: [], tagsText: '', newTagName: '', tagAdding: false,
       categoryId: '', accountId: '',
       date: F.today(), time: F.formatTime(new Date()),
       isEdit: false, editId: '', keypadOn: true,
@@ -321,21 +321,20 @@ Page(KB.withKeyboard({
     const title = sheet === 'tag'
       ? (this.data.type === 'income' ? '收入标签' : '支出标签')
       : (SHEET_TITLES[sheet] || '');
-    this.setData({ sheet: sheet, sheetTitle: title, newTagName: '', tagTip: false, tagAdding: false });
+    this.setData({ sheet: sheet, sheetTitle: title, newTagName: '', tagAdding: false });
     this.refresh(); // 确保弹层里是最新的一套标签
   },
   closeSheet() {
-    this.setData({ sheet: '', tagTip: false, tagAdding: false });
+    this.setData({ sheet: '', tagAdding: false });
     this.refresh();
   },
   onNewTagInput(e) { this.setData({ newTagName: e.detail.value }); },
 
-  // 标签弹层：说明收进「?」，新增收进右上角「＋」，删除走长按
-  toggleTagTip() { this.setData({ tagTip: !this.data.tagTip }); },
-  openTagAdd() { this.setData({ tagAdding: true, tagTip: false }); },
+  // 标签弹层：说明收进标题旁的信息图标，新增收进右上角「＋」，删除走长按
+  openTagAdd() { this.setData({ tagAdding: true }); },
   cancelTagAdd() { this.setData({ tagAdding: false, newTagName: '' }); this.hideKeyboard(); },
   goTags() {
-    this.setData({ sheet: '', tagTip: false, tagAdding: false });
+    this.setData({ sheet: '', tagAdding: false });
     wx.navigateTo({ url: '/pages/tags/tags?type=' + this.data.type });
   },
   deleteTagByLong(e) {
@@ -561,7 +560,7 @@ Page(KB.withKeyboard({
       type: 'expense',
       amountStr: '', amountText: '0', amountFen: 0,
       note: '', noteDraft: '', noteFocus: false, noteEditing: false,
-      tagIds: [], tagsText: '', newTagName: '', tagTip: false, tagAdding: false,
+      tagIds: [], tagsText: '', newTagName: '', tagAdding: false,
       categoryId: '', accountId: '',
       date: F.today(), time: F.formatTime(new Date()),
       isEdit: false, editId: '', keypadOn: true,

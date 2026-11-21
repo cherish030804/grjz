@@ -1,7 +1,7 @@
 .guide-page { padding-bottom: 0; }
 .wrap { padding: 0 var(--edge); }
 
-.guide-head { padding: 24rpx 0 8rpx; display: flex; flex-direction: column; }
+.guide-head { padding: var(--s4) 0 var(--s3); display: flex; flex-direction: column; }
 .guide-head .h1 { margin-bottom: 10rpx; }
 
 .guide-tools { min-height: 80rpx; align-items: center; }
@@ -17,7 +17,7 @@
   background: var(--surface); border-radius: var(--r-md); font-size: 28rpx; color: var(--mint-deep);
 }
 .guide-title { font-size: 30rpx; font-weight: 600; letter-spacing: -0.3rpx; }
-.guide-caret { font-size: 22rpx; color: var(--muted); flex-shrink: 0; margin-left: 12rpx; }
+.guide-caret { font-size: 24rpx; color: var(--muted); flex-shrink: 0; margin-left: 12rpx; }
 
 .guide-what {
   font-size: 26rpx; line-height: 1.75; color: var(--ink);
@@ -25,7 +25,7 @@
 }
 
 .guide-block { padding-top: 22rpx; }
-.guide-label { display: block; font-size: 22rpx; color: var(--mint-deep); letter-spacing: 1rpx; margin-bottom: 10rpx; }
+.guide-label { display: block; font-size: 24rpx; color: var(--mint-deep); letter-spacing: 1rpx; margin-bottom: 10rpx; }
 
 .guide-step { display: flex; flex-direction: row; align-items: flex-start; padding: 8rpx 0; }
 .guide-num {
@@ -35,7 +35,7 @@
 }
 .guide-bullet { display: flex; flex-direction: row; align-items: flex-start; padding: 6rpx 0; }
 .guide-dot { width: 22rpx; flex-shrink: 0; color: var(--faint); font-size: 26rpx; line-height: 1.7; }
-.guide-text { font-size: 25rpx; line-height: 1.75; color: var(--ink); word-break: break-word; }
+.guide-text { font-size: 26rpx; line-height: 1.75; color: var(--ink); word-break: break-word; }
 
 .guide-note { margin-top: 20rpx; padding: 18rpx 20rpx; background: var(--surface); border-radius: var(--r-md); }
 .guide-note .guide-label { margin-bottom: 6rpx; }

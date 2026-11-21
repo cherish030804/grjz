@@ -2,5 +2,7 @@
   "navigationBarTitleText": "预算设置",
   "navigationBarBackgroundColor": "#ffffff",
   "navigationBarTextStyle": "black",
-  "usingComponents": {}
+  "usingComponents": {
+    "note": "/components/note/note"
+  }
 }

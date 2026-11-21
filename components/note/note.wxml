@@ -1,0 +1,22 @@
+<view class="note-dot {{tone === 'warn' ? 'is-warn' : ''}}" catchtap="open" aria-role="button" aria-label="{{title}}">
+  <text class="note-i">i</text>
+</view>
+
+<!-- 说明层挂在页面根节点下（root-portal）：不受所在 scroll-view / 弹层的滚动与裁切影响，
+     关闭后页面滚动位置保持原样。纯展示、无输入框，可以贴底 + 淡入。 -->
+<root-portal wx:if="{{show}}">
+  <view class="note-mask" catchtap="close" catchtouchmove="block">
+    <view class="note-panel" catchtap="block">
+      <view class="note-head">
+        <text class="note-title">{{title}}</text>
+        <text class="note-close" catchtap="close">关闭</text>
+      </view>
+      <scroll-view class="note-body" scroll-y enhanced show-scrollbar="{{false}}">
+        <view class="note-inner"><slot></slot></view>
+      </scroll-view>
+      <view class="note-foot">
+        <button class="note-ok" catchtap="close">知道了</button>
+      </view>
+    </view>
+  </view>
+</root-portal>

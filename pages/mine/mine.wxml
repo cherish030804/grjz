@@ -111,14 +111,17 @@ module.exports = { mask: mask };
 
 <view class="mask" wx:if="{{ocrSheet}}" bindtap="closeOcrConfig"></view>
 <view class="sheet sheet-form" wx:if="{{ocrSheet}}">
-  <view class="sheet-head"><text class="sheet-title">OCR 接口</text><text class="sheet-action" bindtap="saveOcrConfig">保存</text></view>
+  <view class="sheet-head"><view class="sheet-title-row"><text class="sheet-title">OCR 接口</text><note title="接口怎么接">
+    <view class="note-para">留空表示不联网识别，截图只在本机解析。</view>
+    <view class="note-para">配置后，识别页会把截图以 JSON 的 image 字段（base64）POST 到这个地址，并读取返回里的 text 字段。</view>
+    <view class="note-para">接口域名需要先在小程序后台加入 request 合法域名。</view>
+    <view class="note-para">没有接口时，用系统「取字」复制截图文字再粘贴，一样能自动填表。</view>
+  </note></view><text class="sheet-action" bindtap="saveOcrConfig">保存</text></view>
   <scroll-view class="sheet-body" scroll-y>
     <view class="field">
       <text class="field-label">接口地址</text>
       <input class="field-input" value="{{ocrEndpoint}}" placeholder="https://…" placeholder-style="color:#9ba19c" bindinput="onEndpointInput" adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeightChange" />
     </view>
-    <view class="sheet-note">留空表示不联网识别。配置后，识别页会把截图以 JSON 的 image 字段（base64）POST 到这个地址，并读取返回里的 text 字段。接口需要在小程序后台加入 request 合法域名。</view>
-    <view class="sheet-note">没有接口时，用系统自带的取字功能复制截图文字，粘贴到识别页，一样能自动填表。</view>
   </scroll-view>
   <view class="sheet-foot"><button class="btn-secondary" bindtap="closeOcrConfig">取消</button></view>
 </view>
@@ -126,7 +129,12 @@ module.exports = { mask: mask };
 <!-- 导出 Excel：时间段 + 组合筛选 -->
 <view class="mask" wx:if="{{exportSheet}}" bindtap="closeExport"></view>
 <view class="sheet sheet-form" wx:if="{{exportSheet}}">
-  <view class="sheet-head"><text class="sheet-title">导出 Excel</text><button class="sheet-action {{exporting ? 'is-off' : ''}}" bindtap="doExport">{{exporting ? '正在生成…' : '生成文件'}}</button></view>
+  <view class="sheet-head"><view class="sheet-title-row"><text class="sheet-title">导出 Excel</text><note title="导出规则">
+    <view class="note-para">条件即时生效，底部笔数同步更新。不同条件之间取交集；同一条件里多选时，命中任一即可。</view>
+    <view class="note-para">本次条件会写进 xlsx 的「说明」页，方便日后追溯。</view>
+    <view class="note-para">表格含日期 / 时间 / 收支 / 金额 / 分类 / 账户 / 标签 / 备注 / 记录ID 九列，另附一页字段说明。</view>
+    <view class="note-para">只导出当前账号的账本；多账号请切换后分别导出。</view>
+  </note></view><button class="sheet-action {{exporting ? 'is-off' : ''}}" bindtap="doExport">{{exporting ? '正在生成…' : '生成文件'}}</button></view>
   <scroll-view class="sheet-body" scroll-y>
     <text class="field-label">时间段</text>
     <view class="range-wrap">
@@ -150,7 +158,7 @@ module.exports = { mask: mask };
         <view class="segment-item {{exportType === 'income' ? 'is-on' : ''}}" data-type="income" bindtap="switchExportType">仅收入</view>
       </view>
 
-      <text class="field-label field-gap">精确起止<text class="field-tip">可选，在上方时间段内再收窄</text></text>
+      <text class="field-label field-gap">精确起止<text class="field-tip">可选，再收窄范围</text></text>
       <view class="export-date-row">
         <picker mode="date" value="{{exportDateFrom}}" data-key="from" bindchange="onExportDate"><view class="export-date-pick num">{{exportDateFrom || '起始日期'}}</view></picker>
         <text class="export-tilde">至</text>
@@ -203,7 +211,7 @@ module.exports = { mask: mask };
         <text class="export-note-clear" wx:if="{{exportNoteKeyword}}" bindtap="clearExportNote">×</text>
       </view>
 
-      <text class="field-label field-gap">金额区间（元）<text class="field-tip">留空即不限，填反会自动对调</text></text>
+      <text class="field-label field-gap">金额区间（元）<text class="field-tip">留空不限，填反自动对调</text></text>
       <view class="export-amount-row">
         <input class="export-amount-input" type="digit" value="{{exportMinAmount}}" placeholder="最低" placeholder-style="color:#9ba19c" data-key="min" bindinput="onExportAmount" adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeightChange" />
         <text class="export-tilde">至</text>
@@ -214,8 +222,6 @@ module.exports = { mask: mask };
       <view class="tag-wrap">
         <view class="chip tag-chip {{exportExcludeTransfer ? 'is-on' : ''}}" bindtap="toggleExcludeTransfer">不含账户间转账</view>
       </view>
-
-      <view class="sheet-note">条件即时生效，底部笔数同步更新。不同条件之间取交集；同一条件里多选时，命中任一即可。本次条件会写进 xlsx 的「说明」页，方便日后追溯。</view>
       <view class="export-reset" wx:if="{{exportCanResetFilters}}" bindtap="resetExportFilters">清空全部筛选</view>
     </block>
 
@@ -224,8 +230,6 @@ module.exports = { mask: mask };
       <view class="chip export-all-chip" wx:if="{{exportCanPickAll}}" bindtap="pickExportAll">选全部</view>
       <view class="chip export-all-chip" wx:if="{{exportCanResetFilters}}" bindtap="resetExportFilters">清空筛选</view>
     </view>
-    <view class="sheet-note">表格含「日期 / 时间 / 收支 / 金额 / 分类 / 账户 / 标签 / 备注 / 记录ID」九列，另附一页字段说明。</view>
-    <view class="sheet-note">只导出当前账号的账本；多账号请切换后分别导出。生成后可以发到「文件传输助手」保存。</view>
   </scroll-view>
   <view class="sheet-foot">
     <view class="export-foot-summary">
@@ -243,7 +247,10 @@ module.exports = { mask: mask };
 <!-- 导出完成：两个动作都由按钮点击直接触发，微信分享接口不能放在异步回调里 -->
 <view class="mask" wx:if="{{exportDone}}" bindtap="closeExportDone"></view>
 <view class="sheet" wx:if="{{exportDone}}">
-  <view class="sheet-head"><text class="sheet-title">Excel 已生成</text><text class="sheet-close" bindtap="closeExportDone">完成</text></view>
+  <view class="sheet-head"><view class="sheet-title-row"><text class="sheet-title">Excel 已生成</text><note title="文件保存在哪">
+    <view class="note-para">发到「文件传输助手」，换手机后从聊天里选这个文件导入即可。</view>
+    <view class="note-para">没发送成功也没关系，文件已生成在本机，可以点「本机打开」后用右上角「···」转发。</view>
+  </note></view><text class="sheet-close" bindtap="closeExportDone">完成</text></view>
   <scroll-view class="sheet-body" scroll-y>
     <view class="export-file ellipsis">{{exportFileName}}</view>
     <view class="export-summary">
@@ -253,8 +260,6 @@ module.exports = { mask: mask };
     <view class="export-done-filter" wx:if="{{exportDoneFilter}}">导出条件：{{exportDoneFilter}}</view>
     <view class="import-line warn" wx:if="{{exportDoneRefText}}">{{exportDoneRefText}}</view>
     <view class="import-line" wx:if="{{exportDoneCheckText}}">{{exportDoneCheckText}}</view>
-    <view class="sheet-note">发到「文件传输助手」保存，换手机后从聊天里选这个文件导入即可。文件只含当前账号的账本，其它账号请切换后分别导出。</view>
-    <view class="sheet-note">没有发送成功也没关系，文件已生成在本机，可以点「本机打开」后用右上角「···」转发。</view>
   </scroll-view>
   <view class="sheet-foot">
     <button class="btn-primary" bindtap="shareExportFile">发送到聊天</button>
@@ -265,7 +270,13 @@ module.exports = { mask: mask };
 <!-- 导入 Excel：先看预览再落库 -->
 <view class="mask" wx:if="{{importSheet}}" bindtap="closeImport"></view>
 <view class="sheet" wx:if="{{importSheet}}">
-  <view class="sheet-head"><text class="sheet-title">导入预览</text><text class="sheet-close" bindtap="closeImport">取消</text></view>
+  <view class="sheet-head"><view class="sheet-title-row"><text class="sheet-title">导入预览</text><note title="导入规则与格式">
+    <view class="note-para">导入是追加写入，不会覆盖现有账单，只会写进当前账号的账本。</view>
+    <view class="note-para">默认按「记录ID」/ 交易单号精确跳过；内容相同的按本机已有条数逐笔抵扣，同日多笔相同消费不会被误吞。</view>
+    <view class="note-para">日期 / 时间会统一转成账单格式：表格里的「2026-11-14 + 09:51」存成「2026-11-14 09:51:00」，界面显示「09:51」，导出时仍写「09:51」。斜杠 / 中文日期、8 位连写、Excel 日期序列号与时间小数、10.00、纯整点 10、09时51分、上午下午等都能识别，建议统一写成 10:00。看不懂的日期整行列为无效；时间留空或看不懂会暂按 12:00 补，并在上方列出行号。</view>
+    <view class="note-para">微信 / 支付宝导出的账单通常是加密压缩包，部分 CSV 为 GBK 编码。请先解压，用 Excel / WPS 另存为 .xlsx（UTF-8）再选进来；分厘不内置解密与 GBK 码表。</view>
+    <view class="note-para">若「导入 Excel」点开后没有文件选择器（部分电脑端环境如此），改用「粘贴表格导入」：复制含表头的数据区域即可。</view>
+  </note></view><text class="sheet-close" bindtap="closeImport">取消</text></view>
   <scroll-view class="sheet-body" scroll-y>
     <view class="import-file ellipsis">{{importName}}</view>
     <view class="import-wizard">
@@ -307,10 +318,6 @@ module.exports = { mask: mask };
       <view class="tiny muted" wx:if="{{importDupRowCount > importDupRows.length}}">仅显示前 {{importDupRows.length}} 笔</view>
     </view>
 
-    <view class="sheet-note">导入是追加写入，不会覆盖现有账单。默认按「记录ID」/ 交易单号精确跳过，内容相同的按本机已有条数逐笔抵扣，同日多笔相同消费不会被误吞；切换上方策略可改成「仅按ID」或「全部导入」。只会写进当前账号的账本。</view>
-    <view class="sheet-note">日期 / 时间会统一转成账单格式：表格里的「2026-11-14 + 09:51」存成完整时间戳「2026-11-14 09:51:00」，界面显示「09:51」，导出时仍写「09:51」。斜杠 / 中文日期、8 位连写、Excel 日期序列号与时间小数、点号写法 10.00、纯整点 10、09时51分、上午下午等都能识别；建议时间统一写成 10:00 这种 HH:MM。看不懂的日期整行列为无效，时间留空或看不懂会暂按 12:00 补，并在上方列出具体行号。</view>
-    <view class="sheet-note">微信 / 支付宝导出的账单通常是加密压缩包，且部分 CSV 为 GBK 编码。请先在电脑或手机上解压，用 Excel / WPS 另存为 .xlsx（UTF-8）后再选进来；分厘不联网、不上传，也不内置解密与 GBK 码表。</view>
-    <view class="sheet-note">若「导入 Excel」点开后没有出现文件选择器（部分电脑端环境如此），改用「粘贴表格导入」：复制表格里含表头的数据区域即可，同样先看预览再写入。</view>
   </scroll-view>
   <view class="sheet-foot">
     <button class="btn-primary" bindtap="doImport">{{importValid ? '导入 ' + importValid + ' 笔' : (importDup ? '全部已存在 · 查看原因' : '没有可导入的记录')}}</button>
@@ -319,7 +326,11 @@ module.exports = { mask: mask };
 <!-- 设置 / 修改清空密码 -->
 <view class="mask" wx:if="{{pwdSetSheet}}" bindtap="closePwdSet"></view>
 <view class="sheet sheet-form" wx:if="{{pwdSetSheet}}">
-  <view class="sheet-head"><text class="sheet-title">{{pwdMode === 'change' ? '修改清空密码' : '设置清空密码'}}</text><text class="sheet-action" bindtap="savePwd">{{pwdMode === 'change' ? '保存修改' : '设置密码'}}</text></view>
+  <view class="sheet-head"><view class="sheet-title-row"><text class="sheet-title">{{pwdMode === 'change' ? '修改清空密码' : '设置清空密码'}}</text><note title="密码怎么存、忘了怎么办">
+    <view class="note-para">设置后，只有输入正确密码才能执行「清空全部数据」。</view>
+    <view class="note-para">密码只保存在本机，以哈希形式存储，不会写入 JSON 备份，也不会上传。</view>
+    <view class="note-para">忘记密码时：先导出 JSON 备份，再到微信「设置 → 通用 → 存储空间」清理本小程序后重新进入。本机没有找回密码的入口。</view>
+  </note></view><text class="sheet-action" bindtap="savePwd">{{pwdMode === 'change' ? '保存修改' : '设置密码'}}</text></view>
   <scroll-view class="sheet-body" scroll-y>
     <block wx:if="{{pwdMode === 'change'}}">
       <view class="field">
@@ -369,8 +380,6 @@ module.exports = { mask: mask };
       </view>
     </view>
     <view class="form-error" wx:if="{{pwdSetError}}">{{pwdSetError}}</view>
-    <view class="sheet-note">设置后，只有输入正确密码才能执行「清空全部数据」。密码只保存在本机，以哈希形式存储，不会写入 JSON 备份、不会上传。</view>
-    <view class="sheet-note">忘记密码时，请先导出 JSON 备份，再到微信「设置 → 通用 → 存储空间」清理本小程序后重新进入；本机没有找回密码的入口。</view>
   </scroll-view>
   <view class="sheet-foot">
     <button class="btn-secondary grow" bindtap="closePwdSet">取消</button>
@@ -399,7 +408,7 @@ module.exports = { mask: mask };
       </view>
     </view>
     <view class="form-error" wx:if="{{pwdError}}">{{pwdError}}</view>
-    <view class="sheet-note">验证通过后还会有一次确认。清空会重置账单、分类、标签、账户与预算，密码本身会保留。</view>
+    <view class="sheet-note">验证通过后还有一次确认；清空会重置账单、分类、标签、账户与预算，密码保留。</view>
   </scroll-view>
   <view class="sheet-foot"><button class="btn-secondary" bindtap="closePwdSheet">取消</button></view>
 </view>
@@ -408,7 +417,11 @@ module.exports = { mask: mask };
 <view class="mask" wx:if="{{loginSheet}}" bindtap="closeLogin"></view>
 <view class="sheet sheet-form" wx:if="{{loginSheet}}">
   <view class="sheet-head">
-    <text class="sheet-title">{{loginMode === 'edit' ? '编辑本机资料' : '微信授权登录'}}</text>
+    <view class="sheet-title-row"><text class="sheet-title">{{loginMode === 'edit' ? '编辑本机资料' : '微信授权登录'}}</text><note title="登录做了什么">
+      <view class="note-para">头像与昵称由微信在前端提供，只把这两项和随机生成的账号标识保存在这台手机里。</view>
+      <view class="note-para">不调用微信登录接口、不获取 openid、不上传服务器或云端。</view>
+      <view class="note-para" wx:if="{{loginMode !== 'edit'}}">首次登录会把当前本机账本整体带入这个账号（不复制、不重复）；之后每个账号各有一套独立账本，切换时自动换入换出。</view>
+    </note></view>
     <text class="sheet-action" bindtap="confirmLogin">{{loginMode === 'edit' ? '保存资料' : '确认登录'}}</text>
   </view>
   <scroll-view class="sheet-body" scroll-y>
@@ -427,8 +440,6 @@ module.exports = { mask: mask };
       <input class="field-input" type="nickname" value="{{draftNick}}" placeholder="点击填写微信昵称" placeholder-style="color:#9ba19c" bindinput="onDraftNick" maxlength="20" adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeightChange" />
     </view>
     <view class="form-error" wx:if="{{draftError}}">{{draftError}}</view>
-    <view class="sheet-note">头像与昵称由微信在前端提供，本小程序只把它们和随机生成的账号标识保存在这台手机里；不调用微信登录接口、不获取 openid、不上传服务器或云端。</view>
-    <view class="sheet-note" wx:if="{{loginMode !== 'edit'}}">首次登录会把当前本机账本整体带入这个账号（不复制、不重复）；之后每个账号各有一套独立账本，切换时自动换入换出，互不串号。</view>
   </scroll-view>
   <view class="sheet-foot">
     <button class="btn-secondary" bindtap="closeLogin">取消</button>
@@ -439,7 +450,11 @@ module.exports = { mask: mask };
 <view class="mask" wx:if="{{switchSheet}}" bindtap="closeSwitch"></view>
 <view class="sheet" wx:if="{{switchSheet}}">
   <view class="sheet-head">
-    <text class="sheet-title">切换账号</text>
+    <view class="sheet-title-row"><text class="sheet-title">切换账号</text><note title="账号与账本的关系">
+      <view class="note-para">每个账号的账单、分类、标签、账户和预算都是独立一套。切换时先把当前账本完整存好，再载入目标账本，不会串号、重复或丢失。</view>
+      <view class="note-para">首次登录时，原来的本机账本已整体归入第一个账号（不复制）；退出后本机账本是一套空白起点，重新登录该账号即可看到原有账单。</view>
+      <view class="note-para">账号与账本只在本机，不提供删除入口以免误删；清理小程序数据会丢失，请在「备份与恢复」里为每个账号分别导出。</view>
+    </note></view>
     <text class="sheet-close" bindtap="closeSwitch">完成</text>
   </view>
   <scroll-view class="sheet-body" scroll-y>
@@ -462,9 +477,6 @@ module.exports = { mask: mask };
     </view>
     <view class="id-add" bindtap="openLogin">＋ 添加本机账号（微信头像 / 昵称）</view>
     <view class="id-add id-edit-line" wx:if="{{idLogged}}" bindtap="openEditProfile">编辑当前账号资料</view>
-    <view class="sheet-note">每个账号的账单、分类、标签、账户和预算都是独立一套。切换时先把当前账本完整存好，再载入目标账本，不会串号、重复或丢失。</view>
-    <view class="sheet-note">首次登录时，原来的本机账本已整体归入第一个账号（不复制）；退出后本机账本是一套空白起点，重新登录该账号即可看到原有账单。</view>
-    <view class="sheet-note">账号与账本只在本机，不提供删除入口以免误删；清理小程序数据会丢失，请在「备份与恢复」里为每个账号分别导出。</view>
   </scroll-view>
   <view class="sheet-foot">
     <button class="btn-secondary" wx:if="{{idLogged}}" bindtap="doLogout">退出登录，回到本机账本</button>

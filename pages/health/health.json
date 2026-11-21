@@ -2,5 +2,7 @@
   "navigationBarTitleText": "数据健康",
   "navigationBarBackgroundColor": "#ffffff",
   "navigationBarTextStyle": "black",
-  "usingComponents": {}
+  "usingComponents": {
+    "note": "/components/note/note"
+  }
 }

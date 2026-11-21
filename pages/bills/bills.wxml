@@ -38,7 +38,6 @@
 
   <scroll-view class="list" scroll-y enhanced show-scrollbar="{{false}}">
     <view class="tag-panel card" wx:if="{{tagPanelOpen && tagList.length}}">
-      <view class="tag-panel-head small muted">按当前筛选条件统计，两套标签分开列，点标签可进一步筛选</view>
       <block wx:for="{{tagStatGroups}}" wx:for-item="group" wx:key="key">
         <view wx:if="{{group.items.length}}" class="scope-group-head">
           <text class="scope-group-title">{{group.label}}</text>
@@ -100,7 +99,16 @@
   <view class="mask" wx:if="{{filterSheet}}" bindtap="closeFilterSheet"></view>
   <view class="sheet sheet-form filter-sheet" wx:if="{{filterSheet}}">
     <view class="sheet-head">
-      <text class="sheet-title">筛选</text>
+      <view class="sheet-title-row">
+        <text class="sheet-title">筛选</text>
+        <note title="筛选怎么生效">
+          <view class="note-para">条件即时生效：汇总卡片、标签收支和账单列表会同步更新，底部笔数也跟着变。</view>
+          <view class="note-para">按月查询可用 ‹ › 逐月翻，也可以直接点中间选月份；自定义区间时起止日期都包含在内，选反了会自动按先后排序。</view>
+          <view class="note-para">分类与标签按支出 / 收入分成两套，各自独立多选、各自「不限」；收支选「仅支出 / 仅收入」时，另一套会置灰并清掉已选。</view>
+          <view class="note-para">标签收支面板按当前筛选条件统计，支出与收入分开列，点某个标签可以直接按它筛选。</view>
+          <view class="note-para">备注可以单独指定，也可以和其它条件任意组合；不设条件就是不限。</view>
+        </note>
+      </view>
       <text class="sheet-close" bindtap="closeFilterSheet">完成</text>
     </view>
     <scroll-view class="sheet-body" scroll-y>
@@ -122,7 +130,6 @@
           <view class="chip quick-chip" data-key="this" bindtap="applyMonthQuick">回到本月</view>
           <view class="chip quick-chip" data-key="last" bindtap="applyMonthQuick">上个月</view>
         </view>
-        <view class="sheet-note">默认按本月查询；‹ › 可逐月翻，也可以直接点中间选月份。</view>
       </block>
       <block wx:else>
         <view class="custom-row">
@@ -133,7 +140,6 @@
         <view class="quick-row">
           <view wx:for="{{quickRanges}}" wx:key="key" class="chip quick-chip {{item.active ? 'is-on' : ''}}" data-key="{{item.key}}" bindtap="applyQuickRange">{{item.label}}</view>
         </view>
-        <view class="sheet-note">起止日期都包含在内；若选反了会自动按先后排序。</view>
       </block>
 
       <text class="field-label field-gap">账户来源</text>
@@ -187,8 +193,6 @@
         <input class="search-input" value="{{noteKeyword}}" placeholder="备注包含…" placeholder-style="color:#9ba19c" bindinput="onNoteKeyword" confirm-type="search" adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeightChange" />
         <text class="search-clear" wx:if="{{noteKeyword}}" bindtap="clearNoteKeyword">×</text>
       </view>
-
-      <view class="sheet-note">条件即时生效：汇总卡片、标签收支和账单列表会同步更新。分类与标签按支出 / 收入分成两套，各自独立多选、各自「不限」；收支选「仅支出 / 仅收入」时另一套会置灰并自动清掉已选。备注可以单独指定，也可以任意组合；不设条件即表示不限。</view>
     </scroll-view>
     <view class="sheet-foot"><button class="btn-secondary" bindtap="clearFilters">重置全部筛选（回到本月）</button></view>
   </view>
@@ -197,7 +201,13 @@
   <view class="mask" wx:if="{{editSheet}}" bindtap="closeEdit"></view>
   <view class="sheet sheet-form edit-sheet" wx:if="{{editSheet}}">
     <view class="sheet-head">
-      <text class="sheet-title">编辑这笔账单</text>
+      <view class="sheet-title-row">
+        <text class="sheet-title">编辑这笔账单</text>
+        <note title="这次修改会影响什么">
+          <view class="note-para">只改这一笔，不会影响记账页正在填的内容。</view>
+          <view class="note-para">保存后可以在「我的 → 撤销上一步」还原。</view>
+        </note>
+      </view>
       <text class="sheet-action" bindtap="saveEdit">保存</text>
     </view>
     <scroll-view class="sheet-body" scroll-y>
@@ -249,7 +259,6 @@
       </view>
 
       <view class="edit-error" wx:if="{{edit.error}}">{{edit.error}}</view>
-      <view class="sheet-note">只改这一笔，不会影响首页正在填的内容；保存后可在「我的 → 撤销上一步」还原。</view>
     </scroll-view>
     <view class="sheet-foot">
       <button class="btn-secondary" bindtap="closeEdit">取消</button>

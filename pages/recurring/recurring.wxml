@@ -33,7 +33,13 @@
       <button wx:if="{{dueRows.length}}" class="btn-primary rules-btn" bindtap="generateDue" aria-label="补记全部到期账单">＋ 补记全部 {{dueCount}} 期</button>
 
       <view class="section">
-        <view class="section-head"><text class="section-title">本机模板</text><text class="caption">{{rows.length}} 条</text></view>
+        <view class="section-head"><view class="page-head-row"><text class="section-title">本机模板</text><note title="补记与日期规则">
+          <view class="note-para">新建模板从今天起算到期，下一个周期才提醒，不会倒补历史账单。</view>
+          <view class="note-para">补记是一次整体操作，可以用「我的 → 撤销上一步」整批撤回。</view>
+          <view class="note-para">金额单位为元；每月 29/30/31 日遇到小月会自动落到月末。</view>
+          <view class="note-para">停用的模板不参与补记，已经记下的账单不受影响。</view>
+          <view class="note-para">模板只存这台手机，随当前账号的账本隔离，不上传、不联网、不设置后台提醒。</view>
+        </note></view><text class="caption">{{rows.length}} 条</text></view>
         <view class="card">
           <view wx:for="{{rows}}" wx:key="id" class="rule-row">
             <view class="grow">
@@ -54,13 +60,15 @@
         </view>
       </view>
       <button class="btn-primary rules-btn" bindtap="openEditor" aria-label="新增周期模板">＋ 新增周期模板</button>
-      <view class="sheet-note">新建模板从今天起算到期，下一个周期才提醒，不会倒补历史账单。补记是一次整体操作，可以用「我的 → 撤销上一步」整体撤回。模板随账号隔离，切换账号自动换一套。</view>
-      <view class="sheet-note">金额单位为元；每月 29/30/31 日遇到小月会自动落到月末。停用的模板不参与补记，已记下的账单不受影响。</view>
     </block>
 
     <block wx:else>
       <view class="section">
-        <view class="section-head"><text class="section-title">订阅年化估算</text><text class="caption">近 12 个月</text></view>
+        <view class="section-head"><view class="page-head-row"><text class="section-title">订阅年化估算</text><note title="看板怎么估算">
+          <view class="note-para">用同一商户近 12 个月的扣费间隔，推算下次扣费日与年化金额。</view>
+          <view class="note-para">只读、只估算：不联网、不读取任何订阅服务，也不会自动扣款或改写账单。</view>
+          <view class="note-para">账户间转账不计入。</view>
+        </note></view><text class="caption">近 12 个月</text></view>
         <view class="card board-total">
           <text class="label">按实际扣费估算的年支出</text>
           <text class="display num">¥{{subYearlyText}}</text>
@@ -80,7 +88,6 @@
           <view wx:if="{{!subRows.length}}" class="empty-inline">近 12 个月没有识别到订阅支出。给这类账单打上「订阅」标签，这里就会自动汇总年化金额与下次扣费日。</view>
         </view>
       </view>
-      <view class="sheet-note">看板只读、估算：用同一商户近 12 个月的扣费间隔推算下次扣费日，不联网、不读取任何订阅服务，也不会自动扣款或改写账单。</view>
     </block>
 
     <view class="page-tail"></view>
@@ -147,7 +154,6 @@
       <view class="chip {{form.enabled ? 'is-on' : 'is-outline'}}" bindtap="toggleEnabled" aria-label="启用或停用">{{form.enabled ? '已启用' : '已停用'}}</view>
     </view>
     <view class="form-error" wx:if="{{formError}}">{{formError}}</view>
-    <view class="sheet-note">模板只存这台手机，随当前账号的账本一起隔离，不上传、不联网、不设置后台提醒。</view>
   </scroll-view>
   <view class="sheet-foot"><button class="btn-secondary" bindtap="closeEditor">取消</button></view>
 </view>

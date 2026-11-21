@@ -204,6 +204,39 @@ names.forEach(function (n) {
   }
 });
 
+// 说明收纳护栏（1.2.5）：解释文字只保留「影响操作 / 填写规则 / 风险 / 错误」，
+// 其余收进 note 信息图标。三条硬约束，防止说明重新堆回页面：
+//   1) 页面用了 <note> 就必须在 json 里注册组件，且每个 note 都有 title（弹层不能没有标题）；
+//   2) 页面里直接显示的 .sheet-note 单条不超过 60 个字（超了说明该收进图标）；
+//   3) 组件本体必须在：wxml 用 root-portal 挂根节点，避免 scroll-view 内 fixed 定位偏移。
+const NOTE_MAX = 60;
+names.forEach(function (n) {
+  const w = fs.readFileSync(path.join(root, 'pages', n, n + '.wxml'), 'utf8')
+    .replace(/<!--[\s\S]*?-->/g, '');
+  const notes = w.match(/<note\b[^>]*>/g) || [];
+  if (!notes.length) return;
+  const pj = JSON.parse(fs.readFileSync(path.join(root, 'pages', n, n + '.json'), 'utf8'));
+  if (!pj.usingComponents || !pj.usingComponents.note) {
+    console.log(n, '使用了 note 但 json 未注册组件'); bad++;
+  }
+  notes.forEach(function (tag) {
+    const m = /title="([^"]*)"/.exec(tag);
+    if (!m || !m[1].trim()) { console.log(n, 'note 缺少 title（弹层标题不能为空）', tag.slice(0, 50)); bad++; }
+  });
+  // 单条行内说明：取 > 与 < 之间的纯文本长度
+  const inline = w.match(/<view[^>]*class="[^"]*sheet-note[^"]*"[^>]*>[\s\S]*?<\/view>/g) || [];
+  inline.forEach(function (blk) {
+    const text = blk.replace(/<[^>]+>/g, '').replace(/\{\{[^}]*\}\}/g, '').trim();
+    if (text.length > NOTE_MAX) {
+      console.log(n, '行内说明超过 ' + NOTE_MAX + ' 字（应收进 note 图标）:', text.slice(0, 24) + '…'); bad++;
+    }
+  });
+});
+
+const noteWxml = fs.readFileSync(path.join(root, 'components/note/note.wxml'), 'utf8');
+if (noteWxml.indexOf('root-portal') < 0) { console.log('note 组件必须用 root-portal 挂载（否则 scroll-view 内定位会偏）'); bad++; }
+if (!fs.existsSync(path.join(root, 'components/note/note.wxss'))) { console.log('缺少 note 组件样式'); bad++; }
+
 // 弹层里不要再出现回退的 transform 动画
 const css = fs.readFileSync(path.join(root, 'app.wxss'), 'utf8');
 if (/sheet-in/.test(css)) { console.log('app.wxss 又出现了 sheet-in 动画'); bad++; }

@@ -1,8 +1,13 @@
 <scroll-view class="page manage-page" scroll-y>
   <view class="wrap">
     <view class="manage-head">
-      <text class="h1">账户</text>
-      <text class="small muted">余额 = 初始余额 + 收入 − 支出</text>
+      <view class="page-head-row">
+        <text class="h1">账户</text>
+        <note title="余额怎么算、为什么删不掉">
+          <view class="note-para">余额 = 初始余额 + 收入 − 支出，之后每笔收支都会自动计入。</view>
+          <view class="note-para">账户下还有账单时不能删除。要删，先把这些账单改到别的账户。</view>
+        </note>
+      </view>
     </view>
 
     <view class="card list-card">
@@ -18,7 +23,6 @@
       <view wx:if="{{items.length === 0}}" class="budget-none">还没有账户，先加一个。</view>
     </view>
 
-    <view class="sheet-note">删不掉还有流水的账户。要删，先把这些账单改到别的账户。</view>
     <view class="page-tail"></view>
   </view>
 </scroll-view>
@@ -27,7 +31,10 @@
 
 <view class="mask" wx:if="{{sheet}}" bindtap="closeSheet"></view>
 <view class="sheet sheet-form" wx:if="{{sheet}}">
-  <view class="sheet-head"><text class="sheet-title">{{editing ? '编辑账户' : '新增账户'}}</text><text class="sheet-action" bindtap="save">保存</text></view>
+  <view class="sheet-head"><view class="sheet-title-row"><text class="sheet-title">{{editing ? '编辑账户' : '新增账户'}}</text><note title="初始余额怎么填">
+    <view class="note-para">指账本开始记账之前，这个账户里已有的钱。</view>
+    <view class="note-para">之后每笔收支都会自动加减，不用手动改余额。</view>
+  </note></view><text class="sheet-action" bindtap="save">保存</text></view>
   <scroll-view class="sheet-body" scroll-y>
     <view class="field"><text class="field-label">账户名</text><input class="field-input" value="{{form.name}}" placeholder="比如：招商银行储蓄卡" placeholder-style="color:#9ba19c" bindinput="onName" maxlength="16" adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeightChange" /></view>
     <view class="field">
@@ -36,8 +43,7 @@
         <view class="field-input picker-face">{{form.typeName}} ⌄</view>
       </picker>
     </view>
-    <view class="field"><text class="field-label">初始余额（元）</text><input class="field-input" type="digit" value="{{form.initial}}" placeholder="0.00" placeholder-style="color:#9ba19c" bindinput="onInitial" adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeightChange" /></view>
-    <view class="sheet-note">初始余额是账本开始记之前的钱。之后每一笔收支都会实时算进余额。</view>
+    <view class="field"><text class="field-label">初始余额（元）</text><input class="field-input" type="digit" value="{{form.initial}}" placeholder="记账前已有的钱" placeholder-style="color:#9ba19c" bindinput="onInitial" adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeightChange" /></view>
   </scroll-view>
   <view class="sheet-foot sheet-foot-actions">
     <button wx:if="{{editing}}" class="btn-secondary del-btn" bindtap="remove">删除</button>

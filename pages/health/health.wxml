@@ -6,7 +6,10 @@
     </view>
 
     <view class="section">
-      <text class="section-title">本机存储</text>
+      <view class="page-head-row"><text class="section-title">本机存储</text><note title="存储额度怎么看">
+        <view class="note-para">百分比是当前账本占用，相对小程序可用空间计算。</view>
+        <view class="note-para">每个 key 上限 1 MB；接近上限时会提示，建议先导出备份再清理。</view>
+      </note></view>
       <view class="card">
         <view class="row between">
           <text class="display num">{{usagePct}}%</text>
@@ -21,14 +24,17 @@
             <text class="small num">{{item.bytesText}}</text>
           </view>
           <view class="bar bar-thin"><view class="bar-fill {{item.nearKeyLimit ? 'is-warn' : ''}}" style="width:{{item.pct}}%"></view></view>
-          <text class="tiny" wx:if="{{item.hasCount}}">{{item.count}} 条记录 · 单个 key 上限 1 MB</text>
+          <text class="tiny" wx:if="{{item.hasCount}}">{{item.count}} 条记录</text>
         </view>
       </view>
     </view>
 
     <view class="section">
       <view class="section-head">
-        <text class="section-title">各账号存档</text>
+        <view class="page-head-row"><text class="section-title">各账号存档</text><note title="切换账号与备份">
+          <view class="note-para">切换账号时，账本整体换入换出，每套账本各占一份空间。</view>
+          <view class="note-para">备份要按账号分别导出，不会把所有账号打成一个文件。</view>
+        </note></view>
         <text class="caption num">合计 {{archiveTotal}}</text>
       </view>
       <view class="card">
@@ -40,12 +46,15 @@
           </view>
           <text class="tiny">{{item.bills}} 笔账单 · {{item.code}}</text>
         </view>
-        <text class="tiny health-advice">切换账号时账本整体换入换出，每套账本各占一份空间；备份要按账号分别导出。</text>
       </view>
     </view>
 
     <view class="section">
-      <text class="section-title">引用完整性自检</text>
+      <view class="page-head-row"><text class="section-title">引用完整性自检</text><note title="自检在查什么">
+        <view class="note-para">自检只报告、不自动改数据：核对分类 / 账户 / 标签引用、金额是否为整数分、日期格式、重复 ID 与转账配对。</view>
+        <view class="note-para">已删除分类 / 标签的账单会保留当时的名字，算「已归档」不算异常；连名字都没有才算异常。</view>
+        <view class="note-para">批量修复由你选要改到的分类 / 账户，确认后一次改好；已归档的历史名字不会被覆盖，整步可撤销。</view>
+      </note></view>
       <view class="card">
         <view class="row between">
           <text class="h3 {{integrityOk ? 'income' : 'warn'}}">{{integrityOk ? '正常' : '发现异常'}}</text>
@@ -64,18 +73,20 @@
         <view wx:if="{{orphanAvailable}}" class="health-orphan">
           <text class="small">{{orphanText}}</text>
           <button class="btn-secondary btn-sm health-btn" bindtap="openRepairSheet">批量修复失效引用</button>
-          <text class="tiny muted">由你选要改到的分类 / 账户，确认后一次改好；已归档的历史名字不会被覆盖，整步可撤销。</text>
         </view>
         <button wx:else class="btn-secondary btn-sm health-btn" bindtap="runCheck">重新检查</button>
         <view wx:if="{{orphanAvailable}}" class="health-recheck"><text class="link-more" bindtap="runCheck">重新检查</text></view>
         <view class="health-help"><text class="link-more" data-key="refs" bindtap="goRefsHelp">删除 / 改名后历史账单怎么显示？查看规则 ›</text></view>
-        <text class="tiny muted health-note">自检只报告、不自动改数据：分类 / 账户 / 标签引用、金额是否为整数分、日期格式、重复 ID 与转账配对都会核对。已删除分类/标签的账单会保留当时的名字，算「已归档」不算异常；连名字都没有才算异常。</text>
       </view>
     </view>
 
     <view class="section">
       <view class="section-head">
-        <text class="section-title">本机导出文件</text>
+        <view class="page-head-row"><text class="section-title">本机导出文件</text><note title="清理会删掉什么">
+          <view class="note-para">只清理已经生成的导出文件，不影响账本本身。</view>
+          <view class="note-para">撤销检查点不参与清理：删掉它，「撤销上一步」就恢复不了账本了。</view>
+          <view class="note-para">还没发送 / 保存的文件也会被清掉，先发送再清理。</view>
+        </note></view>
         <text class="caption num">{{exportFileCount}} 个 · {{exportFileTotal}}</text>
       </view>
       <view class="card">
@@ -91,26 +102,30 @@
           </view>
           <text wx:if="{{exportFileCount > exportFileRows.length}}" class="tiny muted">另有 {{exportFileCount - exportFileRows.length}} 个未列出。</text>
           <button class="btn-secondary btn-sm health-btn" bindtap="cleanExportFiles" disabled="{{!exportFileCount}}">清理导出文件</button>
-          <text class="tiny muted health-note">{{exportFileNote}}</text>
-          <text class="tiny muted health-note">撤销检查点不参与清理：删掉它「撤销上一步」就恢复不了账本了。生成后还没发送 / 保存的文件也会被清掉，先发送再清理。</text>
         </block>
       </view>
     </view>
 
     <view class="section">
-      <text class="section-title">撤销上一步</text>
+      <view class="page-head-row"><text class="section-title">撤销上一步</text><note title="哪些操作能撤销">
+        <view class="note-para">删除账单、修改、批量导入、清空全部、批量修复失效引用都能撤销。</view>
+        <view class="note-para">整体操作用本机文件存检查点，不占 Storage 额度。</view>
+        <view class="note-para">切换账号会清空撤销记录，避免串号。</view>
+      </note></view>
       <view class="card">
         <text class="small">{{undoAvailable ? '可撤销：' + undoLabel : '当前没有可撤销的操作'}}</text>
         <text class="tiny muted health-advice" wx:if="{{undoAvailable}}">还能连续撤销 {{undoCount}} 步</text>
         <button class="btn-secondary btn-sm health-btn" bindtap="doUndo" disabled="{{!undoAvailable}}">撤销这一步</button>
-        <text class="tiny muted health-note">删除账单、修改、批量导入、清空全部、批量修复失效引用都能撤销；整体操作用本机文件存检查点，不占 Storage 额度。切换账号会清空撤销记录，避免串号。</text>
       </view>
     </view>
 
     <view class="section">
-      <text class="section-title">导出纯文本账本</text>
+      <view class="page-head-row"><text class="section-title">导出纯文本账本</text><note title="导出的内容长什么样">
+        <view class="note-para">把账本导出成人类可读的复式分录文本，能进 Git，也能被脚本与 LLM 读取。</view>
+        <view class="note-para">账户与分类映射成标准科目，中文备注原样保留；中文标签转成安全 ASCII 标记。</view>
+        <view class="note-para">缺账户的账单会退到 Assets:Unknown 并计数。纯本地生成，不含账号标识。</view>
+      </note></view>
       <view class="card">
-        <text class="small muted">把账本导出成人类可读的复式分录文本，能进 Git、能被脚本与 LLM 读取。纯本地生成，不含账号标识。</text>
         <view class="segment health-segment">
           <view class="segment-item {{textFormat === 'beancount' ? 'is-on' : ''}}" data-format="beancount" bindtap="pickFormat">Beancount</view>
           <view class="segment-item {{textFormat === 'ledger' ? 'is-on' : ''}}" data-format="ledger" bindtap="pickFormat">ledger</view>
@@ -118,7 +133,6 @@
         <text class="tiny muted">{{textSummary}}</text>
         <button class="btn-secondary btn-sm health-btn" bindtap="copyText">复制到剪贴板</button>
         <button class="btn-secondary btn-sm health-btn" bindtap="saveText">生成 .txt 文件</button>
-        <text class="tiny muted health-note">账户与分类映射成标准科目，中文备注原样保留；中文标签转成安全 ASCII 标记。缺账户的账单退到 Assets:Unknown 并计数。</text>
       </view>
     </view>
 
@@ -130,12 +144,15 @@
 <view class="mask" wx:if="{{repairSheet}}" bindtap="closeRepairSheet"></view>
 <view class="sheet repair-sheet" wx:if="{{repairSheet}}">
   <view class="sheet-head">
-    <text class="sheet-title">批量修复失效引用</text>
+    <view class="sheet-title-row"><text class="sheet-title">批量修复失效引用</text><note title="这次修复会改什么">
+      <view class="note-para">这些账单连当时的分类 / 账户 / 标签名字都没有，谁也说不清原本属于哪一类，所以下面由你指定新归属。</view>
+      <view class="note-para">只改真孤儿：已归档的历史名字、金额、日期、备注与转账配对都不动。</view>
+      <view class="note-para">操作前会自动存一份检查点，可以在「撤销上一步」整体回退。</view>
+    </note></view>
     <text class="sheet-close" bindtap="closeRepairSheet">取消</text>
   </view>
   <scroll-view class="sheet-body" scroll-y>
     <text class="small">{{orphanText}}</text>
-    <text class="small muted repair-intro">这些账单连当时的分类 / 账户 / 标签名字都没有，谁也说不清原本属于哪一类。下面由你指定新归属，确认后一次改好。</text>
 
     <block wx:if="{{repairNeedExpense}}">
       <text class="field-label repair-label">支出账单改到</text>
@@ -173,7 +190,7 @@
       </view>
     </view>
 
-    <text class="sheet-note">只改真孤儿；已归档的历史名字、金额、日期、备注与转账配对都不动。操作前自动存一份检查点，可在「撤销上一步」整体回退。建议先导出一份备份。</text>
+    <text class="sheet-note">只改真孤儿，操作前自动存检查点、可整体撤销；建议先导出一份备份。</text>
   </scroll-view>
   <view class="sheet-foot">
     <button class="btn-primary {{repairCanSubmit ? '' : 'is-disabled'}}" bindtap="confirmRepair">确认修复</button>

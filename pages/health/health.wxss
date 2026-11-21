@@ -1,5 +1,5 @@
 .health-page { position: fixed; left: 0; right: 0; top: 0; bottom: 0; }
-.health-head { display: flex; flex-direction: column; align-items: flex-start; padding: 40rpx 0 8rpx; }
+.health-head { display: flex; flex-direction: column; align-items: flex-start; padding: var(--s4) 0 var(--s3); }
 .health-head .h1 { margin-bottom: 8rpx; }
 .health-advice { display: block; margin-top: 16rpx; }
 .health-divider { margin-top: var(--s3); }

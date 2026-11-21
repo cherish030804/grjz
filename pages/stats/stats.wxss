@@ -1,5 +1,5 @@
 .stats-page { position: fixed; left: 0; right: 0; top: 0; bottom: 0; }
-.stats-head { display: flex; flex-direction: column; padding: 32rpx 0 24rpx; }
+.stats-head { display: flex; flex-direction: column; padding: var(--s4) 0 var(--s3); }
 .stats-head .h1 { margin-bottom: 8rpx; }
 
 .range-row { display: flex; flex-direction: row; align-items: center; margin-top: 24rpx; }
@@ -14,10 +14,10 @@
 
 .summary-card { display: flex; flex-direction: row; align-items: center; margin-top: 24rpx; padding: 26rpx 16rpx; background: var(--surface); }
 .sum-col { flex: 1; display: flex; flex-direction: column; align-items: center; }
-.sum-label { font-size: 22rpx; color: var(--muted); margin-bottom: 8rpx; }
+.sum-label { font-size: 24rpx; color: var(--muted); margin-bottom: 8rpx; }
 .sum-value { font-size: 32rpx; font-weight: 600; }
 .sum-line { width: 1rpx; height: 48rpx; background: var(--line); }
-.count-line { font-size: 22rpx; color: var(--faint); padding: 16rpx 0 0; }
+.count-line { font-size: 24rpx; color: var(--faint); padding: 16rpx 0 0; }
 
 .section { margin-top: 48rpx; }
 .budget-total { margin-bottom: 16rpx; }
@@ -32,7 +32,7 @@
 .donut-fallback { position: absolute; left: 36rpx; right: 36rpx; top: 150rpx; height: 24rpx; display: flex; flex-direction: row; border-radius: 12rpx; overflow: hidden; }
 .donut-seg { height: 100%; }
 .donut-center { position: absolute; left: 0; right: 0; top: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; }
-.donut-center-label { font-size: 22rpx; color: var(--muted); }
+.donut-center-label { font-size: 24rpx; color: var(--muted); }
 .donut-center-value { font-size: 38rpx; font-weight: 600; margin-top: 6rpx; }
 
 .legend-row { display: flex; flex-direction: row; align-items: center; min-height: 76rpx; border-bottom: 1rpx solid var(--line); }
@@ -40,9 +40,9 @@
 .legend-dot { width: 16rpx; height: 16rpx; border-radius: 4rpx; margin-right: 16rpx; flex-shrink: 0; }
 .legend-icon { font-size: 26rpx; margin-right: 12rpx; }
 .legend-name { font-size: 26rpx; }
-.legend-count { font-size: 22rpx; }
+.legend-count { font-size: 24rpx; }
 .legend-val { font-size: 26rpx; font-weight: 600; margin-left: 12rpx; }
-.legend-pct { font-size: 22rpx; width: 88rpx; text-align: right; }
+.legend-pct { font-size: 24rpx; width: 88rpx; text-align: right; }
 .legend-arrow { font-size: 30rpx; color: var(--faint); margin-left: 8rpx; }
 
 .mini-toggle { display: flex; flex-direction: row; }
@@ -55,13 +55,13 @@
 .trend-track { flex: 1; width: 100%; display: flex; align-items: flex-end; justify-content: center; }
 .trend-fill { width: 62%; min-height: 2rpx; background: var(--mint-deep); border-radius: 4rpx 4rpx 0 0; }
 .trend-fill.is-today { background: var(--mint); border: 1rpx solid var(--mint-deep); }
-.trend-label { font-size: 22rpx; color: var(--faint); height: 30rpx; }
-.trend-foot { font-size: 22rpx; color: var(--faint); text-align: center; margin-top: 12rpx; }
+.trend-label { font-size: 24rpx; color: var(--faint); height: 30rpx; }
+.trend-foot { font-size: 24rpx; color: var(--faint); text-align: center; margin-top: 12rpx; }
 
 .tag-cloud { display: flex; flex-direction: row; flex-wrap: wrap; }
 .tag-cell { width: 50%; padding: 16rpx 0; border-bottom: 1rpx solid var(--line); }
 .tag-name { font-size: 26rpx; font-weight: 600; color: var(--mint-deep); display: block; }
-.tag-meta { font-size: 22rpx; color: var(--muted); display: block; margin-top: 6rpx; }
+.tag-meta { font-size: 24rpx; color: var(--muted); display: block; margin-top: 6rpx; }
 
 /* 标签榜的支出 / 收入两个独立分区 */
 .scope-group-head { display: flex; flex-direction: row; align-items: baseline; justify-content: space-between; margin: 16rpx 0 8rpx; }
@@ -84,7 +84,7 @@
 .mom-col { flex: 1; display: flex; flex-direction: column; }
 .mom-col .h3 { margin: 6rpx 0; }
 .heat-week { display: flex; flex-direction: row; margin-bottom: 12rpx; }
-.heat-week-name { flex: 1; text-align: center; font-size: 22rpx; color: var(--faint); }
+.heat-week-name { flex: 1; text-align: center; font-size: 24rpx; color: var(--faint); }
 .heat-grid { display: flex; flex-direction: row; flex-wrap: wrap; }
 .heat-cell { width: 14.28%; height: 72rpx; padding: 4rpx; }
 .heat-box { width: 100%; height: 100%; border-radius: var(--r-sm); background: var(--surface-2); display: flex; align-items: center; justify-content: center; }
@@ -100,6 +100,6 @@
 .flow-track { height: 14rpx; background: var(--surface-2); border-radius: 7rpx; overflow: hidden; margin: 0 16rpx; }
 .flow-fill { height: 100%; border-radius: 7rpx; background: var(--mint-deep); }
 .flow-fill.is-income { background: var(--income); }
-.flow-val { width: 140rpx; flex-shrink: 0; text-align: right; font-size: 22rpx; }
+.flow-val { width: 140rpx; flex-shrink: 0; text-align: right; font-size: 24rpx; }
 .flow-divider { margin: var(--s3) 0; }
 .page-tail { height: calc(80rpx + env(safe-area-inset-bottom)); }

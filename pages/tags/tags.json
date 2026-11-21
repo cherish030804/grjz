@@ -2,5 +2,7 @@
   "navigationBarTitleText": "标签管理",
   "navigationBarBackgroundColor": "#ffffff",
   "navigationBarTextStyle": "black",
-  "usingComponents": {}
+  "usingComponents": {
+    "note": "/components/note/note"
+  }
 }

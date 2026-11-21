@@ -3,5 +3,7 @@
   "navigationBarBackgroundColor": "#101712",
   "navigationBarTextStyle": "white",
   "backgroundColor": "#101712",
-  "usingComponents": {}
+  "usingComponents": {
+    "note": "/components/note/note"
+  }
 }
