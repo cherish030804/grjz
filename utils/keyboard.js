@@ -1,103 +1,41 @@
-// 原生输入框 / 系统键盘的统一适配层。
+// 系统键盘的统一适配层（只服务「页面级」可滚容器，不再参与弹层定位）。
 //
-// 真机现象：底部弹层里输入时，正在聚焦的那个输入框，文字（以及密码圆点）会被画到
-// 输入框上方，甚至整段消失，看起来像「文字错位」「不显示圆点」。换一个字段输入，
-// 错位的又是另一个框 —— 只有当前聚焦的那个会错。
+// 真机现象（1.2.2 之前一直没修好）：底部弹层里输入时，正在聚焦的那个输入框，文字被画到
+// 输入框上方甚至整屏乱飘，同一处同时出现两份文字（占位符 + 输入值），密码框的圆点直接
+// 看不见。换一个字段输入，错位的又变成另一个框。
 //
-// 根因（微信官方文档 + 同层渲染原理）：
-//   input 在 focus 期间是「原生组件」，脱离了 WebView 渲染流程，所以
-//   1) 它不会被祖先的 scroll-view 滚动带起来，也不会被祖先的 overflow 裁切；
-//   2) 祖先节点频繁改 position / 尺寸（键盘高度逐帧回调、弹层逐帧上移）时，
-//      原生文字层和输入框背景会各走各的。
-//   只要输入过程中弹层在动、或弹层正文在滚，文字就会和框错开。
+// 根因：input 在 focus 期间会切成独立的「原生层」，微信只在聚焦那一瞬间按当时的布局给它
+// 定位一次。之后弹层只要发生位移或重排（键盘高度逐帧回调、抬升动画、压缩态、改 max-height、
+// vh 重算），原生文字层就留在旧位置，而 WebView 里的背景框、占位符已经移到新位置 ——
+// 于是「文字跑到框外」「圆点不见了」「一份输入两份字」。这也解释了为什么只有聚焦中的那个框
+// 会出错，以及为什么失焦后立刻恢复正常（原生层销毁、回到同层渲染）。
 //
-// 对策（三层，缺一层就会复现）：
-//   1. 键盘高度不再逐帧应用：按事件自带的 duration 等动画结束，一次性把弹层抬到位
-//      （keyboardHeight / sheetMaxHeight），输入过程中弹层不再移动；
-//   2. 键盘弹出期间关掉 sheet-body 的滚动（kbTyping → scroll-y=false），
-//      微信「把聚焦输入框滚进可视区」的自动滚动也就不会发生，原生文字层不会掉队；
-//   3. 同时给弹层加 .kb-on 压缩态（隐藏说明文字、收紧间距），让表单在键盘上方
-//      一次排完，不需要滚动就能看到所有字段。
-//   输入框本身一律 adjust-position="false"，页面不被上推，抬升全部交给这一层。
+// 对策：含输入框的弹层改成位置全静态的全屏面板（.sheet-form：top/bottom 固定、不绑键盘
+// 高度、不绑 max-height、无压缩态），键盘弹起时面板里没有任何节点需要移动，原生层与
+// WebView 永远对得上。代价只是键盘会盖住面板下半屏，正在输入的框本来就在上半屏。
 //
-// 这个文件不依赖 wx，可以直接在冒烟测试里跑。
-
-const BASE_MAX = '78vh';
-// 事件没带 duration 时的兜底等待：够键盘动画跑完，又不至于让弹层明显迟到。
-const FALLBACK_WAIT = 120;
-// 键盘已经打开后，小于这个高度的变化（输入法工具条、候选栏）不动弹层，避免抖动。
-const JITTER = 40;
+// 本文件因此只剩一件事：把键盘高度算进「页面级」滚动容器的底部 padding，
+// 让被键盘盖住的内容还能往下滚出来。padding 只增加底部空白，不移动任何已有节点，
+// 所以不会诱发上面的原生层错位。这个文件不依赖 wx，可以直接在冒烟测试里跑。
 
 function initial() {
-  return { keyboardHeight: 0, sheetMaxHeight: BASE_MAX, kbTyping: false, kbCompact: false };
+  return { keyboardHeight: 0 };
 }
 
-// 键盘弹起时部分安卓会把 vh 按「可视视口」重新计算，用 calc(100vh - ...) 会把弹层压扁。
-// 改用 getSystemInfoSync().windowHeight（不含键盘影响的屏幕可用高度）算出确定的 px 值。
-function viewportHeight() {
-  if (typeof wx === 'undefined' || typeof wx.getSystemInfoSync !== 'function') return 0;
-  try { return Number(wx.getSystemInfoSync().windowHeight) || 0; } catch (e) { return 0; }
-}
-
-// 位移、压缩态一次 setData 写完：聚焦期间每多改一次布局，原生文字层就多一次错位的机会。
-function applyHeight(page, h) {
-  if (!page || !page.data) return;
-  const vh = viewportHeight();
-  // 键盘很高时至少留 240px，别把弹层压成一条；拿不到窗口高度就维持默认 78vh
-  const max = h > 0 && vh > 0 ? Math.max(240, vh - h - 24) + 'px' : BASE_MAX;
-  if (page.data.keyboardHeight === h && page.data.sheetMaxHeight === max
-    && page.data.kbCompact === (h > 0)) return;
-  page.setData({ keyboardHeight: h, sheetMaxHeight: max, kbCompact: h > 0 });
-}
-
-// duration：键盘动画时长（bindkeyboardheightchange 的 e.detail.duration）。
-function setHeight(page, raw, duration) {
+// 键盘高度直接写入页面数据：只改页面容器的底部空白，不动弹层、不动输入框。
+// 键盘动画期间的多次回调（官方文档说明会多次触发）合并成同一个值即可。
+function setHeight(page, raw) {
   if (!page || !page.data) return;
   const n = Number(raw);
   const h = n > 0 ? Math.round(n) : 0;
-
-  // 1) 先同步 kbTyping：它只切换 scroll-y，不改布局、不触发重排，
-  //    用来抢在微信把聚焦输入框滚进可视区之前把弹层正文的滚动关掉。
-  //    压缩态 kbCompact 不在这里改：那会多一次布局变化，跟着位移一起延后。
-  const typing = h > 0;
-  if (page.data.kbTyping !== typing) page.setData({ kbTyping: typing });
-
-  if (page._kbTimer) { clearTimeout(page._kbTimer); page._kbTimer = null; }
-
-  // 收起键盘：输入框已经失焦，立刻落回底部，不用等动画。
-  if (h === 0) { page._kbPending = null; applyHeight(page, 0); return; }
-
-  // 已经在同一位置，或只是输入法工具条级别的小变化：不移动，保持文字层稳定。
-  if (page.data.keyboardHeight > 0 && Math.abs(page.data.keyboardHeight - h) <= JITTER) {
-    page._kbPending = null;
-    applyHeight(page, page.data.keyboardHeight);
-    return;
-  }
-  if (page.data.keyboardHeight === h) { page._kbPending = null; return; }
-
-  const d = Number(duration) || 0;
-  const wait = Math.min(400, Math.max(0, d) + 60) || FALLBACK_WAIT;
-  page._kbPending = h;
-  page._kbTimer = setTimeout(function () {
-    page._kbTimer = null;
-    page._kbPending = null;
-    applyHeight(page, h);
-  }, wait);
-}
-
-// 立刻应用还没落定的高度（冒烟测试用；页面上不需要手动调用）。
-function flush(page) {
-  if (!page) return;
-  if (page._kbTimer) { clearTimeout(page._kbTimer); page._kbTimer = null; }
-  const h = page._kbPending;
-  page._kbPending = null;
-  if (typeof h === 'number') applyHeight(page, h);
+  if (page.data.keyboardHeight === h) return;
+  page.setData({ keyboardHeight: h });
 }
 
 // 绑定到 input / textarea 的 bindkeyboardheightchange
 function onInputHeight(page, e) {
   const d = e && e.detail ? e.detail : {};
-  setHeight(page, d.height, d.duration);
+  setHeight(page, d.height);
 }
 
 function hideKeyboard(page) {
@@ -105,17 +43,17 @@ function hideKeyboard(page) {
   setHeight(page, 0);
 }
 
-// Page(KB.withKeyboard({...}))：给页面注入键盘状态与两个事件方法。
-// 关弹层的方法统一收起键盘，键盘高度回 0 后弹层自动落回底部。
+// Page(KB.withKeyboard({...}))：给页面注入 keyboardHeight 与事件方法。
+// 关弹层的方法顺手把键盘高度归零；打开弹层前先把上一次残留的高度清掉，
+// 避免新打开的弹层带着上一次的底部空白。
 function withKeyboard(cfg) {
   const out = Object.assign({}, cfg);
   out.data = Object.assign({}, cfg.data || {}, initial());
-  out.onKeyboardHeight = function (h, d) { setHeight(this, h, d); };
+  out.onKeyboardHeight = function (h) { setHeight(this, h); };
   out.onKeyboardHeightChange = function (e) { onInputHeight(this, e); };
   out.hideKeyboard = function () { hideKeyboard(this); };
   Object.keys(cfg).forEach(function (k) {
     if (typeof cfg[k] !== 'function') return;
-    // 关闭弹层：顺手收起键盘，键盘高度回 0 后弹层自动落回底部。
     if (/^close/.test(k)) {
       out[k] = function () {
         const r = cfg[k].apply(this, arguments);
@@ -124,15 +62,9 @@ function withKeyboard(cfg) {
       };
       return;
     }
-    // 打开弹层：先把上一次可能残留的键盘状态清掉，避免新弹层一打开正文就是
-    // 「不可滚动 + 压缩态」——那种状态只在键入期间成立。
     if (/^open/.test(k)) {
       out[k] = function () {
-        if (this.data.kbTyping || this.data.kbCompact || this.data.keyboardHeight) {
-          this.setData({
-            keyboardHeight: 0, sheetMaxHeight: BASE_MAX, kbTyping: false, kbCompact: false,
-          });
-        }
+        if (this.data.keyboardHeight) this.setData({ keyboardHeight: 0 });
         return cfg[k].apply(this, arguments);
       };
     }
@@ -149,9 +81,9 @@ function broadcast() {
     const list = getCurrentPages() || [];
     const page = list[list.length - 1];
     if (page && typeof page.onKeyboardHeight === 'function') {
-      page.onKeyboardHeight(res && res.height ? res.height : 0, res && res.duration);
+      page.onKeyboardHeight(res && res.height ? res.height : 0);
     }
   });
 }
 
-module.exports = { initial, setHeight, onInputHeight, hideKeyboard, withKeyboard, broadcast, flush };
+module.exports = { initial, setHeight, onInputHeight, hideKeyboard, withKeyboard, broadcast };

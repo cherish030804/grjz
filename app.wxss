@@ -158,31 +158,38 @@ input, textarea {
   box-shadow: 0 -8rpx 32rpx rgba(16, 23, 18, 0.09);
   padding: var(--s4) var(--edge) calc(var(--s4) + env(safe-area-inset-bottom));
   max-height: 78vh; display: flex; flex-direction: column;
-  /* 真机修复（三层，缺一层就会复现「输入文字/密码圆点错位、消失」）：
+  /* 真机修复（不可回退，tools/check-pages.js 有护栏）：
      1) 这里原来有 translateY 位移动画（fill-mode: both 会长期保留 transform），
-        安卓原生 input 的文字层不跟随祖先 transform；底部弹层一律不做 transform。
-     2) 键盘弹起时弹层要抬到键盘上方：WXML 用 style 绑定 keyboardHeight，
-        且只在键盘动画结束后抬一次（utils/keyboard.js），输入过程中不再移动。
-     3) 聚焦中的 input 是原生组件，不会被 sheet-body 的滚动带起来：键盘弹出期间
-        sheet-body 的 scroll-y 关掉，并切到 .kb-on 压缩态让字段一次排完。
-     三条都不能回退，tools/check-pages.js 里有护栏。 */
+        原生输入层的文字不跟随祖先 transform，一律不做 transform。
+     2) 含输入框的弹层必须再加 .sheet-form：位置全静态、不绑键盘高度。
+        input 聚焦的那一瞬间会切成独立「原生层」，微信只按当时的布局定位一次；
+        之后弹层只要移动（抬升 / 压缩 / 改 max-height），原生文字层就留在旧位置，
+        而 WebView 里的占位符与背景已经移走 —— 于是同一处出现两份文字、密码圆点
+        掉到框外。详见 .sheet-form。
+     3) 无输入框的弹层（详情、核对、说明）仍按内容高度贴底，且同样不做位移。 */
 }
-.sheet-head { display: flex; flex-direction: row; align-items: center; justify-content: space-between; margin-bottom: var(--s3); }
+/* 带输入框的弹层（表单弹层）：全屏、位置全静态。
+   top / bottom 固定为 0，不绑 keyboardHeight、不绑 max-height、不做压缩态，
+   内容从面板顶部往下排 —— 键盘弹起时面板里没有任何节点需要移动，
+   原生输入层与 WebView 就永远对得上。键盘只是盖住下半屏，不影响正在输入的框。 */
+.sheet-form {
+  top: 0; bottom: 0; max-height: none;
+  border-radius: 0; box-shadow: none;
+  padding-top: calc(var(--s3) + env(safe-area-inset-top));
+}
+.sheet-head { display: flex; flex-direction: row; align-items: center; justify-content: space-between; margin-bottom: var(--s3); flex-shrink: 0; }
 .sheet-title { font-size: 32rpx; font-weight: 600; letter-spacing: -0.3rpx; }
 .sheet-close { font-size: 26rpx; color: var(--muted); padding: 8rpx 0 8rpx 24rpx; }
 .sheet-close:active { opacity: 0.55; }
-.sheet-body { overflow-y: auto; flex: 1; }
-.sheet-foot { padding-top: var(--s3); }
+.sheet-body { overflow-y: auto; flex: 1; min-height: 0; }
+.sheet-foot { padding-top: var(--s3); flex-shrink: 0; }
 .sheet-note { font-size: 24rpx; color: var(--muted); line-height: 1.65; margin-top: 24rpx; }
 
-/* 键盘弹起期间的弹层（kb-on）：正文已经不滚动，所以必须让表单在键盘上方一屏排完。
-   说明文字此时看不到也不影响填写，收起来正好给字段腾出高度；间距压到最小，
+/* 表单弹层的内容区：给底部按钮留出安全距离；字段间距按键盘盖住下半屏的实际情况收紧一点，
    但输入框高度、字号、点击区一律不动（88rpx 触摸区不能为了省高度破掉）。 */
-.sheet.kb-on .sheet-note { display: none; }
-.sheet.kb-on .field { margin-bottom: var(--s1); }
-.sheet.kb-on .field-label { margin-bottom: 2rpx; }
-.sheet.kb-on .sheet-head { margin-bottom: var(--s1); }
-.sheet.kb-on .sheet-foot { padding-top: var(--s2); }
+.sheet-form .sheet-body { padding-bottom: var(--s2); }
+.sheet-form .field { margin-bottom: 20rpx; }
+.sheet-form .sheet-note { margin-top: 12rpx; }
 
 /* 列表行 */
 .line-item { display: flex; flex-direction: row; align-items: center; min-height: 104rpx; border-bottom: 1rpx solid var(--line); }

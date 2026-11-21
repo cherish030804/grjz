@@ -25,9 +25,9 @@
 <view class="fab" bindtap="openAdd">＋ 新增{{typeText}}标签</view>
 
 <view class="mask" wx:if="{{sheet}}" bindtap="closeSheet"></view>
-<view class="sheet{{kbCompact ? ' kb-on' : ''}}" wx:if="{{sheet}}" style="bottom:{{keyboardHeight}}px;max-height:{{sheetMaxHeight}}">
+<view class="sheet sheet-form" wx:if="{{sheet}}">
   <view class="sheet-head"><text class="sheet-title">{{editing ? '编辑' : '新增'}}{{typeText}}标签</text><text class="sheet-close" bindtap="closeSheet">取消</text></view>
-  <scroll-view class="sheet-body" scroll-y="{{!kbTyping}}">
+  <scroll-view class="sheet-body" scroll-y>
     <view class="field"><text class="field-label">标签名</text><input class="field-input" value="{{form.name}}" placeholder="比如：周末" placeholder-style="color:#9ba19c" bindinput="onName" maxlength="12" adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeightChange" /></view>
     <view class="sheet-note">这个标签只会出现在{{typeText}}账单里；重名只在本套内检查，另一套可以取同样的名字。</view>
   </scroll-view>

@@ -49,7 +49,7 @@ v1.2.0 是**当前已上线版本**（2026-11-20 正式发布；v1.1.0 / v1.0.0 
 
 历史基线 `v1.1.0` 相对 `v1.0.0` 的差异（按落地顺序，存档记录）：账单页的**统一筛选弹层**（时间 / 账户来源 / 分类 / 标签 / 收支类型 / 备注，默认本月）、按筛选结果统计的标签收支面板、「清空全部数据」的自定义密码保护、保存与编辑前的**信息核对弹层**、首页的**账户／备注常驻首屏 + 数字键盘缩小**，以及**分类 5 列多行网格 + 拖动排序**（首页长按图标或点「排序」、分类管理页点「拖动排序」均可调整，松手即保存；管理页可「恢复智能排序」）。
 
-后续又补上三块：**标签全链路管理**（记账页标签弹层可直接新增/删除并跳转标签管理页，标签管理页行内 × 可删；三处标签统一按「最近使用」排序）、**截图识别备注改为「付款对象 + 交易单号」**（如 `拼多多 450000054620261111413599748`），以及**安卓原生输入框文字/数字错位的彻底修复**——根因是 fixed 弹层/页面遇上微信默认的 `adjust-position` 上推，只有原生 input 的文字层跟着移动，被画到上一行 label 上；现在全站输入框统一关闭 `adjust-position`，由 `utils/keyboard.js` 按键盘高度抬起弹层，并去掉会干扰原生渲染的 transform 动画、大 line-height 与 tnum 字形开关。
+后续又补上三块：**标签全链路管理**（记账页标签弹层可直接新增/删除并跳转标签管理页，标签管理页行内 × 可删；三处标签统一按「最近使用」排序）、**截图识别备注改为「付款对象 + 交易单号」**（如 `拼多多 450000054620261111413599748`），以及**安卓原生输入框文字/数字错位的彻底修复**——根因是 fixed 弹层/页面遇上微信默认的 `adjust-position` 上推，只有原生 input 的文字层跟着移动，被画到上一行 label 上；现在全站输入框统一关闭 `adjust-position`；含输入框的弹层改成位置全静态的 `.sheet-form`（键盘弹起时不移动任何节点，原生层与 WebView 就不会错开），并去掉会干扰原生渲染的 transform 动画、大 line-height 与 tnum 字形开关。
 
 再往下把**标签拆成支出 / 收入两套独立内容**：标签新增 `type` 字段，两套各有默认标签、各自的增删改名与使用情况，互不共用；记账页按当前收支类型只显示对应一套，切换时自动清空另一套的已选标签，账单筛选按「仅支出 / 仅收入」收窄候选，标签管理页用顶部切换管理两套。两套**共用完全相同的规则**（最近使用优先、本套内重名校验、删除时从账单摘除但保留账单）。旧版本没有 `type` 的标签会在启动时按账单引用自动迁移，两边都用过的会拆成两个并改挂收入账单；用户主动删空某一套不会被自动补回。这些改动都只在本地完成，不改变「数据仅存本机、无账号、无 UGC、无新增联网」的合规口径，也不改动账单数据结构。
 
@@ -219,7 +219,7 @@ grjz/
 ├── utils/
 │   ├── store.js           本地 Storage 数据层（CRUD、导入导出、重置）
 │   ├── reorder.js         分类/标签排序策略与拖动命中/换位的纯函数
-│   ├── keyboard.js        键盘高度广播、弹层抬升、Page 适配注入
+│   ├── keyboard.js        键盘高度广播、页面级留白、Page 适配注入
 │   ├── excel-bills.js     账单 ⇄ Excel 的字段映射、导出范围、导入校验与判重
 │   ├── bill-time.js       账单时间唯一口径（HH:MM ⇄ YYYY-MM-DD HH:MM:SS）与历史脏数据迁移
 │   ├── bill-edit.js       账单就地编辑的表单归一与金额键盘复用（1.6）
@@ -286,15 +286,15 @@ pages/*.js  ──调用──▶  utils/*.js（纯函数）  ──读写──
 
 `analytics.decorate()` 把账单补齐 `icon`、`categoryName`、`tagNames`、`tagsText`、`accountName`、`amountText`、`timeText`、`isIncome` 等展示字段；`groupByDay()`、`byCategory()` 等把金额与百分比预先格式化成文本。WXML 只做数据绑定，不放逻辑函数。
 
-**真机输入约定（勿回退）**：这是真机上「编辑分类时名称旁冒出一个 emoji、备注变成乱码、数字乱跳」的根因，整条链路都不能拆。
+**真机输入约定（勿回退）**：这是真机上「输入文字跑到框外、密码圆点看不见、备注变乱码、数字乱跳」的根因，整条链路都不能拆。
 
-1. **键盘上推**：页面与底部弹层都是 `position: fixed`，微信默认 `adjust-position=true` 会在键盘弹起时上推页面，但 fixed 层不动，只有原生 `input` 的文字层跟着上移，于是聚焦框里的字被画到上一行 label 上。全站 `<input>` / `<textarea>` 一律 `adjust-position="{{false}}"` + `bindkeyboardheightchange="onKeyboardHeightChange"`；`app.js` 用 `wx.onKeyboardHeightChange` 兜底广播，页面由 `Page(KB.withKeyboard({...}))` 注入 `keyboardHeight` / `sheetMaxHeight` / `kbTyping`。含输入框的 `.sheet` 用 `style="bottom:{{keyboardHeight}}px;max-height:{{sheetMaxHeight}}"` 抬到键盘上方，页面级可滚容器留等高的 `padding-bottom`。
-2. **聚焦中的 input 是原生组件**（1.2.1 修）：它不在 WebView 渲染流程里，**既不会被 `sheet-body` 的滚动带起来，也不会被祖先 `overflow` 裁切**。所以只要键入过程中弹层正文滚动了（微信为露出聚焦框自动滚一次就够），输入框背景会滚走、文字留在原地 —— 表现为文字跑到框上方、「密码圆点不显示」（圆点被画到框外或被弹层边界挡掉）。两条硬约束：键盘弹出期间 `sheet-body` 的 `scroll-y` 绑成 `{{!kbTyping}}`（不滚动）；弹层的 `bottom` / `max-height` **只在键盘动画结束后抬一次**（`utils/keyboard.js` 按事件自带的 `duration` 延后应用，输入法工具条级别的 ±40px 变化直接忽略），输入过程中不再位移。同时弹层加 `kb-on` 压缩态（`app.wxss` 里隐藏 `.sheet-note`、收紧间距），保证字段在键盘上方一次排完，不需要滚动也看得全。
+1. **键盘上推**：全站 `<input>` / `<textarea>` 一律 `adjust-position="{{false}}"`（默认的 `true` 会上推页面，fixed 弹层与原生文字层各走各的），并 `bindkeyboardheightchange="onKeyboardHeightChange"`；`app.js` 用 `wx.onKeyboardHeightChange` 兜底广播，页面由 `Page(KB.withKeyboard({...}))` 注入 `keyboardHeight`。这个高度**只用于页面级可滚容器的 `padding-bottom`**（只是底部多出空白，不移动任何已有节点），不再参与弹层定位。
+2. **聚焦那一瞬间是唯一一次定位**（1.2.2 修，最关键的结论）：`input` 在 focus 时会切成独立的「原生层」，微信只按那一刻的布局给它定位一次。此后弹层只要发生位移或重排（抬升、压缩态、改 `max-height`、`vh` 重算），**原生文字层就留在旧位置，而 WebView 里的背景框与占位符已经移到新位置** —— 于是同一处出现两份文字（1.2.1 的截图里「类」和「比如：宠物」同时出现在两个不同位置），密码圆点则掉到框外或弹层边界之外，看起来就是「不显示」。所以含输入框的弹层一律加 `.sheet-form`：`top: 0; bottom: 0; max-height: none`，**不绑 `keyboardHeight`、不绑 `max-height`、没有压缩态**，内容从面板顶部往下排。键盘弹起时面板里没有任何节点需要移动，两层永远对得上；键盘只盖住下半屏，正在输入的框本来就在上半屏。1.2.1 的「延后抬一次 + 压缩态 + 锁滚动」已全部删除：只要还移动，就还会错位。
 3. **祖先变换**：`.sheet` 不加任何 `transform` / 位移动画（带 `fill-mode: both` 的动画会长期保留 transform，安卓原生文字层不跟随）。
 4. **字体与字形**：全局 `input/textarea` 显式给系统字体栈（不能用 `font-family: inherit`，部分安卓回退到衬线字体）；单行 input **不设 `line-height`**，只给固定 `height` + 左右 padding；`.num` 不启用 `tnum` / `tabular-nums` / 负字距，避免长串数字（交易单号）变形挤连。
-5. **密码框**：`password="{{true}}"` 的圆点由原生输入框自己绘制，个别安卓机在键盘弹起期间画不出来（微信已知问题，与代码无关）。除上面的滚动约束外，`我的 → 设置密码 / 修改密码 / 验证清空密码` 的 label 行右侧常显「已输入 N 位」（`.field-label-row` + `.field-hint`，与 label 同行、不新增行高），即使圆点偶发不显示也能确认输入进去了。
+5. **密码框**：`password="{{true}}"` 的圆点由原生输入框自己绘制。位置固定后圆点就会正常出现；`我的 → 设置密码 / 修改密码 / 验证清空密码` 的 label 行右侧再常显「已输入 N 位」（`.field-label-row` + `.field-hint`，与 label 同行、不新增行高），双保险。
 
-`tools/check-pages.js` 与 `tools/smoke.js` 有静态回归校验：任何输入框漏配 `adjust-position=false`、任何含输入框的弹层漏配抬升样式或 `kb-on`、任何 `sheet-body` 漏绑 `scroll-y="{{!kbTyping}}"`、任何有输入框的页面漏用 `KB.withKeyboard`，或上述 CSS 被改回去，测试会直接失败。
+`tools/check-pages.js` 与 `tools/smoke.js` 有静态回归校验：任何输入框漏配 `adjust-position=false`、任何含输入框的弹层缺少 `sheet-form` 或偷偷绑了 `style`、任何地方重新出现 `kbCompact` / `kbTyping` / `sheetMaxHeight`、页面级输入框所在容器漏了键盘留白，或上述 CSS 被改回去，测试会直接失败。
 
 ---
 
@@ -400,9 +400,11 @@ pages/*.js  ──调用──▶  utils/*.js（纯函数）  ──读写──
 
 `orderCategories(cats, type, bills, mode)`：按 `auto` / `manual` 两种策略返回同类分类的有序数组。`hitIndex(rects, x, y)`：按格子中心点最近命中拖动目标。`moveItem(list, from, to)`：数组换位，越界或同位返回原数组副本。`tagLastUsed(bills)`：算出每个标签最后一次出现在账单里的时间戳。`orderTags(tags, bills)`：按最近使用倒序，未用过的按 `use_count`、创建顺序垫底；支出 / 收入两套各自过滤后分别调用，**规则完全相同**。全部是不依赖 `wx` 的纯函数，`store.getTagsOrdered()` 直接复用 `orderTags`。
 
-### `utils/keyboard.js` — 键盘与原生输入适配
+### `utils/keyboard.js` — 键盘高度（只服务页面级滚动容器）
 
-`initial()` 返回 `{ keyboardHeight, sheetMaxHeight, kbTyping, kbCompact }` 初值（默认 `78vh` / 未弹键盘）；`setHeight(page, raw, duration)` 是唯一入口：**先**同步 `kbTyping`（只切 `scroll-y`，不改布局，抢在微信把聚焦框滚进可视区之前把正文滚动关掉），**再**按事件自带的 `duration` 延后 60ms 一次性写入 `keyboardHeight` / `sheetMaxHeight` / `kbCompact`（`getSystemInfoSync().windowHeight - h - 24`，最少 240px；不用 `calc(100vh - …)` 是因为部分安卓在键盘弹起时会把 `vh` 按可视视口重算，反而把弹层压扁）。位移与压缩态必须同一次 `setData` 落地 —— 聚焦期间每多改一次布局，原生文字层就多一次错位机会。键盘已打开时 ±40px 内的抖动（输入法工具条、候选栏）直接忽略，不让弹层跟着动；`h=0` 立即落回底部。`onInputHeight(page, e)` 接 `bindkeyboardheightchange`；`broadcast()` 在 `app.js` 的 `onLaunch` 注册 `wx.onKeyboardHeightChange` 兜底并转发给当前页的 `onKeyboardHeight`；`withKeyboard(cfg)` 给页面注入以上数据与事件，并自动让 `close*` 方法收起键盘、把高度归零；`flush(page)` 只给冒烟测试用，用来同步应用还没落定的高度。页面用 `Page(KB.withKeyboard({...}))` 包一层即可。
+`initial()` 返回 `{ keyboardHeight: 0 }`；`setHeight(page, raw)` 把键盘高度写进页面数据（同一值不重复 `setData`，键盘动画期间的多次回调自然合并）；`onInputHeight(page, e)` 接 `bindkeyboardheightchange`；`hideKeyboard(page)` 收起键盘并把高度归零；`withKeyboard(cfg)` 给页面注入以上数据与事件，并让 `close*` 自动归零、`open*` 打开前清掉上一次残留的高度；`broadcast()` 在 `app.js` 的 `onLaunch` 注册 `wx.onKeyboardHeightChange` 兜底并转发给当前页的 `onKeyboardHeight`。页面用 `Page(KB.withKeyboard({...}))` 包一层即可。
+
+它**不再参与弹层定位**（1.2.2 起）：含输入框的弹层是位置全静态的 `.sheet-form`，键盘弹起时不需要移动任何节点，见上文「真机输入约定」。`keyboardHeight` 只用来给「输入框直接铺在整页」的页面（预算 / 识别 / 规则 / 周期 / 转账）留底部空白 —— 那只是加高 `padding-bottom`，不会移动任何已有节点，因此不会诱发原生输入层错位。
 
 ### `utils/analytics.js` — 聚合
 
@@ -769,7 +771,7 @@ v1.1.0 基准实测（历史记录）：冒烟测试 PASS（11 页）、`tools/c
 
 版本号在上传／发布界面填写，不属于代码，Git 管不到。**本次上线填 `1.2.0`**（必须与 `v1.2.0` 标签一致），备注建议写「本地记账、本机多账本、周期账单与转账、统计预算、截图文字录入、Excel 备份恢复」；托管通道由应用卡发布界面填写，原生路径在微信开发者工具「上传」时填写。
 
-**页面内展示的版本号**唯一来源是 `utils/version.js` 的 `VERSION`；`pages/about` 与 `pages/mine` 都通过 `data.versionText` 绑定 `{{versionText}}`（当前 `v1.2.1`）。改版本时只改这一个常量，并同步标签、上传界面与版本台账；`tools/check-pages.js` 会拦住任何在 WXML 里重新写死 `v1.x` 的改动。1.2.0 曾因两处硬编码不同步，「我的 → 关于分厘」显示 `v1.0`、about 页显示 `v1.2.0`，现已修复并加了冒烟用例。页面展示只是给用户看的标识，不参与发布。
+**页面内展示的版本号**唯一来源是 `utils/version.js` 的 `VERSION`；`pages/about` 与 `pages/mine` 都通过 `data.versionText` 绑定 `{{versionText}}`（当前 `v1.2.2`）。改版本时只改这一个常量，并同步标签、上传界面与版本台账；`tools/check-pages.js` 会拦住任何在 WXML 里重新写死 `v1.x` 的改动。1.2.0 曾因两处硬编码不同步，「我的 → 关于分厘」显示 `v1.0`、about 页显示 `v1.2.0`，现已修复并加了冒烟用例。页面展示只是给用户看的标识，不参与发布。
 
 ---
 
@@ -817,7 +819,8 @@ git checkout main                              # 工作目录回到提审基准�
 
 | 版本 | 标签 | 提交 | 打标日期 | 内容 | 当前状态 |
 |---|---|---|---|---|---|
-| **1.2.1** | `v1.2.1` | 本轮提交 | 2026-11-20 | 修「新增分类 / 标签时输入文字错位」与「设置密码不显示圆点」：根因是聚焦中的 `input` 是原生组件，不跟随 `sheet-body` 滚动、也不被祖先裁切，键入期间弹层一滚或一移，文字就画到框外。改为键盘弹出期间禁用弹层正文滚动（`scroll-y="{{!kbTyping}}"`）+ 键盘动画结束后只抬一次（`utils/keyboard.js` 按 `duration` 延后、忽略 ±40px 抖动）+ 弹层 `kb-on` 压缩态（隐藏说明、收紧间距，字段一屏排完）；密码框 label 行右侧加「已输入 N 位」，圆点偶发不绘制也能确认输入；`check-pages` / `smoke` 增加对应静态护栏 | **待上传 / 待提审**（提交后到应用卡上传界面填 `1.2.1`） |
+| 1.2.1 | `v1.2.1` | 本轮提交 | 2026-11-20 | 修「新增分类 / 标签时输入文字错位」与「设置密码不显示圆点」：根因是聚焦中的 `input` 是原生组件，不跟随 `sheet-body` 滚动、也不被祖先裁切，键入期间弹层一滚或一移，文字就画到框外。改为键盘弹出期间禁用弹层正文滚动（`scroll-y="{{!kbTyping}}"`）+ 键盘动画结束后只抬一次（`utils/keyboard.js` 按 `duration` 延后、忽略 ±40px 抖动）+ 弹层 `kb-on` 压缩态（隐藏说明、收紧间距，字段一屏排完）；密码框 label 行右侧加「已输入 N 位」，圆点偶发不绘制也能确认输入；`check-pages` / `smoke` 增加对应静态护栏 | **已被 1.2.2 取代**（一加 Ace 2 Pro 真机实测未生效） |
+| **1.2.2** | `v1.2.2` | 本轮提交 | 2026-11-21 | 换根治方案：「打字时文字错位 / 密码圆点不显示」的真正原因是 **input 聚焦瞬间会切成独立原生层，微信只按那一刻的布局定位一次**，此后弹层只要移动或重排（抬升、压缩态、改 max-height、vh 重算），原生文字层就留在旧位置。所以含输入框的弹层全部改成位置全静态的 `.sheet-form`（top/bottom 固定、不绑 keyboardHeight、不绑 max-height、无压缩态、内容从面板顶部排），键盘弹起时面板内没有任何节点移动；`utils/keyboard.js` 退化为只给页面级容器留底部空白，删掉延后抬升 / 抖动忽略 / 压缩态 / 滚动锁；`check-pages` / `smoke` 护栏改成「表单弹层必须 sheet-form 且不许绑 style」 | **待上传 / 待提审**（提交后到应用卡上传界面填 `1.2.2`） |
 | **1.2.0** | `v1.2.0` | 本轮合并 | 2026-11-15（后续重指） | 汇总 1.2.0-dev ~ 1.7.6-dev 全部内容：本机账号隔离与整套账本隔离、全站 UI 精修、guide/health/rules/recurring/transfer 五页（共 16 页）、数据韧性与一致性自检、规则 / 周期 / 转账、引用名快照与孤儿修复、Excel 文本格式 / 分级判重 / 时间契约、写失败原子性与账号切换崩溃恢复、全项目审视修复、失效工具元数据与日更日志清理；`about` 页版本号切到 v1.2.0 | **已上线 ✅（2026-11-20 发布，线上版本号 `1.2.0`）** |
 | 1.7.6-dev | *未打标签* | — | 2026-11-16 | 写失败收口补全（`removeBill` / `removeTransferPair` / `repairOrphans` / `upsert` / `removeFrom` / `importAll` / `applySeed` / `resetAll` 均检查真实写结果，失败不记假 undo、不落半套账本）；账号切换新增 `fenli.v1.identity.switch` 日志，启动时补完被中断的切换 / 新建账号；统计现金流改为「全量算总额、只展示 Top6」；Excel 数字型 `20261114` 与剪贴板 TSV 备注逗号误判修复；README 账本 key 数量、Excel 模块体积与 utils 清单同步 | 已并入 `v1.2.0` |
 | 1.7.5-dev | *未打标签* | — | 2026-11-15 | 全项目审视批处理：编辑确认层 8 处字段错位、导出金额上限空格被当成 0 元、转账分类占位误报 + 修复误改、编辑丢已删除标签快照、写失败原子性与账号切换回滚、撤销假成功、英文收支值与交易单号归一、xlsx 行号 / 自闭合空行 / 1904 日期系统、转账配对四项校验、OCR 方向噪声词；`check-pages` 增加 WXML 字段引用护栏；新增 6 组回归用例 | 已并入 `v1.2.0` |
@@ -833,7 +836,7 @@ git checkout main                              # 工作目录回到提审基准�
 | 1.1.0 | `v1.1.0` | `6fdd23d` | 2026-11-11 | 安卓输入框渲染修复、分类 5 列网格与拖动排序、支出/收入标签双轨、标签弹层重做、OCR 备注「付款对象 + 交易单号」、Excel 导出导入、自研 zip/xlsx | 历史基线，已被 `v1.2.0` 取代，仅用于回滚 |
 | 1.0.0 | `v1.0.0` | `c229c00` | 2026-11-10 | 首版：11 页本地记账闭环（记账 / 账单 / 统计 / 预算 / 截图识别 / 账户分类标签 / 关于） | 已被 1.1.0 取代，仅留作回滚 |
 
-**版本号规则**：只修 bug、不动数据结构与页面结构 → 第三位 +1（下一版 `1.2.1`）；加功能或改数据结构（含 Storage key、账单字段）→ 第二位 +1（下一版 `1.3.0`），并按 §13「合规红线」的要求写 Storage 迁移；**每次上传时在发布界面填的版本号必须与打的标签一致**，否则日后无法从版本号反查代码。工程内的展示版本统一改 `utils/version.js` 的 `VERSION`，不要在 WXML 里另写一份。
+**版本号规则**：只修 bug、不动数据结构与页面结构 → 第三位 +1（下一版 `1.2.3`）；加功能或改数据结构（含 Storage key、账单字段）→ 第二位 +1（下一版 `1.3.0`），并按 §13「合规红线」的要求写 Storage 迁移；**每次上传时在发布界面填的版本号必须与打的标签一致**，否则日后无法从版本号反查代码。工程内的展示版本统一改 `utils/version.js` 的 `VERSION`，不要在 WXML 里另写一份。
 
 > `1.2.0-dev` ~ `1.7.6-dev` 于 2026-11-15 / 2026-11-16 提交到 `dev` 并合并回 `main`，共用同一次功能提交（提交列记为「—」），现已整体并入 **`v1.2.0`** 标签。`about` 页显示的版本号已切到 `v1.2.0`。上传/提审按 `v1.2.0`；若 `main` 后续又加入未冻结的新功能，请用 `git worktree add ../grjz-release v1.2.0` 检出干净目录，避免应用卡 `localDir` 把开发中的代码打进提审包。
 

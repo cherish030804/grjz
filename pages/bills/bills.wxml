@@ -98,12 +98,12 @@
 
   <!-- 统一筛选：时间 / 账户 / 分类 / 标签 / 收支类型 / 备注 -->
   <view class="mask" wx:if="{{filterSheet}}" bindtap="closeFilterSheet"></view>
-  <view class="sheet{{kbCompact ? ' kb-on' : ''}} filter-sheet" wx:if="{{filterSheet}}" style="bottom:{{keyboardHeight}}px;max-height:{{sheetMaxHeight}}">
+  <view class="sheet sheet-form filter-sheet" wx:if="{{filterSheet}}">
     <view class="sheet-head">
       <text class="sheet-title">筛选</text>
       <text class="sheet-close" bindtap="closeFilterSheet">完成</text>
     </view>
-    <scroll-view class="sheet-body" scroll-y="{{!kbTyping}}">
+    <scroll-view class="sheet-body" scroll-y>
       <text class="field-label">时间</text>
       <view class="segment">
         <view class="segment-item {{mode === 'month' ? 'is-on' : ''}}" data-mode="month" bindtap="switchTimeMode">按月</view>
@@ -195,12 +195,12 @@
 
   <!-- 就地编辑：不跳首页，独立表单，改完只动这一笔 -->
   <view class="mask" wx:if="{{editSheet}}" bindtap="closeEdit"></view>
-  <view class="sheet{{kbCompact ? ' kb-on' : ''}} edit-sheet" wx:if="{{editSheet}}" style="bottom:{{keyboardHeight}}px;max-height:{{sheetMaxHeight}}">
+  <view class="sheet sheet-form edit-sheet" wx:if="{{editSheet}}">
     <view class="sheet-head">
       <text class="sheet-title">编辑这笔账单</text>
       <text class="sheet-close" bindtap="closeEdit">取消</text>
     </view>
-    <scroll-view class="sheet-body" scroll-y="{{!kbTyping}}">
+    <scroll-view class="sheet-body" scroll-y>
       <view class="edit-amount">
         <view class="segment edit-type">
           <view class="segment-item {{edit.type === 'expense' ? 'is-on' : ''}}" data-type="expense" bindtap="editSwitchType">支出</view>
@@ -259,12 +259,12 @@
 
   <!-- 保存前的二次确认 -->
   <view class="mask" wx:if="{{editConfirm}}" bindtap="cancelEditConfirm"></view>
-  <view class="sheet{{kbCompact ? ' kb-on' : ''}} confirm-sheet" wx:if="{{editConfirm}}" style="bottom:{{keyboardHeight}}px;max-height:{{sheetMaxHeight}}">
+  <view class="sheet confirm-sheet" wx:if="{{editConfirm}}">
     <view class="sheet-head">
       <text class="sheet-title">确认修改这笔账</text>
       <text class="sheet-close" bindtap="cancelEditConfirm">返回修改</text>
     </view>
-    <scroll-view class="sheet-body" scroll-y="{{!kbTyping}}">
+    <scroll-view class="sheet-body" scroll-y>
       <view class="confirm-amount-wrap">
         <text class="confirm-type">{{editConfirmData.typeText}}</text>
         <text class="confirm-amount num {{editConfirmData.isIncome ? 'income' : ''}}">{{editConfirmData.amountText}}</text>
@@ -289,7 +289,7 @@
       <text class="sheet-title">账单详情</text>
       <text class="sheet-close" bindtap="closeDetail">关闭</text>
     </view>
-    <scroll-view class="sheet-body" scroll-y="{{!kbTyping}}">
+    <scroll-view class="sheet-body" scroll-y>
       <view class="detail-hero">
         <view class="detail-icon">{{detail.icon}}</view>
         <view class="grow">

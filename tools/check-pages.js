@@ -85,26 +85,43 @@ names.forEach(function (n) {
   console.log(n, 'wxml ok, handlers', handlers.length);
 });
 
-// 弹层输入框的真机护栏（2026-11-20 修「输入文字 / 密码圆点错位」）：
-// 聚焦中的 input 是原生组件，不会被 sheet-body 的滚动带起来，也不会被裁切。
-// 只要输入过程中弹层在滚或在逐帧位移，文字就会被画到框外面。三条绑定缺一条就会复现：
-//   1) 弹层正文 scroll-y 绑 !kbTyping（键盘弹出期间禁止滚动）；
-//   2) 带键盘高度的弹层根节点绑 kb-on（压缩态，让字段一次排完）；
-//   3) 有输入框的页面必须用 KB.withKeyboard 注入状态。
+// 弹层输入框的真机护栏（1.2.2 修「输入文字 / 密码圆点错位、消失」）：
+// input 聚焦时会切成独立「原生层」，微信只在聚焦那一瞬间按当时的布局定位一次；
+// 此后弹层只要移动或重排，原生文字层就留在旧位置，而 WebView 里的背景与占位符已经移走 ——
+// 于是同一处出现两份文字、密码圆点跑到框外。所以含输入框的弹层必须位置全静态：
+//   1) 根节点 class 必须带 sheet-form（全屏、top/bottom 固定）；
+//   2) 根节点不许绑 style（bottom / max-height 一绑，键盘弹起后就会重新布局）；
+//   3) 不许再出现 kbCompact / kb-on 压缩态、kbTyping 滚动锁、sheetMaxHeight（都是聚焦后的重排）；
+//   4) 每个输入框必须 adjust-position=false（否则页面被上推，同样是一次位移）。
 names.forEach(function (n) {
   const w = fs.readFileSync(path.join(root, 'pages', n, n + '.wxml'), 'utf8')
     .replace(/<!--[\s\S]*?-->/g, '');
-  const bodies = w.match(/<scroll-view class="sheet-body"[^>]*>/g) || [];
-  bodies.forEach(function (b) {
-    if (b.indexOf('scroll-y="{{!kbTyping}}"') < 0) {
-      console.log(n, 'sheet-body 未绑定 scroll-y="{{!kbTyping}}"', b.slice(0, 60)); bad++;
+  ['kbCompact', 'kbTyping', 'sheetMaxHeight', "' kb-on'"].forEach(function (token) {
+    if (w.indexOf(token) >= 0) { console.log(n, '弹层仍在用键盘态样式', token); bad++; }
+  });
+  const roots = [];
+  // 只认弹层根节点：class 以 sheet 开头且后面紧跟空格或结束（排除 sheet-head / sheet-note 等）
+  const rootRe = /<view class="(sheet(?: [^"]*)?)"([^>]*)>/g;
+  let rm;
+  while ((rm = rootRe.exec(w))) roots.push({ cls: rm[1], attrs: rm[2], start: rm.index, end: rootRe.lastIndex });
+  roots.forEach(function (s, k) {
+    const until = k + 1 < roots.length ? roots[k + 1].start : w.length;
+    const segment = w.slice(s.end, until);
+    if (!/<(?:input|textarea)\b/.test(segment)) return;
+    if (s.cls.split(/\s+/).indexOf('sheet-form') < 0) {
+      console.log(n, '含输入框的弹层缺少 sheet-form（位置会随键盘变化）', s.cls); bad++;
+    }
+    if (/style="/.test(s.attrs)) {
+      console.log(n, '含输入框的弹层根节点不许绑 style', s.attrs.slice(0, 60)); bad++;
     }
   });
-  const sheets = w.match(/<view class="sheet[^"]*"[^>]*style="bottom:\{\{keyboardHeight\}\}px[^>]*>/g) || [];
-  sheets.forEach(function (s) {
-    if (s.indexOf('kbCompact') < 0) { console.log(n, '弹层缺少 kbCompact 压缩态', s.slice(0, 60)); bad++; }
+  const inputs = w.match(/<(?:input|textarea)\b[^>]*>/g) || [];
+  inputs.forEach(function (tag) {
+    if (tag.indexOf('adjust-position="{{false}}"') < 0) {
+      console.log(n, '输入框缺少 adjust-position="{{false}}"', tag.slice(0, 60)); bad++;
+    }
   });
-  if (/<input|<textarea/.test(w)) {
+  if (inputs.length) {
     const pjs = fs.readFileSync(path.join(root, 'pages', n, n + '.js'), 'utf8');
     if (pjs.indexOf('withKeyboard(') < 0) { console.log(n, '有输入框但没用 withKeyboard 注入键盘状态'); bad++; }
   }
