@@ -1029,6 +1029,31 @@ step('categories: drag reorder + restore smart order', () => {
   console.log(' ok categories drag', total, 'rows + restore auto');
 });
 
+step('mine password dots are self-drawn', () => {
+  const p = pages.mine;
+  const wxml = fs.readFileSync(path.join(root, 'pages', 'mine', 'mine.wxml'), 'utf8');
+  if (/password="\{\{true\}\}"/.test(wxml)) throw new Error('native password mask is back (invisible while focused)');
+  const natives = wxml.match(/<input[^>]*pwd-native[^>]*>/g) || [];
+  if (natives.length !== 4) throw new Error('expected 4 self-drawn password inputs, got ' + natives.length);
+  natives.forEach((tag) => {
+    if (!/password="\{\{false\}\}"/.test(tag)) throw new Error('self-drawn password input must disable native mask');
+    if (tag.indexOf('data-field="') < 0) throw new Error('self-drawn password input missing data-field');
+  });
+  // 圆点个数只依赖 value 长度：聚焦/失焦不能改变它（原生掩码曾经失焦才出现）
+  p.openPwdSet.call(p);
+  if (p.data.pwdFocus !== '') throw new Error('pwdFocus must reset when the sheet opens');
+  p.onPwdFocus.call(p, { currentTarget: { dataset: { field: 'new' } } });
+  if (p.data.pwdFocus !== 'new') throw new Error('pwdFocus not set on focus');
+  p.onPwdNew.call(p, { detail: { value: 'abcd' } });
+  if (p.data.pwdNewLen !== 4) throw new Error('dot count not tracked while typing');
+  p.onPwdBlur.call(p);
+  if (p.data.pwdFocus !== '') throw new Error('pwdFocus not cleared on blur');
+  if (p.data.pwdNewLen !== 4) throw new Error('dot count lost on blur');
+  p.closePwdSet.call(p);
+  if (p.data.pwdFocus !== '') throw new Error('pwdFocus not cleared on close');
+  console.log(' ok 4 self-drawn password inputs, dots follow value length');
+});
+
 step('mine clear-password guard', () => {
   const p = pages.mine;
   // 未设置密码：不允许直接进入清空流程

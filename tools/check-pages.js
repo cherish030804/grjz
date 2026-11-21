@@ -72,6 +72,10 @@ names.forEach(function (n) {
   const loopRe = /wx:for-(?:item|index)="([^"]+)"/g;
   let lv;
   while ((lv = loopRe.exec(s))) known.push(lv[1]);
+  // WXS 模块名也是合法的对象前缀（如 {{pwd.mask(pwdNewLen)}}），不是 data 字段
+  const wxsRe = /<wxs\s+module="([A-Za-z_$][\w$]*)"/g;
+  let wm;
+  while ((wm = wxsRe.exec(s))) known.push(wm[1]);
   const refRe = /\{\{\s*!?\s*([A-Za-z_$][\w$]*)\s*\./g;
   let r;
   const badRefs = [];
@@ -126,6 +130,48 @@ names.forEach(function (n) {
     if (pjs.indexOf('withKeyboard(') < 0) { console.log(n, '有输入框但没用 withKeyboard 注入键盘状态'); bad++; }
   }
 });
+
+// 密码框：原生掩码在聚焦期间不绘制（一加 Ace 2 Pro 实测：打字时框内空白，退出输入框后才出现），
+// 所以密码一律不使用 password 属性，改由 WebView 自绘圆点（.pwd-box / .pwd-view / .pwd-dots），
+// 原生输入层整层透明、只当键盘入口。四条缺一条就会退回「看不见输入」：
+//   1) 全站不许出现 password="{{true}}"（原生层会画自己的圆点，与自绘圆点重影）；
+//   2) 每个 .pwd-native 必须带 data-field + bindfocus + bindblur（自绘光标靠它）；
+//   3) 每个 .pwd-native 所在文件必须有 .pwd-view 与 .pwd-dots（否则没有任何可见反馈）；
+//   4) 原生层必须双保险隐藏：color: transparent + font-size: 0（少一条可能把明文露出来）。
+names.forEach(function (n) {
+  const w = fs.readFileSync(path.join(root, 'pages', n, n + '.wxml'), 'utf8')
+    .replace(/<!--[\s\S]*?-->/g, '');
+  if (/password="\{\{true\}\}"/.test(w)) {
+    console.log(n, '密码框不许再用 password="{{true}}"（原生掩码聚焦时不绘制，改为自绘圆点）'); bad++;
+  }
+  const natives = w.match(/<input[^>]*class="[^"]*pwd-native[^"]*"[^>]*>/g) || [];
+  if (!natives.length) return;
+  if (w.indexOf('class="pwd-view') < 0 || w.indexOf('class="pwd-dots"') < 0) {
+    console.log(n, '自绘密码框缺少 .pwd-view / .pwd-dots'); bad++;
+  }
+  natives.forEach(function (tag) {
+    ['data-field="', 'bindfocus="onPwdFocus"', 'bindblur="onPwdBlur"', 'adjust-position="{{false}}"'].forEach(function (k) {
+      if (tag.indexOf(k) < 0) { console.log(n, '自绘密码框缺少 ' + k, tag.slice(0, 60)); bad++; }
+    });
+  });
+  const pjs = fs.readFileSync(path.join(root, 'pages', n, n + '.js'), 'utf8');
+  ['onPwdFocus(', 'onPwdBlur('].forEach(function (fn) {
+    if (pjs.indexOf(fn) < 0) { console.log(n, '自绘密码框缺少事件 ' + fn.replace('(', '')); bad++; }
+  });
+});
+{
+  const css = fs.readFileSync(path.join(root, 'app.wxss'), 'utf8');
+  const native = (css.match(/\.pwd-native\s*\{[^}]*\}/) || [''])[0];
+  if (!native) { console.log('app.wxss 缺少 .pwd-native 规则'); bad++; }
+  else {
+    if (!/color:\s*transparent/.test(native)) { console.log('.pwd-native 必须 color: transparent（否则明文可见）'); bad++; }
+    if (!/font-size:\s*0/.test(native)) { console.log('.pwd-native 必须 font-size: 0（原生文字与光标整层不可见）'); bad++; }
+    if (!/position:\s*absolute/.test(native)) { console.log('.pwd-native 必须 absolute 覆盖在 .pwd-box 上'); bad++; }
+  }
+  const box = (css.match(/\.pwd-box\s*\{[^}]*\}/) || [''])[0];
+  if (!/height:\s*88rpx/.test(box)) { console.log('.pwd-box 必须有固定高度（不然打字时框会随圆点行高变）'); bad++; }
+  if (!/\.pwd-caret\s*\{[^}]*@keyframes|@keyframes pwd-blink/.test(css)) { console.log('缺少 .pwd-caret 闪烁光标'); bad++; }
+}
 
 // 版本号必须来自 utils/version.js。1.2.0 曾出现 about 页写 v1.2.0、
 // 「我的 → 关于分厘」写 v1.0，两处硬编码不同步；此后一律用 data.versionText 绑定。

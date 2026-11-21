@@ -1,3 +1,14 @@
+<!-- 密码圆点由 WebView 自绘（原生输入层在聚焦期间不绘制掩码，见 app.wxss 的 .pwd-box 说明） -->
+<wxs module="pwd">
+function mask(n) {
+  var s = '';
+  n = n || 0;
+  if (n > 32) n = 32;
+  for (var i = 0; i < n; i++) s += '●';
+  return s;
+}
+module.exports = { mask: mask };
+</wxs>
 <scroll-view class="page mine-page" scroll-y enhanced show-scrollbar="{{false}}">
   <view class="wrap">
     <!-- 顶部身份卡：未登录 / 已登录 / 切换中 三态，点一下即进入对应流程 -->
@@ -316,7 +327,15 @@
           <text class="field-label">原密码</text>
           <text class="field-hint" wx:if="{{pwdOldLen}}">已输入 {{pwdOldLen}} 位</text>
         </view>
-        <input class="field-input" password="{{true}}" value="{{pwdOld}}" placeholder="请输入原密码" placeholder-style="color:#9ba19c" bindinput="onPwdOld" maxlength="32" adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeightChange" />
+        <view class="pwd-box">
+          <view class="pwd-view {{pwdFocus === 'old' ? 'is-focus' : ''}}">
+            <view class="pwd-caret" wx:if="{{pwdFocus === 'old' && !pwdOldLen}}"></view>
+            <text class="pwd-dots" wx:if="{{pwdOldLen}}">{{pwd.mask(pwdOldLen)}}</text>
+            <text class="pwd-ph" wx:else>请输入原密码</text>
+            <view class="pwd-caret after" wx:if="{{pwdFocus === 'old' && pwdOldLen}}"></view>
+          </view>
+          <input class="pwd-native" password="{{false}}" value="{{pwdOld}}" data-field="old" bindinput="onPwdOld" bindfocus="onPwdFocus" bindblur="onPwdBlur" maxlength="32" adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeightChange" />
+        </view>
       </view>
     </block>
     <view class="field">
@@ -324,14 +343,30 @@
         <text class="field-label">新密码（4–32 位）</text>
         <text class="field-hint" wx:if="{{pwdNewLen}}">已输入 {{pwdNewLen}} 位</text>
       </view>
-      <input class="field-input" password="{{true}}" value="{{pwdNew}}" placeholder="请输入新密码" placeholder-style="color:#9ba19c" bindinput="onPwdNew" maxlength="32" adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeightChange" />
+      <view class="pwd-box">
+        <view class="pwd-view {{pwdFocus === 'new' ? 'is-focus' : ''}}">
+          <view class="pwd-caret" wx:if="{{pwdFocus === 'new' && !pwdNewLen}}"></view>
+          <text class="pwd-dots" wx:if="{{pwdNewLen}}">{{pwd.mask(pwdNewLen)}}</text>
+          <text class="pwd-ph" wx:else>请输入新密码</text>
+          <view class="pwd-caret after" wx:if="{{pwdFocus === 'new' && pwdNewLen}}"></view>
+        </view>
+        <input class="pwd-native" password="{{false}}" value="{{pwdNew}}" data-field="new" bindinput="onPwdNew" bindfocus="onPwdFocus" bindblur="onPwdBlur" maxlength="32" adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeightChange" />
+      </view>
     </view>
     <view class="field">
       <view class="field-label-row">
         <text class="field-label">确认新密码</text>
         <text class="field-hint" wx:if="{{pwdConfirmLen}}">已输入 {{pwdConfirmLen}} 位</text>
       </view>
-      <input class="field-input" password="{{true}}" value="{{pwdConfirm}}" placeholder="再输入一次" placeholder-style="color:#9ba19c" bindinput="onPwdConfirm" maxlength="32" bindconfirm="savePwd" adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeightChange" />
+      <view class="pwd-box">
+        <view class="pwd-view {{pwdFocus === 'confirm' ? 'is-focus' : ''}}">
+          <view class="pwd-caret" wx:if="{{pwdFocus === 'confirm' && !pwdConfirmLen}}"></view>
+          <text class="pwd-dots" wx:if="{{pwdConfirmLen}}">{{pwd.mask(pwdConfirmLen)}}</text>
+          <text class="pwd-ph" wx:else>再输入一次</text>
+          <view class="pwd-caret after" wx:if="{{pwdFocus === 'confirm' && pwdConfirmLen}}"></view>
+        </view>
+        <input class="pwd-native" password="{{false}}" value="{{pwdConfirm}}" data-field="confirm" bindinput="onPwdConfirm" bindfocus="onPwdFocus" bindblur="onPwdBlur" maxlength="32" bindconfirm="savePwd" adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeightChange" />
+      </view>
     </view>
     <view class="form-error" wx:if="{{pwdSetError}}">{{pwdSetError}}</view>
     <view class="sheet-note">设置后，只有输入正确密码才能执行「清空全部数据」。密码只保存在本机，以哈希形式存储，不会写入 JSON 备份、不会上传。</view>
@@ -353,7 +388,15 @@
         <text class="field-label">输入清空密码</text>
         <text class="field-hint" wx:if="{{pwdLen}}">已输入 {{pwdLen}} 位</text>
       </view>
-      <input class="field-input" password="{{true}}" value="{{pwdInput}}" placeholder="请输入密码" placeholder-style="color:#9ba19c" bindinput="onPwdInput" maxlength="32" confirm-type="done" bindconfirm="submitPwd" adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeightChange" />
+      <view class="pwd-box">
+        <view class="pwd-view {{pwdFocus === 'input' ? 'is-focus' : ''}}">
+          <view class="pwd-caret" wx:if="{{pwdFocus === 'input' && !pwdLen}}"></view>
+          <text class="pwd-dots" wx:if="{{pwdLen}}">{{pwd.mask(pwdLen)}}</text>
+          <text class="pwd-ph" wx:else>请输入密码</text>
+          <view class="pwd-caret after" wx:if="{{pwdFocus === 'input' && pwdLen}}"></view>
+        </view>
+        <input class="pwd-native" password="{{false}}" value="{{pwdInput}}" data-field="input" bindinput="onPwdInput" bindfocus="onPwdFocus" bindblur="onPwdBlur" maxlength="32" confirm-type="done" bindconfirm="submitPwd" adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeightChange" />
+      </view>
     </view>
     <view class="form-error" wx:if="{{pwdError}}">{{pwdError}}</view>
     <view class="sheet-note">验证通过后还会有一次确认。清空会重置账单、分类、标签、账户与预算，密码本身会保留。</view>

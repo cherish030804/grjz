@@ -43,6 +43,8 @@ Page(KB.withKeyboard({
     pwdSetSheet: false, pwdMode: 'set',
     pwdOld: '', pwdNew: '', pwdConfirm: '', pwdSetError: '',
     pwdOldLen: 0, pwdNewLen: 0, pwdConfirmLen: 0,
+    // 当前聚焦的密码框（old / new / confirm / input / ''），只用于自绘光标
+    pwdFocus: '',
     // 导出 / 导入 Excel
     exportSheet: false, exportRange: '3m', exportCount: 0, exportRangeText: '', exporting: false,
     exportRanges: EB.RANGES, exportEmptyHint: '', exportCanPickAll: false,
@@ -982,12 +984,15 @@ Page(KB.withKeyboard({
       pwdSetSheet: true, pwdSheet: false, ocrSheet: false,
       pwdMode: S.hasClearPassword() ? 'change' : 'set',
       pwdOld: '', pwdNew: '', pwdConfirm: '', pwdSetError: '',
-      pwdOldLen: 0, pwdNewLen: 0, pwdConfirmLen: 0,
+      pwdOldLen: 0, pwdNewLen: 0, pwdConfirmLen: 0, pwdFocus: '',
     });
   },
-  closePwdSet() { this.setData({ pwdSetSheet: false }); },
-  // 密码框的圆点由原生输入框绘制，个别安卓机在键盘弹起期间画不出来。
-  // 这里额外把「已输入 N 位」写进同一行 label，用户始终能看到有没有输进去。
+  closePwdSet() { this.setData({ pwdSetSheet: false, pwdFocus: '' }); },
+  // 密码框：原生输入层在聚焦期间不绘制掩码圆点（失焦、切回 WebView 后才出现），
+  // 所以输入框整层透明、只当键盘入口，圆点与光标全由 WXML 自绘（见 app.wxss 的 .pwd-box）。
+  // 这里的后缀位数既喂给「已输入 N 位」，也喂给自绘圆点的个数。
+  onPwdFocus(e) { this.setData({ pwdFocus: (e.currentTarget.dataset || {}).field || '' }); },
+  onPwdBlur() { this.setData({ pwdFocus: '' }); },
   onPwdOld(e) { this.setData({ pwdOld: e.detail.value, pwdOldLen: (e.detail.value || '').length, pwdSetError: '' }); },
   onPwdNew(e) { this.setData({ pwdNew: e.detail.value, pwdNewLen: (e.detail.value || '').length, pwdSetError: '' }); },
   onPwdConfirm(e) { this.setData({ pwdConfirm: e.detail.value, pwdConfirmLen: (e.detail.value || '').length, pwdSetError: '' }); },
@@ -1002,7 +1007,7 @@ Page(KB.withKeyboard({
     S.setClearPassword(p);
     this.setData({
       pwdSetSheet: false, pwdOld: '', pwdNew: '', pwdConfirm: '', pwdSetError: '',
-      pwdOldLen: 0, pwdNewLen: 0, pwdConfirmLen: 0,
+      pwdOldLen: 0, pwdNewLen: 0, pwdConfirmLen: 0, pwdFocus: '',
     });
     this.refresh();
     wx.showToast({ title: d.pwdMode === 'change' ? '密码已修改' : '密码已设置', icon: 'none' });
@@ -1014,13 +1019,13 @@ Page(KB.withKeyboard({
     S.clearClearPassword();
     this.setData({
       pwdSetSheet: false, pwdOld: '', pwdNew: '', pwdConfirm: '', pwdSetError: '',
-      pwdOldLen: 0, pwdNewLen: 0, pwdConfirmLen: 0,
+      pwdOldLen: 0, pwdNewLen: 0, pwdConfirmLen: 0, pwdFocus: '',
     });
     this.refresh();
     wx.showToast({ title: '已关闭密码保护', icon: 'none' });
   },
 
-  closePwdSheet() { this.setData({ pwdSheet: false, pwdInput: '', pwdLen: 0, pwdError: '' }); },
+  closePwdSheet() { this.setData({ pwdSheet: false, pwdInput: '', pwdLen: 0, pwdError: '', pwdFocus: '' }); },
   onPwdInput(e) { this.setData({ pwdInput: e.detail.value, pwdLen: (e.detail.value || '').length, pwdError: '' }); },
   submitPwd() {
     const that = this;
@@ -1028,7 +1033,7 @@ Page(KB.withKeyboard({
       this.setData({ pwdError: '密码不正确，请重试', pwdInput: '', pwdLen: 0 });
       return;
     }
-    this.setData({ pwdSheet: false, pwdInput: '', pwdLen: 0, pwdError: '' });
+    this.setData({ pwdSheet: false, pwdInput: '', pwdLen: 0, pwdError: '', pwdFocus: '' });
     wx.showModal({
       title: '清空全部数据？',
       content: '密码校验通过。账单、分类、标签、账户和预算都会恢复成初始状态，密码本身会保留。清空后可在「数据健康 → 撤销上一步」恢复。',
@@ -1054,6 +1059,6 @@ Page(KB.withKeyboard({
       });
       return;
     }
-    this.setData({ pwdSheet: true, pwdInput: '', pwdLen: 0, pwdError: '', ocrSheet: false, pwdSetSheet: false });
+    this.setData({ pwdSheet: true, pwdInput: '', pwdLen: 0, pwdError: '', pwdFocus: '', ocrSheet: false, pwdSetSheet: false });
   },
 }));
