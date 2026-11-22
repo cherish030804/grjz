@@ -22,7 +22,7 @@ Page({
   data: {
     usagePct: 0, usageTotal: '', usageLimit: '', usageLevel: 'ok', usageAdvice: '', usageRows: [],
     archiveRows: [], archiveTotal: '',
-    integrityOk: true, integrityChecked: 0, integrityMessage: '', integrityIssues: [],
+    integrityOk: true, integrityChecked: 0, integrityMessage: '', integrityIssues: [], integrityIssueCount: 0,
     integrityArchivedText: '',
     // 1.7：只有「连当时的名字都没有」的真孤儿才提供批量修复
     orphanAvailable: false, orphanText: '', orphanSummary: '',
@@ -74,6 +74,8 @@ Page({
       archiveRows: a.rows, archiveTotal: H.formatBytes(a.total),
       integrityOk: check.ok, integrityChecked: check.checked,
       integrityMessage: check.message,
+      // 页面只展示前 8 条，但总数必须用真实 issueCount，否则提示会少报。
+      integrityIssueCount: check.issueCount,
       integrityIssues: check.issues.slice(0, 8).map(function (i, n) {
         return { id: 'issue_' + n, date: i.date || '—', detail: i.detail || i.kind, note: i.note || '' };
       }),
@@ -99,7 +101,7 @@ Page({
 
   runCheck() {
     this.refresh();
-    wx.showToast({ title: this.data.integrityOk ? '检查完成，未发现异常' : '发现 ' + this.data.integrityIssues.length + ' 处异常', icon: 'none' });
+    wx.showToast({ title: this.data.integrityOk ? '检查完成，未发现异常' : '发现 ' + this.data.integrityIssueCount + ' 处异常', icon: 'none' });
   },
 
   // ---- 1.7：真孤儿批量修复 ----

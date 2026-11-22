@@ -297,12 +297,15 @@ function dropCheckpoint(p) {
 
 function recordUndo(entry) {
   const log = getUndo();
-  log.push(Object.assign({ id: uid('undo'), ts: F.formatStamp(new Date()) }, entry));
+  const saved = Object.assign({ id: uid('undo'), ts: F.formatStamp(new Date()) }, entry);
+  log.push(saved);
   while (log.length > UNDO_LIMIT) {
     const old = log.shift();
     if (old && old.checkpoint) dropCheckpoint(old.checkpoint);
   }
   write(K.undo, log);
+  // 返回真正落进日志的那条：调用方（如 runCheckpoint 回滚）要靠它定位。
+  return saved;
 }
 function makeCheckpointEntry(label) {
   const snap = snapshot();
@@ -310,7 +313,53 @@ function makeCheckpointEntry(label) {
   // 写文件失败时把快照直接塞进日志兜底，保证「清空」仍然有后悔药。
   return { op: 'checkpoint', label: label, checkpoint: p, snap: p ? null : snap, count: snap.bills.length };
 }
-function checkpointUndo(label) { recordUndo(makeCheckpointEntry(label)); }
+function checkpointUndo(label) {
+  return recordUndo(makeCheckpointEntry(label));
+}
+
+// 把一组同步写入包成一个整体撤销步骤（Excel 导入：新建分类/标签/账户 + 批量写账单）。
+// fn 返回 { ok:false } 或抛错时，恢复到进入前的快照，并丢弃这次操作产生的撤销日志；
+// 成功时检查点保留为唯一一条撤销记录，撤销一次即可把整次批量写入撤回。
+// 回滚本身失败时返回 rolledBack:false，调用方必须如实告知用户，不能谎称已恢复。
+function rollbackCheckpoint(entry) {
+  const log = getUndo();
+  let index = -1;
+  for (let i = log.length - 1; i >= 0; i--) {
+    if (log[i] && log[i].id === entry.id) { index = i; break; }
+  }
+  if (index < 0) return false;
+  const snap = entry.checkpoint ? readCheckpoint(entry.checkpoint) : entry.snap;
+  if (!snap) return false;
+  if (!restore(snap, snapshot())) return false;
+  // 检查点之后可能还有这次操作留下的日志，一并丢弃，避免撤销一个已经回滚的中间态。
+  const dropped = log.slice(index);
+  const next = log.slice(0, index);
+  const cleared = write(K.undo, next);
+  if (cleared) {
+    dropped.forEach(function (e) {
+      if (e && e.checkpoint && e.id !== entry.id) dropCheckpoint(e.checkpoint);
+    });
+    if (entry.checkpoint) dropCheckpoint(entry.checkpoint);
+  }
+  return true;
+}
+function runCheckpoint(label, fn) {
+  const entry = checkpointUndo(label);
+  let result;
+  try {
+    result = fn();
+  } catch (e) {
+    return {
+      ok: false, error: 'TASK_FAILED',
+      message: String((e && e.message) || e),
+      rolledBack: rollbackCheckpoint(entry),
+    };
+  }
+  if (result && result.ok === false) {
+    return Object.assign({}, result, { rolledBack: rollbackCheckpoint(entry) });
+  }
+  return result;
+}
 
 // 单 key 1MB / 总量 10MB 写满时 setStorageSync 会抛错。以前所有写入点都不检查
 // write() 的返回值：账单没落库却记了 undo、周期模板仍推进，用户看到「成功」但数据丢了。
@@ -507,7 +556,7 @@ function addBill(payload) {
 }
 
 // 批量写入：Excel 导入一次可能几百上千笔，逐条 addBill 会把整张表重写 N 次
-function addBills(payloads) {
+function addBills(payloads, opts) {
   const list = Array.isArray(payloads) ? payloads : [];
   if (!list.length) return { ok: true, count: 0, data: [] };
   const now = F.formatStamp(new Date());
@@ -521,7 +570,9 @@ function addBills(payloads) {
     created.push(bill);
   });
   if (!commitBills(bills)) return writeFailed();
-  if (created.length) {
+  // 外层已经包了检查点（Excel 导入）时传 opts.undo = false，
+  // 避免一次导入留下「检查点 + 增量」两条撤销记录，撤销一次只退一半。
+  if (created.length && !(opts && opts.undo === false)) {
     recordUndo({
       op: 'addBills', label: '批量导入 ' + created.length + ' 笔',
       ids: created.map(function (b) { return b.id; }),
@@ -941,7 +992,7 @@ module.exports = {
   addAccount, updateAccount, removeAccount,
   getBudget, setBudget,
   exportAll, importAll, resetAll, applySeed, syncTagCounts,
-  getUndo, clearUndo, undoInfo, undoLast, recordUndo,
+  getUndo, clearUndo, undoInfo, undoLast, recordUndo, runCheckpoint,
   snapshot, restore, readArchive, writeArchive, removeArchive, hasArchive,
   archiveBillCount, blankArchive, archiveKey,
 };

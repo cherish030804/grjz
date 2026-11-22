@@ -924,58 +924,79 @@ Page(KB.withKeyboard({
       });
       return;
     }
+    let res;
     try {
-      plan.newCategories.forEach(function (c) { S.addCategory({ name: c.name, type: c.type, icon: '类' }); });
-      plan.newTags.forEach(function (t) { S.addTag({ name: t.name, type: t.type }); });
-      plan.newAccounts.forEach(function (a) { S.addAccount({ name: a.name, type: 'other' }); });
+      res = S.runCheckpoint('导入 Excel 账单', function () {
+        // 新建实体失败会让后面的账单映射错位，必须整体回滚。
+        // 同名实体（DUPLICATE）可以继续，toBills 会按名字映射到已存在的那一条。
+        let bad = null;
+        const noteAdd = function (r) {
+          if (!r || r.ok || r.error === 'DUPLICATE') return;
+          if (!bad) bad = r;
+        };
+        plan.newCategories.forEach(function (c) { noteAdd(S.addCategory({ name: c.name, type: c.type, icon: '类' })); });
+        plan.newTags.forEach(function (t) { noteAdd(S.addTag({ name: t.name, type: t.type })); });
+        plan.newAccounts.forEach(function (a) { noteAdd(S.addAccount({ name: a.name, type: 'other' })); });
+        if (bad) {
+          return { ok: false, error: bad.error || 'ENTITY_FAILED', message: bad.message || '新建分类 / 标签 / 账户失败' };
+        }
 
-      const ctx = {
-        categories: S.getCategories(), accounts: S.getAccounts(), tags: S.getTags(),
-      };
-      const rules = S.getRules();
-      const hits = {};
-      const payloads = EB.toBills(plan.records, ctx).map(function (p) {
-        // 导入时规则只补标签与备注改名，不覆盖表格里映射好的分类 / 账户。
-        const r = RU.applyRules({
-          type: p.type, note: p.note, category_id: p.category_id,
-          account_id: p.account_id, tags: p.tags,
-        }, rules, ctx, { allowCategory: false, allowAccount: false });
-        if (r.matched) hits[r.matched.id] = (hits[r.matched.id] || 0) + 1;
-        return Object.assign({}, p, { tags: r.draft.tags, note: r.draft.note });
-      });
-      if (Object.keys(hits).length) S.setRules(RU.bumpHits(rules, hits));
-      const res = S.addBills(payloads);
-      if (!res.ok) {
-        this._importPlan = null;
-        this.setData({ importSheet: false });
-        wx.showModal({ title: '导入失败', content: res.message || '写入失败，数据未改动', showCancel: false });
-        return;
-      }
-      this._importPlan = null;
-      this.setData({ importSheet: false });
-      this.refresh();
-      const check = H.checkIntegrity({
-        bills: S.getBills(), categories: S.getCategories(), tags: S.getTags(),
-        accounts: S.getAccounts(), budgets: S.getBudgets(),
-      });
-      wx.showToast({
-        title: check.ok
-          ? (res.count ? '已导入 ' + res.count + ' 笔' : '没有可写入的记录')
-          : '已导入，自检发现 ' + check.issueCount + ' 处异常',
-        icon: 'none',
+        const ctx = {
+          categories: S.getCategories(), accounts: S.getAccounts(), tags: S.getTags(),
+        };
+        const rules = S.getRules();
+        const hits = {};
+        const payloads = EB.toBills(plan.records, ctx).map(function (p) {
+          // 导入时规则只补标签与备注改名，不覆盖表格里映射好的分类 / 账户。
+          const r = RU.applyRules({
+            type: p.type, note: p.note, category_id: p.category_id,
+            account_id: p.account_id, tags: p.tags,
+          }, rules, ctx, { allowCategory: false, allowAccount: false });
+          if (r.matched) hits[r.matched.id] = (hits[r.matched.id] || 0) + 1;
+          return Object.assign({}, p, { tags: r.draft.tags, note: r.draft.note });
+        });
+        if (Object.keys(hits).length) S.setRules(RU.bumpHits(rules, hits));
+        // 检查点已经是这次导入的唯一撤销记录，addBills 不再重复记一条增量日志。
+        return S.addBills(payloads, { undo: false });
       });
     } catch (e) {
-      // 不能静默：写入中途出错时，已落库的部分要如实告知，别让用户以为没导进去
+      // runCheckpoint 内部会先尝试回滚；这里兜住回滚之后仍可能冒出的异常，不能静默。
       this._importPlan = null;
       this.setData({ importSheet: false });
       wx.showModal({
         title: '导入中断',
         content: '写入时出错：' + String((e && e.message) || e)
-          + '\n\n已写入的部分不会自动回滚，请到「数据健康 → 撤销上一步」或「账单」里核对后再重试。',
+          + '\n\n已尝试恢复到导入前的账本，请到「账单」核对。',
         showCancel: false,
       });
       this.refresh();
+      return;
     }
+    if (!res || !res.ok) {
+      this._importPlan = null;
+      this.setData({ importSheet: false });
+      wx.showModal({
+        title: '导入失败',
+        content: (res && res.message ? res.message + '\n\n' : '')
+          + (res && res.rolledBack ? '已恢复到导入前的账本。' : '回滚未完成；可到「我的 → 撤销上一步」再试一次恢复导入前的账本。'),
+        showCancel: false,
+      });
+      this.refresh();
+      return;
+    }
+    this._importPlan = null;
+    this.setData({ importSheet: false });
+    this.refresh();
+    const check = H.checkIntegrity({
+      bills: S.getBills(), categories: S.getCategories(), tags: S.getTags(),
+      accounts: S.getAccounts(), budgets: S.getBudgets(),
+    });
+    wx.showToast({
+      title: check.ok
+        ? (res.count ? '已导入 ' + res.count + ' 笔' : '没有可写入的记录')
+        : '已导入，自检发现 ' + check.issueCount + ' 处异常',
+      icon: 'none',
+    });
   },
 
   // ---- 清空保护密码 ----

@@ -503,7 +503,15 @@ Page(KB.withKeyboard({
     this.setData({ confirmSheet: false });
 
     if (d.isEdit) {
-      S.updateBill(d.editId, payload);
+      const res = S.updateBill(d.editId, payload);
+      if (!res || !res.ok) {
+        // 写失败时绝不提示成功、也不清表单：用户还在编辑态，原样保留可以重试。
+        wx.showToast({
+          title: res && res.error === 'NOT_FOUND' ? '这笔账单已不存在，请返回列表刷新' : '保存失败：存储空间不足，请清理后重试',
+          icon: 'none',
+        });
+        return;
+      }
       wx.showToast({ title: '已更新', icon: 'success' });
       this.clearForm();
       setTimeout(function () { wx.switchTab({ url: '/pages/bills/bills' }); }, 400);

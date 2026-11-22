@@ -589,7 +589,6 @@ Page(KB.withKeyboard({
     const acc = (form.accounts || []).find(function (a) { return a.id === patch.account_id; });
     const tagsText = (form.tags || []).filter(function (t) { return patch.tags.indexOf(t.id) >= 0; })
       .map(function (t) { return '#' + t.name; }).join(' ') || '无标签';
-    this._editBackup = form;
     this.setData({
       editConfirm: true,
       editConfirmData: {
@@ -616,13 +615,18 @@ Page(KB.withKeyboard({
     this._pendingEditPatch = null;
     if (!patch || !id) { this.setData({ editConfirm: false }); return; }
     const res = S.updateBill(id, patch);
+    if (!res || !res.ok) {
+      // 只关确认层，保留编辑表单：写失败时用户刚改的内容不能丢，可以重试或取消。
+      this.setData({ editConfirm: false });
+      wx.showToast({
+        title: res && res.error === 'NOT_FOUND' ? '这笔账单已不存在，请刷新列表' : '更新失败：存储空间不足，请清理后重试',
+        icon: 'none',
+      });
+      return;
+    }
     this.setData({ editConfirm: false, editSheet: false, edit: {} });
     this.refresh();
-    if (res && res.ok) {
-      wx.showToast({ title: '已更新', icon: 'none' });
-    } else {
-      wx.showToast({ title: '更新失败，请重试', icon: 'none' });
-    }
+    wx.showToast({ title: '已更新', icon: 'none' });
   },
   deleteBill(e) {
     const id = e.currentTarget.dataset.id;
@@ -631,7 +635,7 @@ Page(KB.withKeyboard({
     const isPair = !!(bill && bill.pair_id);
     wx.showModal({
       title: isPair ? '删掉这笔转账？' : '删掉这一笔？',
-      content: isPair ? '转出与转入两条会一起删除，可以用「撤销上一步」找回。' : '删除后不能恢复。',
+      content: isPair ? '转出与转入两条会一起删除，可以用「撤销上一步」找回。' : '删除后可以在「我的 → 撤销上一步」找回（最近 20 步内）。',
       confirmText: '删除', confirmColor: '#CF4327',
       success(res) {
         if (!res.confirm) return;

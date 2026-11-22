@@ -217,6 +217,40 @@ step('index edit requires confirmation', () => {
   if (S.getBills().length !== before) throw new Error('edit confirm should not add a bill');
   console.log(' ok edit confirm, bills unchanged', before);
 });
+step('index edit write failure keeps form and does not report success', () => {
+  const p = mount('index');
+  const cats = S.getCategories(), accs = S.getAccounts();
+  const bill = S.addBill({
+    type: 'expense', amount: 1234, category_id: cats[0].id, account_id: accs[0].id,
+    date: '2026-11-14', time: '09:51', note: '首页编辑写失败', tags: [],
+  });
+  p.applyBill.call(p, bill, true);
+  p.setData({ amountStr: '20.00', amountText: '20.00', amountFen: 2000, note: '改到一半' });
+  p.save.call(p);
+  if (!p.data.confirmSheet) throw new Error('edit confirm not shown');
+  const orig = global.wx.setStorageSync;
+  let failed = false;
+  global.wx.setStorageSync = function (k, v) {
+    if (k === S.K.bills && !failed) { failed = true; throw new Error('quota exceeded'); }
+    return orig(k, v);
+  };
+  try { p.confirmSave.call(p); } finally { global.wx.setStorageSync = orig; }
+  const still = S.getBills().find((b) => b.id === bill.id);
+  if (still.amount !== 1234 || still.note !== '首页编辑写失败') throw new Error('write failure changed the bill');
+  if (p.data.confirmSheet) throw new Error('confirm sheet should be closed after failure');
+  if (!p.data.isEdit || p.data.editId !== bill.id) throw new Error('edit state lost after failure');
+  if (p.data.amountStr !== '20.00' || p.data.note !== '改到一半') throw new Error('form cleared after failure');
+  const t = toasts[toasts.length - 1];
+  if (!t || /已更新/.test(String(t.title))) throw new Error('write failure reported as success');
+
+  // 恢复写能力后重试，仍应正常保存
+  p.save.call(p);
+  p.confirmSave.call(p);
+  const after = S.getBills().find((b) => b.id === bill.id);
+  if (after.amount !== 2000 || after.note !== '改到一半') throw new Error('retry did not save');
+  S.removeBill(bill.id);
+  console.log(' ok edit write failure keeps draft, retry saves');
+});
 step('bills unified filter + list', () => {
   const p = pages.bills;
   p.openFilterSheet.call(p);
@@ -3441,6 +3475,111 @@ step('1.2.5 note info icon: open / close / 定位', () => {
   if (!/z-index:\s*200/.test(css)) throw new Error('说明层 z-index 必须高于弹层（61）');
   if (/translateY/.test(css)) throw new Error('说明层不要用位移（与全站弹层口径一致）');
   console.log(' ok note info icon: open/close wired, fixed + above sheet, no transform');
+});
+
+step('1.2.6: 编辑写失败保留草稿、导入整体回滚/撤销、健康页报真实异常数', () => {
+  S.applySeed(DEMO.buildDemo());
+  S.clearUndo();
+  const FMT = require(path.join(root, 'utils/format'));
+  const cats = S.getCategories(), accs = S.getAccounts();
+  const cat = cats.find((c) => c.type === 'expense'), acc = accs[0];
+  const bill = S.addBill({
+    type: 'expense', amount: 2500, category_id: cat.id, account_id: acc.id,
+    date: FMT.today(), note: '原始备注', tags: [],
+  });
+
+  // 账单页就地编辑：写失败只关确认层，编辑表单和草稿必须原样保留
+  const bp = mount('bills');
+  bp.refresh();
+  bp.editBill({ currentTarget: { dataset: { id: bill.id } } });
+  bp.editOnNote({ detail: { value: '失败的修改' } });
+  bp.saveEdit();
+  if (!bp.data.editConfirm) throw new Error('账单编辑没有进入确认层');
+  const orig = global.wx.setStorageSync;
+  let failedOnce = false;
+  global.wx.setStorageSync = function (k, v) {
+    if (k === S.K.bills && !failedOnce) { failedOnce = true; throw new Error('quota exceeded'); }
+    return orig(k, v);
+  };
+  const nToast = toasts.length;
+  try { bp.confirmEdit(); } finally { global.wx.setStorageSync = orig; }
+  if (!failedOnce) throw new Error('没有模拟到账单写入失败');
+  if (!bp.data.editSheet) throw new Error('写失败后编辑弹层被关掉了，用户草稿丢失');
+  if (!bp.data.edit || bp.data.edit.note !== '失败的修改') throw new Error('写失败后编辑草稿被清空');
+  const untouched = S.getBills().find((b) => b.id === bill.id);
+  if (!untouched || untouched.note !== '原始备注' || untouched.amount !== 2500) throw new Error('写失败却改了账单');
+  const failToast = toasts[nToast];
+  if (!failToast || /已更新/.test(String(failToast.title))) throw new Error('编辑写失败仍提示已更新');
+  bp.saveEdit();
+  bp.confirmEdit();
+  if (bp.data.editSheet) throw new Error('重试成功后编辑弹层没关');
+  if (S.getBills().find((b) => b.id === bill.id).note !== '失败的修改') throw new Error('重试没有保存');
+  S.removeBill(bill.id);
+
+  // Excel 导入：中途写失败必须整体回滚（分类/账户一起退），成功时只留一条检查点
+  const stamp = String(Date.now());
+  const newCat = '回滚测试分类' + stamp;
+  const newAcc = '回滚测试账户' + stamp;
+  const head = EB.COLUMNS.map((c) => c.label).join('\t');
+  clipboard = head + '\n2026-11-12\t10:00\t支出\t12.5\t' + newCat + '\t' + newAcc + '\t\t回滚导入\trollback_' + stamp + '\n';
+  const imp = mount('mine');
+  imp.importExcelText.call(imp);
+  if (!imp.data.importSheet || imp.data.importValid !== 1) throw new Error('导入预览没准备好：' + imp.data.importValid);
+  const billsBefore = S.getBills().length, undoBefore = S.getUndo().length;
+  const orig2 = global.wx.setStorageSync;
+  let billsWriteFailed = false;
+  global.wx.setStorageSync = function (k, v) {
+    if (k === S.K.bills && !billsWriteFailed) { billsWriteFailed = true; throw new Error('quota exceeded'); }
+    return orig2(k, v);
+  };
+  try { imp.doImport.call(imp); } finally { global.wx.setStorageSync = orig2; }
+  if (!billsWriteFailed) throw new Error('导入没有触发账单写入失败');
+  const failModal = modals[modals.length - 1];
+  if (!failModal || !/已恢复/.test(String(failModal.content))) throw new Error('导入写失败没有说清已回滚');
+  if (S.getBills().length !== billsBefore) throw new Error('导入写失败留下了账单');
+  if (S.getCategories().some((c) => c.name === newCat)) throw new Error('导入写失败留下了新分类');
+  if (S.getAccounts().some((a) => a.name === newAcc)) throw new Error('导入写失败留下了新账户');
+  if (S.getUndo().length !== undoBefore) throw new Error('导入写失败留下了假撤销日志');
+
+  // 成功路径：只记一条检查点，撤销一次连新建分类/账户一起退回
+  imp.importExcelText.call(imp);
+  if (!imp.data.importSheet || imp.data.importValid !== 1) throw new Error('回滚后重新预览失败');
+  imp.doImport.call(imp);
+  if (S.getBills().length !== billsBefore + 1) throw new Error('导入成功但没有写入账单');
+  if (!S.getCategories().some((c) => c.name === newCat)) throw new Error('导入没有新建分类');
+  if (S.getUndo().length !== undoBefore + 1) throw new Error('一次导入应只留一条撤销记录，实际 ' + S.getUndo().length);
+  const undoInfo = S.undoInfo();
+  if (undoInfo.op !== 'checkpoint' || !/导入/.test(undoInfo.label)) throw new Error('导入撤销记录不对：' + JSON.stringify(undoInfo));
+  const undone = S.undoLast();
+  if (!undone.ok) throw new Error('导入撤销失败：' + undone.message);
+  if (S.getBills().length !== billsBefore) throw new Error('撤销导入没有退回账单');
+  if (S.getCategories().some((c) => c.name === newCat)) throw new Error('撤销导入没有退回新建分类');
+  if (S.getAccounts().some((a) => a.name === newAcc)) throw new Error('撤销导入没有退回新建账户');
+  if (S.getUndo().length !== undoBefore) throw new Error('撤销导入后日志没弹掉');
+
+  // 删除文案：单笔删除也能撤销，不能再写「不能恢复」
+  const billsSrc = fs.readFileSync(path.join(root, 'pages/bills/bills.js'), 'utf8');
+  if (/删除后不能恢复/.test(billsSrc)) throw new Error('单笔删除仍在说不能恢复');
+  if (!/撤销上一步/.test(billsSrc)) throw new Error('单笔删除没有提示可撤销');
+
+  // 健康页：页面只渲染前 8 条，但提示必须用真实总数
+  const many = [];
+  for (let i = 0; i < 10; i++) {
+    many.push({
+      id: 'bad_' + i, type: 'expense', amount: 100, category_id: 'missing_cat',
+      account_id: 'missing_acc', date: '2026-11-01', time: '10:00:00', tags: [],
+    });
+  }
+  mem[S.K.bills] = many;
+  const hp = mount('health');
+  hp.runCheck();
+  const healthToast = toasts[toasts.length - 1];
+  if (!/发现 20 处异常/.test(String(healthToast.title))) {
+    throw new Error('健康页异常总数少报：' + String(healthToast.title));
+  }
+  S.applySeed(DEMO.buildDemo());
+  S.clearUndo();
+  console.log(' ok edit draft kept on failure, import atomic + single undo, health count real');
 });
 
 setTimeout(() => {
