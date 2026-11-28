@@ -17,10 +17,12 @@ Page({
     this.setData({ statusBarPx: h });
   },
 
-  goLedger() { wx.switchTab({ url: M.LEDGER_HOME }); },
+  goLedger() { M.mark('ledger'); wx.switchTab({ url: M.LEDGER_HOME }); },
   goWorklog() {
     if (!this.data.worklogEnabled) return;
+    M.mark('worklog');
     wx.navigateTo({ url: M.WORKLOG_HOME });
   },
-  goProfile() { wx.navigateTo({ url: M.PROFILE }); },
+  // 「我的」已是原生 tab 页，只能用 switchTab（navigateTo 到 tab 页会被微信拒绝）
+  goProfile() { wx.switchTab({ url: M.PROFILE }); },
 });

@@ -35,7 +35,7 @@
       <view class="section">
         <view class="section-head"><view class="page-head-row"><text class="section-title">本机模板</text><note title="补记与日期规则">
           <view class="note-para">新建模板从今天起算到期，下一个周期才提醒，不会倒补历史账单。</view>
-          <view class="note-para">补记是一次整体操作，可以用「我的 → 撤销上一步」整批撤回。</view>
+          <view class="note-para">补记是一次整体操作，可以用「管理 → 撤销上一步」整批撤回。</view>
           <view class="note-para">金额单位为元；每月 29/30/31 日遇到小月会自动落到月末。</view>
           <view class="note-para">停用的模板不参与补记，已经记下的账单不受影响。</view>
           <view class="note-para">模板只存这台手机，随当前账号的账本隔离，不上传、不联网、不设置后台提醒。</view>

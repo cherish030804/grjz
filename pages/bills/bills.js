@@ -505,7 +505,7 @@ Page(KB.withKeyboard({
     if (bill.pair_id) {
       wx.showModal({
         title: '这是一笔账户间转账',
-        content: '转账由一进一出两条组成，单条修改会让两边对不上。请到「我的 → 账户间转账」里整对删除后重记。',
+        content: '转账由一进一出两条组成，单条修改会让两边对不上。请到「管理 → 账户间转账」里整对删除后重记。',
         showCancel: false, confirmText: '知道了',
       });
       return;
@@ -635,7 +635,7 @@ Page(KB.withKeyboard({
     const isPair = !!(bill && bill.pair_id);
     wx.showModal({
       title: isPair ? '删掉这笔转账？' : '删掉这一笔？',
-      content: isPair ? '转出与转入两条会一起删除，可以用「撤销上一步」找回。' : '删除后可以在「我的 → 撤销上一步」找回（最近 20 步内）。',
+      content: isPair ? '转出与转入两条会一起删除，可以用「撤销上一步」找回。' : '删除后可以在「管理 → 撤销上一步」找回（最近 20 步内）。',
       confirmText: '删除', confirmColor: '#CF4327',
       success(res) {
         if (!res.confirm) return;

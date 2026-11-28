@@ -253,7 +253,7 @@ function updateProfile(patch) {
   return { ok: true, profile: p };
 }
 
-// 「我的」页的展示数据。当前身份的笔数取活跃账本（最准确），
+// 「管理」页的展示数据。当前身份的笔数取活跃账本（最准确），
 // 其它身份取各自存档，不会因为切换后还没重新存档而显示旧数字。
 function describe() {
   const st = state();

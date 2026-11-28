@@ -52,6 +52,12 @@
       },
       {
         "pagePath": "pages/mine/mine",
+        "text": "管理",
+        "iconPath": "assets/tab/manage.png",
+        "selectedIconPath": "assets/tab/manage-on.png"
+      },
+      {
+        "pagePath": "pages/profile/profile",
         "text": "我的",
         "iconPath": "assets/tab/mine.png",
         "selectedIconPath": "assets/tab/mine-on.png"

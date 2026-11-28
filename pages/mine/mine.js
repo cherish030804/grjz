@@ -11,8 +11,6 @@ const RU = require('../../utils/rules');
 const RC = require('../../utils/recurring');
 const T = require('../../utils/transfer');
 const V = require('../../utils/version');
-const M = require('../../utils/app-modes');
-
 const PATHS = {
   accounts: '/pages/accounts/accounts',
   categories: '/pages/categories/categories',
@@ -37,7 +35,6 @@ Page(KB.withKeyboard({
     budgetText: '未设置', ocrStatus: '未配置', ocrEndpoint: '', ocrSheet: false,
     hasPwd: false, undoAvailable: false, undoLabel: '', healthText: '查看',
     versionText: V.TEXT,
-    switchEntry: M.WORKLOG_ENABLED,
     dueCount: 0, transferCount: 0,
     // 校验密码（清空前）
     pwdSheet: false, pwdInput: '', pwdLen: 0, pwdError: '',
@@ -221,8 +218,6 @@ Page(KB.withKeyboard({
   goBudget() { wx.navigateTo({ url: PATHS.budget }); },
   goOcr() { wx.navigateTo({ url: PATHS.ocr }); },
   goAbout() { wx.navigateTo({ url: PATHS.about }); },
-  goLauncher() { wx.navigateTo({ url: M.LAUNCHER }); },
-  goProfile() { wx.navigateTo({ url: M.PROFILE }); },
 
   openOcrConfig() { this.setData({ ocrSheet: true, pwdSheet: false, pwdSetSheet: false }); },
   closeOcrConfig() { this.setData({ ocrSheet: false }); },
@@ -982,7 +977,7 @@ Page(KB.withKeyboard({
       wx.showModal({
         title: '导入失败',
         content: (res && res.message ? res.message + '\n\n' : '')
-          + (res && res.rolledBack ? '已恢复到导入前的账本。' : '回滚未完成；可到「我的 → 撤销上一步」再试一次恢复导入前的账本。'),
+          + (res && res.rolledBack ? '已恢复到导入前的账本。' : '回滚未完成；可到「管理 → 撤销上一步」再试一次恢复导入前的账本。'),
         showCancel: false,
       });
       this.refresh();

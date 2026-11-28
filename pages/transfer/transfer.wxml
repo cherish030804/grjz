@@ -21,7 +21,7 @@
           <text class="grow body">{{item.name}}</text>
           <text class="body num">¥{{item.balanceText}}</text>
         </view>
-        <view wx:if="{{!accounts.length}}" class="empty-inline">还没有账户。先到「我的 → 账户管理」里建两个账户，才能记转账。</view>
+        <view wx:if="{{!accounts.length}}" class="empty-inline">还没有账户。先到「管理 → 账户管理」里建两个账户，才能记转账。</view>
       </view>
       <button class="btn-primary rules-btn" bindtap="openEditor" aria-label="记一笔转账">＋ 记一笔转账</button>
       <button class="btn-secondary rules-btn" bindtap="goAccounts">管理账户</button>

@@ -28,13 +28,13 @@
 
     <view class="card about-card">
       <text class="section-title">数据存在哪</text>
-      <text class="body about-text">账单、分类、标签、账户和预算都写在这台手机的微信本地存储里。卸载微信、清理小程序数据或更换手机都会丢失，重要账本请在「我的」里导出 JSON 备份。</text>
+      <text class="body about-text">账单、分类、标签、账户和预算都写在这台手机的微信本地存储里。卸载微信、清理小程序数据或更换手机都会丢失，重要账本请在「管理」里导出 JSON 备份。</text>
       <text class="body about-text">金额以「分」为单位存整数，展示时才换算成元，避免小数相加的误差。</text>
     </view>
 
     <view class="card about-card">
       <text class="section-title">截图识别的边界</text>
-      <text class="body about-text">小程序本身不提供通用 OCR。默认用本地正则解析你粘贴或接口返回的文字；要直接上传图片识别，需要在「我的 → OCR 接口」配置自己的服务，并在小程序后台登记 request 合法域名。</text>
+      <text class="body about-text">小程序本身不提供通用 OCR。默认用本地正则解析你粘贴或接口返回的文字；要直接上传图片识别，需要在「管理 → OCR 接口」配置自己的服务，并在小程序后台登记 request 合法域名。</text>
     </view>
     <view class="page-tail"></view>
   </view>

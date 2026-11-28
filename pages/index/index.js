@@ -446,7 +446,7 @@ Page(KB.withKeyboard({
     const note = applied.draft.note || d.note;
     if (applied.matched) S.setRules(RU.bumpHit(rules, applied.matched.id));
     if (!categoryId) { wx.showToast({ title: '先选一个分类', icon: 'none' }); return; }
-    if (!accountId) { wx.showToast({ title: '先在「我的」里建一个账户', icon: 'none' }); return; }
+    if (!accountId) { wx.showToast({ title: '先在「管理」里建一个账户', icon: 'none' }); return; }
 
     const payload = {
       type: d.type, amount: fen, category_id: categoryId,

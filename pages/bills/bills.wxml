@@ -205,7 +205,7 @@
         <text class="sheet-title">编辑这笔账单</text>
         <note title="这次修改会影响什么">
           <view class="note-para">只改这一笔，不会影响记账页正在填的内容。</view>
-          <view class="note-para">保存后可以在「我的 → 撤销上一步」还原。</view>
+          <view class="note-para">保存后可以在「管理 → 撤销上一步」还原。</view>
         </note>
       </view>
       <text class="sheet-action" bindtap="saveEdit">保存</text>
@@ -239,7 +239,7 @@
       <view class="tag-wrap" wx:if="{{edit.tags.length}}">
         <view wx:for="{{edit.tags}}" wx:key="id" class="chip tag-chip {{item.selected ? 'is-on' : ''}}" data-id="{{item.id}}" bindtap="editToggleTag">{{item.name}}</view>
       </view>
-      <view class="sheet-note" wx:else>这一套还没有标签，可在「我的 → 规则与模板」或标签管理里新增。</view>
+      <view class="sheet-note" wx:else>这一套还没有标签，可在「管理 → 规则与模板」或标签管理里新增。</view>
 
       <text class="field-label field-gap">日期与时间</text>
       <view class="edit-time-row">

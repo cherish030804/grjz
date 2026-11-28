@@ -1,4 +1,4 @@
-<view class="me enter" style="padding-top: {{statusBarPx}}px">
+<view class="me" style="padding-top: {{statusBarPx}}px">
   <view class="me-top">
     <view class="me-mark"><view class="me-dot mint"></view><view class="me-dot steel"></view></view>
     <text class="me-kicker">一个小程序 · 两本账</text>
@@ -9,17 +9,20 @@
     <text class="me-sub">两本账各自独立，随时切换，互不打扰</text>
   </view>
 
-  <text class="me-label">切换应用</text>
+  <view class="me-label-row">
+    <text class="me-label">切换应用</text>
+    <text class="me-label-hint">点卡片进入另一本账</text>
+  </view>
   <view class="me-cards">
     <view wx:for="{{apps}}" wx:key="key"
-          class="me-card {{item.key}} {{item.key === 'worklog' && !worklogEnabled ? 'is-off' : ''}}"
-          hover-class="{{item.key === 'worklog' && !worklogEnabled ? 'none' : 'me-hover'}}"
-          hover-stay-time="80" data-key="{{item.key}}" bindtap="onTapApp">
+          class="me-card {{item.key}} {{item.key === 'worklog' && !worklogEnabled ? 'is-off' : ''}} {{currentKey === item.key ? 'is-current' : ''}}"
+          hover-class="me-hover" hover-stay-time="80" data-key="{{item.key}}" bindtap="onTapApp">
       <view class="me-glyph">{{item.glyph}}</view>
       <view class="me-body grow">
         <view class="me-name-row">
           <text class="me-name">{{item.name}}</text>
           <text wx:if="{{item.key === 'worklog' && !worklogEnabled}}" class="me-tag soon-tag">即将开放</text>
+          <text wx:elif="{{currentKey === item.key}}" class="me-tag now-tag">使用中</text>
           <text wx:else class="me-tag {{item.key === 'ledger' ? 'mint-tag' : 'steel-tag'}}">{{item.tag}}</text>
         </view>
         <text class="me-desc">{{item.desc}}</text>
@@ -27,21 +30,21 @@
           <text wx:for="{{item.chips}}" wx:for-item="chip" wx:key="*this" class="me-chip">{{chip}}</text>
         </view>
       </view>
-      <view class="me-arrow">→</view>
+      <view class="me-arrow">›</view>
     </view>
   </view>
 
   <text class="me-label">关于</text>
   <view class="me-rows">
-    <view class="me-row" bindtap="goAbout" hover-class="me-hover" hover-stay-time="80">
+    <view class="me-row" bindtap="goAbout" hover-class="me-row-hover" hover-stay-time="80">
       <text class="me-row-glyph">·</text><text class="me-row-text grow">关于本小程序</text>
       <text class="me-row-note">{{versionText}}</text><text class="me-row-arrow">›</text>
     </view>
-    <view class="me-row" bindtap="goGuide" hover-class="me-hover" hover-stay-time="80">
+    <view class="me-row" bindtap="goGuide" hover-class="me-row-hover" hover-stay-time="80">
       <text class="me-row-glyph">?</text><text class="me-row-text grow">使用说明</text>
       <text class="me-row-arrow">›</text>
     </view>
-    <view class="me-row" bindtap="goLauncher" hover-class="me-hover" hover-stay-time="80">
+    <view class="me-row" bindtap="goLauncher" hover-class="me-row-hover" hover-stay-time="80">
       <text class="me-row-glyph">⊞</text><text class="me-row-text grow">返回应用选择</text>
       <text class="me-row-arrow">›</text>
     </view>
@@ -49,6 +52,5 @@
 
   <view class="me-foot">
     <text class="me-foot-text">数据只存在这台手机 · 两本账互不相通</text>
-    <text class="me-foot-text">{{versionText}} · 本机账本</text>
   </view>
 </view>

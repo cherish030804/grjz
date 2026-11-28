@@ -44,7 +44,7 @@ Page({
     if (bill && bill.pair_id) {
       wx.showModal({
         title: '这是一笔账户间转账',
-        content: '转账由一进一出两条组成，请在「我的 → 账户间转账」里整对管理。',
+        content: '转账由一进一出两条组成，请在「管理 → 账户间转账」里整对管理。',
         showCancel: false, confirmText: '知道了',
       });
       return;

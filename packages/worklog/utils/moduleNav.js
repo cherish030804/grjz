@@ -13,7 +13,8 @@ function go(key) {
 function backToLauncher() {
   wx.reLaunch({ url: '/pages/launcher/launcher' })
 }
+// 「我的」是小程序级 tab 页，只能用 switchTab；reLaunch / navigateTo 到 tab 页都会失败。
 function goProfile() {
-  wx.reLaunch({ url: '/pages/profile/profile' })
+  wx.switchTab({ url: '/pages/profile/profile' })
 }
 module.exports = { go, backToLauncher, goProfile }

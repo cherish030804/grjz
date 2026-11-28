@@ -224,7 +224,7 @@
       <view class="reset-line"><text class="reset-key">清空</text><text class="reset-val">金额、备注、标签、已选分类与账户</text></view>
       <view class="reset-line"><text class="reset-key">恢复</text><text class="reset-val">收支类型回到「支出」，日期时间回到此刻</text></view>
       <view class="reset-line"><text class="reset-key">不影响</text><text class="reset-val">已经记下的账单、分类、账户、标签、预算与周期模板</text></view>
-      <view class="reset-note">这是「重置表单」，不是「清空账本」。想删掉已有账单，请到「我的 → 清空全部数据」。</view>
+      <view class="reset-note">这是「重置表单」，不是「清空账本」。想删掉已有账单，请到「管理 → 清空全部数据」。</view>
       <view class="reset-confirm">
         <view class="reset-check {{resetChecked ? 'is-on' : ''}}" bindtap="toggleResetConfirm">{{resetChecked ? '✓' : ''}}</view>
         <text class="reset-check-text" bindtap="toggleResetConfirm">我已了解，点击「重置」后当前表单内容会被清空</text>

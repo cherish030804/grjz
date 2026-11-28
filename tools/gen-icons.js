@@ -97,6 +97,16 @@ const ICONS = {
     disc(buf, 12 * SC, 7.4 * SC, 3.9 * SC);
     dome(buf, 12, 20.8, 7.2, 7.2, 14.2);
   },
+  // 管理：三条滑杆（设置 / 整理账本数据的语义），与「我的」的人像图标明确区分
+  manage(buf) {
+    [[6.2, 15.4], [12, 8.6], [17.8, 13.2]].forEach(function (row) {
+      const y = row[0];
+      const kx = row[1];
+      rect(buf, 3.4, y - 1.25, 17.2, 2.5);
+      clearDisc(buf, kx * SC, y * SC, 3.75 * SC);
+      disc(buf, kx * SC, y * SC, 2.35 * SC);
+    });
+  },
 };
 
 function crc32(buf) {
