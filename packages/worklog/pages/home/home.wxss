@@ -14,28 +14,28 @@
 }
 
 .book-name {
-  font-size: 38rpx;
+  font-size: 36rpx;
   font-weight: 600;
   max-width: 400rpx;
 }
 
 .book-chev {
   font-size: 36rpx;
-  color: #b3bec3;
+  color: #9ba19c;
   margin-left: 8rpx;
   line-height: 1;
 }
 
 .book-date {
   font-size: 24rpx;
-  color: #849198;
+  color: #6d746f;
   margin-top: 8rpx;
   padding-left: 30rpx;
 }
 
 .switch-btn {
   font-size: 24rpx;
-  color: #4f6b7a;
+  color: #2f4858;
   background: #ffffff;
   border: 1rpx solid #e0e8eb;
   border-radius: 24rpx;
@@ -60,17 +60,17 @@
 
 .remind-action {
   font-size: 24rpx;
-  color: #4f6b7a;
+  color: #2f4858;
   font-weight: 500;
   margin-left: 16rpx;
 }
 
 .overview {
-  background: #4f6b7a;
+  background: #2f4858;
   border-radius: 28rpx;
   padding: 32rpx 32rpx 28rpx;
   color: #ffffff;
-  box-shadow: 0 10rpx 30rpx rgba(79, 107, 122, 0.22);
+  box-shadow: 0 10rpx 30rpx rgba(47, 72, 88, 0.22);
 }
 
 .ov-head {
@@ -87,7 +87,7 @@
 }
 
 .ov-hint {
-  font-size: 22rpx;
+  font-size: 24rpx;
   color: rgba(255, 255, 255, 0.62);
 }
 
@@ -110,7 +110,7 @@
 }
 
 .ov-label {
-  font-size: 22rpx;
+  font-size: 24rpx;
   color: rgba(255, 255, 255, 0.66);
   margin-top: 8rpx;
 }
@@ -133,7 +133,7 @@
   background: #ffffff;
   border-radius: 20rpx;
   padding: 24rpx;
-  box-shadow: 0 2rpx 12rpx rgba(38, 50, 56, 0.04);
+  box-shadow: 0 2rpx 12rpx rgba(35, 38, 35, 0.04);
 }
 
 .unit-qty-line {
@@ -144,19 +144,19 @@
 .unit-qty {
   font-size: 44rpx;
   font-weight: 600;
-  color: #263238;
+  color: #232623;
   line-height: 1.1;
 }
 
 .unit-name {
   font-size: 24rpx;
-  color: #5c6b72;
+  color: #6d746f;
   margin-left: 8rpx;
 }
 
 .unit-count {
-  font-size: 22rpx;
-  color: #9aa6ac;
+  font-size: 24rpx;
+  color: #9ba19c;
   margin-top: 8rpx;
 }
 
@@ -167,7 +167,7 @@
 
 .empty-mini-text {
   font-size: 24rpx;
-  color: #9aa6ac;
+  color: #9ba19c;
 }
 
 .quick-main-wrap {
@@ -179,7 +179,7 @@
   border-radius: 22rpx;
   font-size: 32rpx;
   letter-spacing: 1rpx;
-  box-shadow: 0 8rpx 22rpx rgba(79, 107, 122, 0.2);
+  box-shadow: 0 8rpx 22rpx rgba(47, 72, 88, 0.2);
 }
 
 .quick-row {
@@ -197,7 +197,7 @@
   align-items: center;
   justify-content: center;
   font-size: 26rpx;
-  color: #5c6b72;
+  color: #6d746f;
   border: 1rpx solid #edf1f3;
 }
 
@@ -205,7 +205,7 @@
   display: flex;
   align-items: center;
   padding: 24rpx 0;
-  border-bottom: 1rpx solid #eef2f4;
+  border-bottom: 1rpx solid #e8ece8;
 }
 
 .rec-row:last-child {
@@ -224,7 +224,7 @@
 
 .rec-project {
   font-size: 24rpx;
-  color: #849198;
+  color: #6d746f;
   margin-left: 12rpx;
   max-width: 300rpx;
 }
@@ -232,8 +232,8 @@
 .rec-sub {
   display: flex;
   align-items: center;
-  font-size: 22rpx;
-  color: #9aa6ac;
+  font-size: 24rpx;
+  color: #9ba19c;
   margin-top: 8rpx;
 }
 
@@ -253,14 +253,14 @@
 }
 
 .rec-qty-num {
-  font-size: 34rpx;
+  font-size: 32rpx;
   font-weight: 600;
-  color: #263238;
+  color: #232623;
 }
 
 .rec-qty-unit {
-  font-size: 22rpx;
-  color: #849198;
+  font-size: 24rpx;
+  color: #6d746f;
   margin-left: 6rpx;
 }
 
@@ -273,7 +273,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 20rpx 0;
-  border-bottom: 1rpx solid #f2f5f6;
+  border-bottom: 1rpx solid #f4f5f3;
 }
 
 .status-row:last-of-type {
@@ -282,20 +282,20 @@
 
 .status-label {
   font-size: 26rpx;
-  color: #5c6b72;
+  color: #6d746f;
 }
 
 .status-value {
   font-size: 26rpx;
-  color: #263238;
+  color: #232623;
 }
 
 .status-note {
-  font-size: 22rpx;
-  color: #9aa6ac;
+  font-size: 24rpx;
+  color: #9ba19c;
   line-height: 1.7;
   margin-top: 12rpx;
-  background: #f7f9fa;
+  background: #fafbf9;
   border-radius: 12rpx;
   padding: 16rpx;
 }

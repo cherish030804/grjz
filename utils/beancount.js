@@ -147,7 +147,7 @@ function archivedNote(meta) {
 
 function toBeancount(entries, meta) {
   const lines = [
-    '; 分厘 · 纯文本账本（Beancount）',
+    '; 简易分厘记账 · 纯文本账本（Beancount）',
     '; 生成于本机 ' + meta.generated_at + '，不含账号标识，未联网',
     '; 账单 ' + meta.billCount + ' 笔 / 分录 ' + entries.length + ' 条' + (meta.unknownAccounts ? ' / 未知账户 ' + meta.unknownAccounts + ' 笔' : '') + archivedNote(meta),
   ];
@@ -165,7 +165,7 @@ function toBeancount(entries, meta) {
 
 function toLedger(entries, meta) {
   const lines = [
-    '; 分厘 · 纯文本账本（ledger / hledger）',
+    '; 简易分厘记账 · 纯文本账本（ledger / hledger）',
     '; 生成于本机 ' + meta.generated_at + '，不含账号标识，未联网',
     '; 账单 ' + meta.billCount + ' 笔 / 分录 ' + entries.length + ' 条' + archivedNote(meta),
   ];

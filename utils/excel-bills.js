@@ -37,7 +37,7 @@ const SOURCE_HINTS = [
   { source: 'alipay', name: '支付宝', words: ['支付宝', '交易订单号', '商家订单号', '收/付款方式'] },
   { source: 'jd', name: '京东', words: ['京东', '京东金融'] },
   { source: 'bank', name: '银行流水', words: ['交易余额', '账户余额', '借方发生额', '贷方发生额'] },
-  { source: 'fenli', name: '分厘自有格式', words: ['记录id'] },
+  { source: 'fenli', name: '简易分厘记账自有格式', words: ['记录id'] },
 ];
 
 const RANGES = [

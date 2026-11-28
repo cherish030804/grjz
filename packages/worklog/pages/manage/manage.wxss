@@ -7,8 +7,10 @@
   padding: 28rpx;
   position: relative;
   overflow: hidden;
-  box-shadow: 0 2rpx 12rpx rgba(38, 50, 56, 0.04);
+  box-shadow: 0 2rpx 12rpx rgba(35, 38, 35, 0.04);
+  transition: opacity 120ms ease;
 }
+.book-card-hover { opacity: 0.88; }
 
 .book-bar {
   width: 8rpx;
@@ -29,15 +31,15 @@
 }
 
 .book-title {
-  font-size: 34rpx;
+  font-size: 32rpx;
   font-weight: 600;
   max-width: 380rpx;
 }
 
 .book-tag {
   font-size: 20rpx;
-  color: #4f6b7a;
-  background: rgba(79, 107, 122, 0.08);
+  color: #2f4858;
+  background: rgba(47, 72, 88, 0.08);
   border-radius: 8rpx;
   padding: 6rpx 12rpx;
   margin-left: 14rpx;
@@ -45,14 +47,14 @@
 }
 
 .book-sub {
-  font-size: 22rpx;
-  color: #849198;
+  font-size: 24rpx;
+  color: #6d746f;
   margin-top: 10rpx;
 }
 
 .book-arrow {
   font-size: 36rpx;
-  color: #c6d0d5;
+  color: #d5dbd6;
   margin-left: 12rpx;
 }
 
@@ -60,8 +62,11 @@
   display: flex;
   align-items: center;
   padding: 26rpx 0;
-  border-bottom: 1rpx solid #eef2f4;
+  border-bottom: 1rpx solid #e8ece8;
+  transition: background 120ms ease;
 }
+
+.entry-hover { background: #f5f8f9; }
 
 .entry:last-child {
   border-bottom: none;
@@ -71,8 +76,8 @@
   width: 68rpx;
   height: 68rpx;
   border-radius: 18rpx;
-  background: #eef3f5;
-  color: #4f6b7a;
+  background: #eef2f4;
+  color: #2f4858;
   font-size: 26rpx;
   display: flex;
   align-items: center;
@@ -90,32 +95,32 @@
 
 .entry-title {
   font-size: 30rpx;
-  color: #263238;
+  color: #232623;
 }
 
 .entry-sub {
-  font-size: 22rpx;
-  color: #9aa6ac;
+  font-size: 24rpx;
+  color: #9ba19c;
   margin-top: 6rpx;
 }
 
 .entry-count {
   font-size: 26rpx;
-  color: #849198;
+  color: #6d746f;
   margin-right: 10rpx;
   flex: none;
 }
 
 .entry-arrow {
   font-size: 32rpx;
-  color: #c6d0d5;
+  color: #d5dbd6;
   flex: none;
 }
 
 .foot-note {
   text-align: center;
-  font-size: 22rpx;
-  color: #b3bec3;
+  font-size: 24rpx;
+  color: #9ba19c;
   margin-top: 48rpx;
 }
 

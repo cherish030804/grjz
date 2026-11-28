@@ -17,8 +17,8 @@
 }
 
 .search-icon {
-  font-size: 22rpx;
-  color: #a9b8bf;
+  font-size: 24rpx;
+  color: #b6bbb7;
   margin-right: 12rpx;
 }
 
@@ -30,7 +30,7 @@
 
 .search-clear {
   font-size: 36rpx;
-  color: #b3bec3;
+  color: #9ba19c;
   padding: 0 8rpx;
   line-height: 1;
 }
@@ -43,12 +43,12 @@
   display: flex;
   align-items: center;
   font-size: 26rpx;
-  color: #5c6b72;
+  color: #6d746f;
   position: relative;
 }
 
 .filter-btn-active {
-  background: #4f6b7a;
+  background: #2f4858;
   color: #ffffff;
 }
 
@@ -56,7 +56,7 @@
   min-width: 30rpx;
   height: 30rpx;
   border-radius: 15rpx;
-  background: #c0503f;
+  background: #cf4327;
   color: #ffffff;
   font-size: 20rpx;
   line-height: 30rpx;
@@ -88,12 +88,12 @@
 
 .list-total {
   font-size: 24rpx;
-  color: #849198;
+  color: #6d746f;
 }
 
 .list-range {
   font-size: 24rpx;
-  color: #a9b8bf;
+  color: #b6bbb7;
 }
 
 .rec-list {
@@ -106,7 +106,7 @@
   display: flex;
   align-items: center;
   padding: 26rpx 0;
-  border-bottom: 1rpx solid #eef2f4;
+  border-bottom: 1rpx solid #e8ece8;
 }
 
 .rec-item:last-child {
@@ -123,13 +123,13 @@
 
 .rec-day {
   font-size: 28rpx;
-  color: #5c6b72;
+  color: #6d746f;
   font-weight: 500;
 }
 
 .rec-week {
   font-size: 20rpx;
-  color: #a9b8bf;
+  color: #b6bbb7;
   margin-top: 4rpx;
 }
 
@@ -146,13 +146,13 @@
 .rec-name {
   font-size: 30rpx;
   font-weight: 500;
-  color: #263238;
+  color: #232623;
   flex: none;
 }
 
 .rec-proj {
   font-size: 24rpx;
-  color: #849198;
+  color: #6d746f;
   margin-left: 12rpx;
   max-width: 320rpx;
 }
@@ -165,8 +165,8 @@
 }
 
 .rec-time {
-  font-size: 22rpx;
-  color: #9aa6ac;
+  font-size: 24rpx;
+  color: #9ba19c;
   margin-right: 12rpx;
 }
 
@@ -176,8 +176,8 @@
 }
 
 .rec-remark {
-  font-size: 22rpx;
-  color: #a9b8bf;
+  font-size: 24rpx;
+  color: #b6bbb7;
   flex: 1;
   min-width: 0;
 }
@@ -190,14 +190,14 @@
 }
 
 .rec-qty {
-  font-size: 34rpx;
+  font-size: 32rpx;
   font-weight: 600;
-  color: #263238;
+  color: #232623;
 }
 
 .rec-unit {
-  font-size: 22rpx;
-  color: #849198;
+  font-size: 24rpx;
+  color: #6d746f;
   margin-left: 6rpx;
 }
 

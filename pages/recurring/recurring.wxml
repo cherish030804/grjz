@@ -45,7 +45,7 @@
             <view class="grow">
               <view class="row between">
                 <text class="h3">{{item.name}}</text>
-                <text class="badge {{item.enabled ? 'badge-mint' : 'badge-line'}}" data-id="{{item.id}}" bindtap="toggleRow" aria-label="启用或停用模板">{{item.enabled ? '启用' : '停用'}}</text>
+                <text class="badge {{item.enabled ? 'badge-accent' : 'badge-line'}}" data-id="{{item.id}}" bindtap="toggleRow" aria-label="启用或停用模板">{{item.enabled ? '启用' : '停用'}}</text>
               </view>
               <text class="small muted">{{item.typeText}} · ¥{{item.amountText}} · {{item.cadenceText}}</text>
               <text class="small muted">{{item.categoryText}} · {{item.accountText}}</text>

@@ -3,7 +3,7 @@
   <!-- 深色金额面板：全站唯一的高光面（压缩版，为常驻字段让出高度） -->
   <view class="hero">
     <view class="hero-top row between">
-      <text class="hero-brand">分厘 · 记一笔</text>
+      <text class="hero-brand">简易分厘记账 · 记一笔</text>
       <view class="hero-tools">
         <view class="ocr-link" bindtap="goOcr" aria-label="截图识别">截图识别<text class="ocr-arrow">↗</text></view>
         <view class="reset-link" bindtap="openReset" aria-label="重置记账数据">重置</view>

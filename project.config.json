@@ -1,5 +1,5 @@
 {
-  "description": "分厘 · 个人记账小程序（v1 本地存储）",
+  "description": "简易分厘记账 · 个人记账小程序（v1 本地存储）",
   "packOptions": {
     "ignore": [
       {
@@ -28,6 +28,14 @@
       },
       {
         "value": "README.md",
+        "type": "file"
+      },
+      {
+        "value": "project.private.config.json",
+        "type": "file"
+      },
+      {
+        "value": ".wbapp_S4BuoHwarePYtgWkPB1U5o.genie",
         "type": "file"
       }
     ],
@@ -59,7 +67,7 @@
   },
   "compileType": "miniprogram",
   "appid": "touristappid",
-  "projectname": "fenli-ledger",
+  "projectname": "简易分厘记账",
   "miniprogramRoot": "./",
   "simulatorPluginLibVersion": {},
   "editorSetting": {}

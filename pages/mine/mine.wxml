@@ -37,7 +37,7 @@ module.exports = { mask: mask };
     </view>
 
     <view class="mine-brand">
-      <text class="h2">分厘</text>
+      <text class="h2">简易分厘记账</text>
       <text class="small muted">账本只存在这台手机的微信里，不上传</text>
     </view>
 
@@ -102,7 +102,7 @@ module.exports = { mask: mask };
       <text class="section-title">关于</text>
       <view class="menu-card card">
         <view class="menu-row" bindtap="goGuide"><text class="menu-glyph">?</text><text class="menu-text grow">使用说明</text><text class="menu-note">周期 / 转账 / 历史名字</text><text class="legend-arrow">›</text></view>
-        <view class="menu-row" bindtap="goAbout"><text class="menu-glyph">·</text><text class="menu-text grow">关于分厘</text><text class="menu-note">{{versionText}}</text><text class="legend-arrow">›</text></view>
+        <view class="menu-row" bindtap="goAbout"><text class="menu-glyph">·</text><text class="menu-text grow">关于简易分厘记账</text><text class="menu-note">{{versionText}}</text><text class="legend-arrow">›</text></view>
       </view>
     </view>
     <view class="page-tail"></view>
@@ -274,7 +274,7 @@ module.exports = { mask: mask };
     <view class="note-para">导入是追加写入，不会覆盖现有账单，只会写进当前账号的账本。</view>
     <view class="note-para">默认按「记录ID」/ 交易单号精确跳过；内容相同的按本机已有条数逐笔抵扣，同日多笔相同消费不会被误吞。</view>
     <view class="note-para">日期 / 时间会统一转成账单格式：表格里的「2026-11-14 + 09:51」存成「2026-11-14 09:51:00」，界面显示「09:51」，导出时仍写「09:51」。斜杠 / 中文日期、8 位连写、Excel 日期序列号与时间小数、10.00、纯整点 10、09时51分、上午下午等都能识别，建议统一写成 10:00。看不懂的日期整行列为无效；时间留空或看不懂会暂按 12:00 补，并在上方列出行号。</view>
-    <view class="note-para">微信 / 支付宝导出的账单通常是加密压缩包，部分 CSV 为 GBK 编码。请先解压，用 Excel / WPS 另存为 .xlsx（UTF-8）再选进来；分厘不内置解密与 GBK 码表。</view>
+    <view class="note-para">微信 / 支付宝导出的账单通常是加密压缩包，部分 CSV 为 GBK 编码。请先解压，用 Excel / WPS 另存为 .xlsx（UTF-8）再选进来；简易分厘记账不内置解密与 GBK 码表。</view>
     <view class="note-para">若「导入 Excel」点开后没有文件选择器（部分电脑端环境如此），改用「粘贴表格导入」：复制含表头的数据区域即可。</view>
   </note></view><text class="sheet-close" bindtap="closeImport">取消</text></view>
   <scroll-view class="sheet-body" scroll-y>

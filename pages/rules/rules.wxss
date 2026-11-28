@@ -8,7 +8,7 @@
 .rule-row .small { display: block; margin-top: 8rpx; }
 .rule-row .tiny { display: block; margin-top: 6rpx; }
 .rule-actions { display: flex; flex-direction: row; flex-shrink: 0; margin-left: var(--s2); }
-.rule-act { font-size: 24rpx; color: var(--mint-deep); padding: 12rpx 14rpx; }
+.rule-act { font-size: 24rpx; color: var(--accent-deep); padding: 12rpx 14rpx; }
 .rule-act:active { opacity: 0.6; }
 .empty-inline { font-size: 26rpx; color: var(--muted); line-height: 1.7; padding: var(--s3) 0; }
 .field-pick { height: 88rpx; line-height: 88rpx; background: var(--surface); border: 1rpx solid var(--line-soft); border-radius: var(--r-sm); padding: 0 20rpx; font-size: 28rpx; }

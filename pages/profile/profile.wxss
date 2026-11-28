@@ -1,5 +1,5 @@
 /* 小程序级「我的」：一个页面统管两本账的切换与版本。
-   配色跟随分厘主体系（白底 / 近黑墨 / 薄荷绿），与 launcher 的深色门户形成「外深内浅」的层次；
+   配色跟随简易分厘记账主体系（白底 / 近黑墨 / 石板蓝灰），与 launcher 的深色门户形成「外深内浅」的层次；
    类名统一 me-* 前缀，绝不污染全局与两本账内部的样式。 */
 .me {
   min-height: 100%;
@@ -7,16 +7,16 @@
   box-sizing: border-box;
   display: flex;
   flex-direction: column;
-  background: linear-gradient(180deg, #ecf6ef 0%, #f7faf8 320rpx, #ffffff 560rpx);
+  background: linear-gradient(180deg, #eef2f4 0%, #f8fafb 320rpx, #ffffff 560rpx);
   color: var(--ink, #232623);
 }
 
 .me-top { display: flex; flex-direction: row; align-items: center; margin-top: 28rpx; }
 .me-mark { display: flex; flex-direction: row; margin-right: 14rpx; }
 .me-dot { width: 14rpx; height: 14rpx; border-radius: 7rpx; margin-right: 6rpx; }
-.me-dot.mint { background: var(--mint-deep, #0b4f31); }
+.me-dot.accent { background: var(--accent-deep, #2f4858); }
 .me-dot.steel { background: #7f9bab; }
-.me-kicker { font-size: 22rpx; letter-spacing: 2rpx; color: var(--muted, #6d746f); }
+.me-kicker { font-size: 24rpx; letter-spacing: 2rpx; color: var(--muted, #6d746f); }
 
 .me-hero { margin-top: 56rpx; }
 .me-title { display: block; font-size: 56rpx; font-weight: 600; line-height: 1.2; letter-spacing: -1rpx; }
@@ -25,7 +25,7 @@
 .me-label-row { display: flex; flex-direction: row; align-items: baseline; justify-content: space-between; margin: 56rpx 0 18rpx; }
 .me-label { display: block; margin: 56rpx 0 18rpx; font-size: 24rpx; letter-spacing: 2rpx; color: var(--faint, #767d78); }
 .me-label-row .me-label { margin: 0; }
-.me-label-hint { font-size: 22rpx; color: var(--faint, #767d78); }
+.me-label-hint { font-size: 24rpx; color: var(--faint, #767d78); }
 
 .me-cards { display: flex; flex-direction: column; }
 .me-card {
@@ -33,14 +33,14 @@
   display: flex; flex-direction: row; align-items: center;
   min-height: 200rpx; margin-bottom: 20rpx; padding: 28rpx;
   background: #ffffff; border: 1rpx solid var(--line, rgba(35, 38, 35, 0.11));
-  border-radius: 24rpx; box-sizing: border-box;
+  border-radius: 20rpx; box-sizing: border-box;
   box-shadow: 0 6rpx 22rpx rgba(16, 23, 18, 0.05);
   transition: transform 120ms ease, border-color 120ms ease, box-shadow 120ms ease;
 }
 .me-card.is-current {
-  background: #f6fdf9;
-  border-color: rgba(11, 79, 49, 0.26);
-  box-shadow: 0 8rpx 26rpx rgba(11, 79, 49, 0.08);
+  background: #f4f7fa;
+  border-color: rgba(47, 72, 88, 0.26);
+  box-shadow: 0 8rpx 26rpx rgba(47, 72, 88, 0.08);
 }
 .me-card.is-off { opacity: 0.5; box-shadow: none; }
 .me-hover { transform: scale(0.986); border-color: var(--line-strong, rgba(35, 38, 35, 0.2)); }
@@ -50,26 +50,26 @@
   display: flex; align-items: center; justify-content: center;
   font-size: 44rpx; font-weight: 600; line-height: 1; margin-right: 22rpx;
 }
-.me-card.ledger .me-glyph { background: #e4faee; color: var(--mint-deep, #0b4f31); }
-.me-card.worklog .me-glyph { background: #eaf1f4; color: #4f6b7a; }
+.me-card.ledger .me-glyph { background: #e8eef2; color: var(--accent-deep, #2f4858); }
+.me-card.worklog .me-glyph { background: #eef2f4; color: #2f4858; }
 
 .me-body { display: flex; flex-direction: column; min-width: 0; }
 .me-name-row { display: flex; flex-direction: row; align-items: center; }
-.me-name { font-size: 34rpx; font-weight: 600; line-height: 1.3; }
+.me-name { font-size: 32rpx; font-weight: 600; line-height: 1.3; }
 .me-tag {
   margin-left: 12rpx; padding: 5rpx 12rpx; border-radius: 8rpx;
   font-size: 20rpx; line-height: 1.3; white-space: nowrap;
 }
-.mint-tag { background: rgba(11, 79, 49, 0.07); color: var(--mint-deep, #0b4f31); }
-.steel-tag { background: rgba(79, 107, 122, 0.1); color: #4f6b7a; }
-.now-tag { background: var(--mint-deep, #0b4f31); color: #eafff3; }
+.accent-tag { background: rgba(47, 72, 88, 0.07); color: var(--accent-deep, #2f4858); }
+.steel-tag { background: rgba(47, 72, 88, 0.1); color: #2f4858; }
+.now-tag { background: var(--accent-deep, #2f4858); color: #ffffff; }
 .soon-tag { background: rgba(35, 38, 35, 0.06); color: #767d78; }
 
-.me-desc { margin-top: 8rpx; font-size: 24rpx; line-height: 1.5; color: #5f6b64; }
+.me-desc { margin-top: 8rpx; font-size: 24rpx; line-height: 1.5; color: #6d746f; }
 .me-chips { display: flex; flex-direction: row; flex-wrap: wrap; margin-top: 14rpx; }
 .me-chip {
   padding: 7rpx 14rpx; margin: 0 10rpx 8rpx 0; border-radius: 8rpx;
-  background: var(--surface, #f4f5f3); font-size: 20rpx; line-height: 1.2; color: #5f6b64;
+  background: var(--surface, #f4f5f3); font-size: 20rpx; line-height: 1.2; color: #6d746f;
 }
 .me-card.worklog .me-chip { background: #f2f6f8; }
 
@@ -83,7 +83,7 @@
 .me-rows {
   background: #ffffff;
   border: 1rpx solid var(--line, rgba(35, 38, 35, 0.11));
-  border-radius: 24rpx; padding: 0 24rpx;
+  border-radius: 20rpx; padding: 0 24rpx;
   box-shadow: 0 6rpx 22rpx rgba(16, 23, 18, 0.04);
 }
 .me-row {
@@ -97,19 +97,19 @@
   color: var(--faint, #767d78); margin-right: 10rpx;
 }
 .me-row-text { font-size: 28rpx; }
-.me-row-note { font-size: 22rpx; color: var(--faint, #767d78); margin-right: 10rpx; }
+.me-row-note { font-size: 24rpx; color: var(--faint, #767d78); margin-right: 10rpx; }
 .me-row-arrow { font-size: 30rpx; color: #b6bbb7; }
 
 .me-foot { padding-top: 64rpx; }
 .me-foot-text {
-  display: block; text-align: center; font-size: 22rpx;
+  display: block; text-align: center; font-size: 24rpx;
   line-height: 1.8; color: #9aa19c;
 }
 
 @media (max-width: 340px) {
   .me { padding-left: 24rpx; padding-right: 24rpx; }
   .me-hero { margin-top: 44rpx; }
-  .me-title { font-size: 50rpx; }
+  .me-title { font-size: 48rpx; }
   .me-card { padding: 24rpx; min-height: 188rpx; }
   .me-glyph { width: 82rpx; height: 82rpx; font-size: 40rpx; margin-right: 18rpx; }
   .me-chip:nth-child(3) { display: none; }

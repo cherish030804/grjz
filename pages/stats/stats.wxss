@@ -33,7 +33,7 @@
 .donut-seg { height: 100%; }
 .donut-center { position: absolute; left: 0; right: 0; top: 0; bottom: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; pointer-events: none; }
 .donut-center-label { font-size: 24rpx; color: var(--muted); }
-.donut-center-value { font-size: 38rpx; font-weight: 600; margin-top: 6rpx; }
+.donut-center-value { font-size: 36rpx; font-weight: 600; margin-top: 6rpx; }
 
 .legend-row { display: flex; flex-direction: row; align-items: center; min-height: 76rpx; border-bottom: 1rpx solid var(--line); }
 .legend-row:last-child { border-bottom: none; }
@@ -53,14 +53,14 @@
 .trend-chart { display: flex; flex-direction: row; align-items: flex-end; height: 260rpx; }
 .trend-col { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; height: 100%; }
 .trend-track { flex: 1; width: 100%; display: flex; align-items: flex-end; justify-content: center; }
-.trend-fill { width: 62%; min-height: 2rpx; background: var(--mint-deep); border-radius: 4rpx 4rpx 0 0; }
-.trend-fill.is-today { background: var(--mint); border: 1rpx solid var(--mint-deep); }
+.trend-fill { width: 62%; min-height: 2rpx; background: var(--accent-deep); border-radius: 4rpx 4rpx 0 0; }
+.trend-fill.is-today { background: var(--accent); border: 1rpx solid var(--accent-deep); }
 .trend-label { font-size: 24rpx; color: var(--faint); height: 30rpx; }
 .trend-foot { font-size: 24rpx; color: var(--faint); text-align: center; margin-top: 12rpx; }
 
 .tag-cloud { display: flex; flex-direction: row; flex-wrap: wrap; }
 .tag-cell { width: 50%; padding: 16rpx 0; border-bottom: 1rpx solid var(--line); }
-.tag-name { font-size: 26rpx; font-weight: 600; color: var(--mint-deep); display: block; }
+.tag-name { font-size: 26rpx; font-weight: 600; color: var(--accent-deep); display: block; }
 .tag-meta { font-size: 24rpx; color: var(--muted); display: block; margin-top: 6rpx; }
 
 /* 标签榜的支出 / 收入两个独立分区 */
@@ -88,17 +88,17 @@
 .heat-grid { display: flex; flex-direction: row; flex-wrap: wrap; }
 .heat-cell { width: 14.28%; height: 72rpx; padding: 4rpx; }
 .heat-box { width: 100%; height: 100%; border-radius: var(--r-sm); background: var(--surface-2); display: flex; align-items: center; justify-content: center; }
-.heat-box.level-1 { background: #d8f2e2; }
-.heat-box.level-2 { background: #a1ffcb; }
-.heat-box.level-3 { background: #4bc486; }
-.heat-box.level-4 { background: var(--mint-deep); }
+.heat-box.level-1 { background: #eef2f4; }
+.heat-box.level-2 { background: #dce3e8; }
+.heat-box.level-3 { background: #6d7f8b; }
+.heat-box.level-4 { background: var(--accent-deep); }
 .heat-box.is-today { border: 2rpx solid var(--deep); }
 .heat-day { font-size: 20rpx; color: var(--ink); }
-.heat-box.level-4 .heat-day { color: #ffffff; }
+.heat-box.level-3 .heat-day, .heat-box.level-4 .heat-day { color: #ffffff; }
 .flow-row { display: flex; flex-direction: row; align-items: center; margin-top: 16rpx; }
 .flow-name { width: 140rpx; flex-shrink: 0; font-size: 24rpx; }
 .flow-track { height: 14rpx; background: var(--surface-2); border-radius: 7rpx; overflow: hidden; margin: 0 16rpx; }
-.flow-fill { height: 100%; border-radius: 7rpx; background: var(--mint-deep); }
+.flow-fill { height: 100%; border-radius: 7rpx; background: var(--accent-deep); }
 .flow-fill.is-income { background: var(--income); }
 .flow-val { width: 140rpx; flex-shrink: 0; text-align: right; font-size: 24rpx; }
 .flow-divider { margin: var(--s3) 0; }

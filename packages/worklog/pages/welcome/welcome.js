@@ -97,7 +97,7 @@ Page({
         title: '确认恢复',
         content: '备份包含 ' + s.books + ' 个账本、' + s.records + ' 条工作记录。\n\n将恢复为新账本，不会覆盖任何现有数据。',
         confirmText: '开始恢复',
-        confirmColor: '#4F6B7A',
+        confirmColor: '#2f4858',
         success: function (res) {
           if (!res.confirm) return
           self.doRestore(backup)
@@ -132,6 +132,8 @@ Page({
   },
 
   onRetry() {
+    // 先真正重试初始化，再回到欢迎页；失败状态由 ensure() 自己写入 / 清除。
+    require('../../services/bootstrap').ensure()
     wx.reLaunch({ url: '/packages/worklog/pages/welcome/welcome' })
   }
 })

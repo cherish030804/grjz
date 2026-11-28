@@ -74,7 +74,11 @@ Page(KB.withKeyboard({
   },
 
   onLoad() { this.refresh(); },
-  onShow() { this.refresh(); },
+  onShow() {
+    // 「管理」也是简易分厘记账的 tab；冷启动直达时同样要标记，保证「我的」页状态一致。
+    require('../../utils/app-modes').mark('ledger');
+    this.refresh();
+  },
 
   refreshIdentity() {
     const d = I.describe();

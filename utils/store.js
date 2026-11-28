@@ -822,7 +822,7 @@ const EXPORT_FIELDS = ['bills', 'categories', 'tags', 'accounts', 'budgets', 'ru
 
 function exportAll() {
   return JSON.stringify({
-    app: '分厘', version: 1, schema: SCHEMA, exported_at: F.formatStamp(new Date()),
+    app: '简易分厘记账', version: 1, schema: SCHEMA, exported_at: F.formatStamp(new Date()),
     fields: EXPORT_FIELDS.slice(),
     bills: getBills(), categories: getCategories(), tags: getTags(),
     accounts: getAccounts(), budgets: getBudgets(),

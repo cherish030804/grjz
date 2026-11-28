@@ -5,7 +5,7 @@
 
 .inline-action {
   font-size: 24rpx;
-  color: #849198;
+  color: #6d746f;
   padding: 8rpx 0 8rpx 20rpx;
 }
 
@@ -16,13 +16,13 @@
   background: #fdf6ec;
   border-radius: 12rpx;
   padding: 16rpx 20rpx;
-  font-size: 22rpx;
+  font-size: 24rpx;
   color: #a9762a;
   margin: 8rpx 0 16rpx;
 }
 
 .add-link {
-  color: #4f6b7a;
+  color: #2f4858;
   font-weight: 500;
   margin-left: 16rpx;
 }
@@ -38,8 +38,8 @@
 }
 
 .qty-hint {
-  font-size: 22rpx;
-  color: #a9b8bf;
+  font-size: 24rpx;
+  color: #b6bbb7;
 }
 
 .qty-row {
@@ -47,7 +47,7 @@
   align-items: center;
   margin-top: 12rpx;
   padding-top: 8rpx;
-  border-bottom: 1rpx solid #eef2f4;
+  border-bottom: 1rpx solid #e8ece8;
   padding-bottom: 12rpx;
 }
 
@@ -56,7 +56,7 @@
   height: 96rpx;
   font-size: 56rpx;
   font-weight: 600;
-  color: #263238;
+  color: #232623;
   text-align: left;
 }
 
@@ -70,26 +70,26 @@
   align-items: center;
   height: 64rpx;
   padding: 0 20rpx;
-  background: #eef3f5;
+  background: #eef2f4;
   border-radius: 14rpx;
   font-size: 28rpx;
-  color: #4f6b7a;
+  color: #2f4858;
 }
 
 .qty-unit-empty {
-  color: #b3bec3;
-  background: #f5f7f8;
+  color: #9ba19c;
+  background: #ffffff;
 }
 
 .qty-unit-arrow {
   font-size: 20rpx;
   margin-left: 10rpx;
-  color: #9aa6ac;
+  color: #9ba19c;
 }
 
 .remark-label {
   font-size: 28rpx;
-  color: #5c6b72;
+  color: #6d746f;
   margin-bottom: 4rpx;
 }
 
@@ -102,7 +102,7 @@
   gap: 20rpx;
   padding: 20rpx 28rpx calc(24rpx + env(safe-area-inset-bottom));
   background: #ffffff;
-  box-shadow: 0 -4rpx 20rpx rgba(38, 50, 56, 0.06);
+  box-shadow: 0 -4rpx 20rpx rgba(35, 38, 35, 0.06);
   z-index: 30;
 }
 
@@ -116,9 +116,9 @@
   flex: none;
   margin-left: 16rpx;
   font-size: 24rpx;
-  color: #4f6b7a;
+  color: #2f4858;
   padding: 10rpx 16rpx;
-  background: #eef3f5;
+  background: #eef2f4;
   border-radius: 10rpx;
   line-height: 1.2;
 }
@@ -131,13 +131,13 @@
 .qa-label {
   display: block;
   font-size: 24rpx;
-  color: #849198;
+  color: #6d746f;
   margin-bottom: 12rpx;
 }
 
 .qa-input {
   height: 84rpx;
-  background: #f5f7f8;
+  background: #ffffff;
   border-radius: 14rpx;
   padding: 0 20rpx;
   font-size: 28rpx;
@@ -152,21 +152,21 @@
 .qa-picker {
   height: 84rpx;
   line-height: 84rpx;
-  background: #f5f7f8;
+  background: #ffffff;
   border-radius: 14rpx;
   padding: 0 20rpx;
-  font-size: 27rpx;
-  color: #5c6b72;
+  font-size: 28rpx;
+  color: #6d746f;
 }
 
 .qa-error {
-  font-size: 23rpx;
-  color: #c0503f;
+  font-size: 24rpx;
+  color: #cf4327;
   padding-bottom: 8rpx;
 }
 
 .qa-tip {
-  font-size: 21rpx;
-  color: #b3bec3;
+  font-size: 20rpx;
+  color: #9ba19c;
   padding-top: 8rpx;
 }

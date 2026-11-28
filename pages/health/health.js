@@ -176,7 +176,7 @@ Page({
         + '已归档的历史名字、金额、日期、备注、转账配对都不动。摘掉的标签本来就没有名字，不会丢历史信息。'
         + '未选目标的类别会跳过，可以再修一次。\n\n'
         + '操作前会自动存一份检查点，可在「撤销上一步」整体回退。建议先导出一份备份。',
-      confirmText: '确认修复', confirmColor: '#0B4F31',
+      confirmText: '确认修复', confirmColor: '#2f4858',
       success(r) {
         if (!r.confirm) return;
         const res = S.repairOrphans({

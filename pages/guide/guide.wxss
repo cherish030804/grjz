@@ -14,7 +14,7 @@
 .guide-glyph {
   width: 56rpx; height: 56rpx; margin-right: 16rpx; flex-shrink: 0;
   display: flex; align-items: center; justify-content: center;
-  background: var(--surface); border-radius: var(--r-md); font-size: 28rpx; color: var(--mint-deep);
+  background: var(--surface); border-radius: var(--r-md); font-size: 28rpx; color: var(--accent-deep);
 }
 .guide-title { font-size: 30rpx; font-weight: 600; letter-spacing: -0.3rpx; }
 .guide-caret { font-size: 24rpx; color: var(--muted); flex-shrink: 0; margin-left: 12rpx; }
@@ -25,13 +25,13 @@
 }
 
 .guide-block { padding-top: 22rpx; }
-.guide-label { display: block; font-size: 24rpx; color: var(--mint-deep); letter-spacing: 1rpx; margin-bottom: 10rpx; }
+.guide-label { display: block; font-size: 24rpx; color: var(--accent-deep); letter-spacing: 1rpx; margin-bottom: 10rpx; }
 
 .guide-step { display: flex; flex-direction: row; align-items: flex-start; padding: 8rpx 0; }
 .guide-num {
   width: 34rpx; height: 34rpx; line-height: 34rpx; text-align: center; flex-shrink: 0;
   margin-right: 14rpx; margin-top: 6rpx;
-  background: var(--mint); color: var(--mint-deep); border-radius: 50%; font-size: 20rpx;
+  background: var(--accent); color: var(--accent-deep); border-radius: 50%; font-size: 20rpx;
 }
 .guide-bullet { display: flex; flex-direction: row; align-items: flex-start; padding: 6rpx 0; }
 .guide-dot { width: 22rpx; flex-shrink: 0; color: var(--faint); font-size: 26rpx; line-height: 1.7; }

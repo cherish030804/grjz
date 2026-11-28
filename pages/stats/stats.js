@@ -6,7 +6,7 @@ const INS = require('../../utils/insight');
 const T = require('../../utils/transfer');
 
 // 同一色系的深浅，不引入第二套强调色
-const COLORS = ['#0B4F31', '#146B43', '#1F8A57', '#35A66E', '#5CC48D', '#8BE0B0', '#A1FFCB', '#BDCFC3', '#9BA19C', '#C9CEC9'];
+const COLORS = ['#2f4858', '#3d5a6c', '#536e7d', '#6d7f8b', '#8496a1', '#4f6675', '#e8eef2', '#dce3e8', '#9BA19C', '#C9CEC9'];
 // 分类 / 标签都分「支出 / 收入」两套，归属判定与账单页、导出面板共用 store.scopeOf。
 const SCOPES = ['expense', 'income'];
 const scopeOf = S.scopeOf;
@@ -38,7 +38,11 @@ Page({
     });
     this.refresh();
   },
-  onShow() { if (this.data.anchor) this.refresh(); },
+  onShow() {
+    // 同「账单 / 管理」页：直接进入本 tab 也要标清当前应用，避免「我的」页状态错位。
+    require('../../utils/app-modes').mark('ledger');
+    if (this.data.anchor) this.refresh();
+  },
 
   // 切换账号后账户筛选可能指向旧账本 id，回到「全部账户」再重算。
   onAccountSwitch() {

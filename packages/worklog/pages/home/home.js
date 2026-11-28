@@ -1,6 +1,7 @@
 const session = require('../../services/session')
 const recordService = require('../../services/recordService')
 const db = require('../../storage/db')
+const schema = require('../../storage/schema')
 const paths = require('../../storage/paths')
 const fsu = require('../../storage/fsutil')
 const dateUtil = require('../../utils/date')
@@ -9,7 +10,7 @@ const ui = require('../../utils/ui')
 Page({
   data: {
     book: null,
-    bookColor: '#4F6B7A',
+    bookColor: '#2f4858',
     todayText: '',
     weekday: '',
     overview: {
@@ -71,7 +72,7 @@ Page({
 
       this.setData({
         book: book,
-        bookColor: book.color || '#4F6B7A',
+        bookColor: schema.normalizeBookColor(book.color),
         todayText: overview.date,
         weekday: overview.weekday,
         overview: {

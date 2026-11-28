@@ -1,5 +1,6 @@
 const session = require('../../services/session')
 const db = require('../../storage/db')
+const schema = require('../../storage/schema')
 const recordRepo = require('../../repositories/recordRepo')
 const employeeRepo = require('../../repositories/employeeRepo')
 const projectRepo = require('../../repositories/projectRepo')
@@ -10,7 +11,7 @@ const ui = require('../../utils/ui')
 Page({
   data: {
     book: null,
-    bookColor: '#4F6B7A',
+    bookColor: '#2f4858',
     counts: {
       employees: 0,
       projects: 0,
@@ -24,6 +25,12 @@ Page({
   },
 
   onShow() {
+    require('../../services/bootstrap').ensure()
+    const app = typeof getApp === 'function' ? getApp() : null
+    if (app && app.globalData && app.globalData.bootError) {
+      wx.reLaunch({ url: '/packages/worklog/pages/welcome/welcome' })
+      return
+    }
     if (!session.getBook()) {
       wx.reLaunch({ url: '/packages/worklog/pages/welcome/welcome' })
       return
@@ -44,7 +51,7 @@ Page({
 
       this.setData({
         book: book,
-        bookColor: (book && book.color) || '#4F6B7A',
+        bookColor: schema.normalizeBookColor(book && book.color),
         counts: {
           employees: employeeRepo.list(bookId, { status: 'all' }).length,
           projects: projectRepo.list(bookId, { status: 'all' }).length,
@@ -62,13 +69,24 @@ Page({
   },
 
   go(e) {
-    const url = e.currentTarget.dataset.url
+    let url = e.currentTarget.dataset.url
     if (!url) return
-    wx.navigateTo({ url: url })
+    // 工量本从独立小程序搬进分包时，管理页 WXML 曾写成 /pages/xxx。
+    // 这里做一次兼容归一化，避免旧缓存里的页面仍静默跳不到目标。
+    if (url.indexOf('/packages/worklog/') !== 0 && url.indexOf('/pages/') === 0) {
+      url = '/packages/worklog' + url
+    }
+    wx.navigateTo({
+      url: url,
+      fail: function (err) { ui.toastError('打开失败：' + ui.errText(err)) }
+    })
   },
 
   onSwitchBook() {
-    wx.navigateTo({ url: '/packages/worklog/pages/books/books' })
+    wx.navigateTo({
+      url: '/packages/worklog/pages/books/books',
+      fail: function (err) { ui.toastError('打开失败：' + ui.errText(err)) }
+    })
   },
   onModuleTab(e) { require("../../utils/moduleNav").go(e.detail.key) }
 

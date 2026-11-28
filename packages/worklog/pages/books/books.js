@@ -1,5 +1,6 @@
 const session = require('../../services/session')
 const db = require('../../storage/db')
+const schema = require('../../storage/schema')
 const autoBackup = require('../../services/autoBackup')
 const ui = require('../../utils/ui')
 
@@ -26,7 +27,7 @@ Page({
           id: b.id,
           name: b.name,
           description: b.description || '',
-          color: b.color || '#4F6B7A',
+          color: schema.normalizeBookColor(b.color),
           isActive: b.status === 'active',
           isCurrent: b.id === currentId,
           recordCount: counts.records,

@@ -1,16 +1,16 @@
 /* 启动选择器：一个容器、两种气质。所有类名 portal-* 前缀，绝不污染全局。 */
 .portal {
-  --mint: #a1ffcb;
-  --mint-deep: #0b4f31;
-  --steel: #4f6b7a;
-  --steel-ink: #263238;
+  --accent: #e8eef2;
+  --accent-deep: #2f4858;
+  --steel: #2f4858;
+  --steel-ink: #232623;
   min-height: 100vh;
   padding: 0 40rpx calc(56rpx + env(safe-area-inset-bottom));
   background:
-    radial-gradient(120% 80% at 12% -8%, rgba(161, 255, 203, 0.14), transparent 60%),
-    radial-gradient(100% 70% at 100% 8%, rgba(79, 107, 122, 0.22), transparent 62%),
-    #0e1512;
-  color: #f4f7f4;
+    radial-gradient(120% 80% at 12% -8%, rgba(47, 72, 88, 0.14), transparent 60%),
+    radial-gradient(100% 70% at 100% 8%, rgba(47, 72, 88, 0.22), transparent 62%),
+    #10161a;
+  color: #f4f7fa;
   display: flex;
   flex-direction: column;
   box-sizing: border-box;
@@ -19,29 +19,29 @@
 .portal-top { display: flex; flex-direction: row; align-items: center; margin-top: 24rpx; }
 .portal-mark { display: flex; flex-direction: row; margin-right: 16rpx; }
 .mark-dot { width: 16rpx; height: 16rpx; border-radius: 8rpx; margin-right: 6rpx; }
-.mark-dot.mint { background: var(--mint); }
+.mark-dot.accent { background: var(--accent); }
 .mark-dot.steel { background: #7f9bab; }
-.portal-kicker { font-size: 22rpx; letter-spacing: 2rpx; color: rgba(244, 247, 244, 0.58); }
+.portal-kicker { font-size: 24rpx; letter-spacing: 2rpx; color: rgba(244, 247, 249, 0.58); }
 .portal-mine {
   margin-left: auto; padding: 10rpx 20rpx; border-radius: 24rpx;
-  border: 2rpx solid rgba(244, 247, 244, 0.18);
-  font-size: 22rpx; color: rgba(244, 247, 244, 0.72);
+  border: 2rpx solid rgba(244, 247, 249, 0.18);
+  font-size: 24rpx; color: rgba(244, 247, 249, 0.72);
 }
 .portal-mine-hover { opacity: 0.6; }
 
 .portal-hero { margin-top: 96rpx; }
 .portal-title { display: block; font-size: 52rpx; font-weight: 600; line-height: 1.25; letter-spacing: -1rpx; }
-.portal-sub { display: block; margin-top: 16rpx; font-size: 26rpx; line-height: 1.6; color: rgba(244, 247, 244, 0.6); }
+.portal-sub { display: block; margin-top: 16rpx; font-size: 26rpx; line-height: 1.6; color: rgba(244, 247, 249, 0.6); }
 
 .portal-cards { display: flex; flex-direction: column; margin-top: 72rpx; }
 .portal-card {
   display: flex; flex-direction: row; align-items: center;
   min-height: 232rpx; margin-bottom: 24rpx; padding: 32rpx;
-  border-radius: 28rpx; box-sizing: border-box;
+  border-radius: 20rpx; box-sizing: border-box;
   box-shadow: 0 16rpx 40rpx rgba(0, 0, 0, 0.18);
   transition: transform 120ms ease, opacity 120ms ease;
 }
-.portal-card.ledger { background: #f6f8f4; color: #232623; }
+.portal-card.ledger { background: #f4f7fa; color: #232623; }
 .portal-card.worklog { background: #eaf0f3; color: var(--steel-ink); }
 .portal-card.is-off { opacity: 0.46; box-shadow: none; }
 .portal-hover { transform: scale(0.985); opacity: 0.88; }
@@ -51,8 +51,8 @@
   display: flex; align-items: center; justify-content: center;
   font-size: 52rpx; font-weight: 600; line-height: 1; margin-right: 28rpx;
 }
-.ledger-glyph { background: var(--mint); color: var(--mint-deep); }
-.worklog-glyph { background: rgba(79, 107, 122, 0.14); color: var(--steel); }
+.ledger-glyph { background: var(--accent); color: var(--accent-deep); }
+.worklog-glyph { background: rgba(47, 72, 88, 0.14); color: var(--steel); }
 
 .portal-body { display: flex; flex-direction: column; min-width: 0; }
 .portal-name-row { display: flex; flex-direction: row; align-items: center; }
@@ -61,18 +61,18 @@
   margin-left: 16rpx; padding: 6rpx 14rpx; border-radius: 8rpx;
   font-size: 20rpx; line-height: 1.2; white-space: nowrap;
 }
-.mint-tag { background: rgba(11, 79, 49, 0.08); color: var(--mint-deep); }
-.steel-tag { background: rgba(79, 107, 122, 0.12); color: var(--steel); }
-.soon-tag { background: rgba(38, 50, 56, 0.08); color: #66736f; }
+.accent-tag { background: rgba(47, 72, 88, 0.08); color: var(--accent-deep); }
+.steel-tag { background: rgba(47, 72, 88, 0.12); color: var(--steel); }
+.soon-tag { background: rgba(35, 38, 35, 0.08); color: #66736f; }
 
-.portal-desc { margin-top: 8rpx; font-size: 24rpx; line-height: 1.5; color: #5f6b64; }
-.portal-card.worklog .portal-desc { color: #5c6b72; }
+.portal-desc { margin-top: 8rpx; font-size: 24rpx; line-height: 1.5; color: #6d746f; }
+.portal-card.worklog .portal-desc { color: #6d746f; }
 .portal-chips { display: flex; flex-direction: row; flex-wrap: wrap; margin-top: 20rpx; }
 .portal-chip {
   padding: 8rpx 14rpx; margin: 0 12rpx 8rpx 0; border-radius: 8rpx;
   background: rgba(35, 38, 35, 0.06); font-size: 20rpx; line-height: 1.2;
 }
-.portal-card.worklog .portal-chip { background: rgba(38, 50, 56, 0.06); }
+.portal-card.worklog .portal-chip { background: rgba(35, 38, 35, 0.06); }
 .portal-arrow {
   width: 64rpx; height: 64rpx; margin-left: 16rpx; flex-shrink: 0;
   border: 2rpx solid rgba(35, 38, 35, 0.16); border-radius: 32rpx;
@@ -82,8 +82,8 @@
 
 .portal-foot { margin-top: auto; padding-top: 64rpx; }
 .portal-foot-text {
-  display: block; text-align: center; font-size: 22rpx;
-  line-height: 1.6; color: rgba(244, 247, 244, 0.46);
+  display: block; text-align: center; font-size: 24rpx;
+  line-height: 1.6; color: rgba(244, 247, 249, 0.46);
 }
 
 @media (max-width: 340px) {

@@ -12,7 +12,7 @@ Page({
     currentKey: '',
     apps: [
       {
-        key: 'ledger', name: '分厘记账', tag: '本机账本',
+        key: 'ledger', name: '简账本', tag: '本机账本',
         desc: '记一笔收支，看账单与统计', glyph: '¥',
         chips: ['日常记账', '预算', 'Excel 备份'],
       },

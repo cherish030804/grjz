@@ -4,7 +4,7 @@
   border-radius: 28rpx;
   padding: 40rpx 32rpx 34rpx;
   position: relative;
-  box-shadow: 0 2rpx 12rpx rgba(38, 50, 56, 0.04);
+  box-shadow: 0 2rpx 12rpx rgba(35, 38, 35, 0.04);
 }
 
 .hero-qty-line {
@@ -15,25 +15,25 @@
 .hero-qty {
   font-size: 76rpx;
   font-weight: 600;
-  color: #263238;
+  color: #232623;
   line-height: 1.1;
 }
 
 .hero-unit {
   font-size: 30rpx;
-  color: #849198;
+  color: #6d746f;
   margin-left: 12rpx;
 }
 
 .hero-meta {
   font-size: 30rpx;
-  color: #5c6b72;
+  color: #6d746f;
   margin-top: 16rpx;
 }
 
 .hero-date {
   font-size: 24rpx;
-  color: #9aa6ac;
+  color: #9ba19c;
   margin-top: 8rpx;
 }
 
@@ -41,9 +41,9 @@
   position: absolute;
   right: 32rpx;
   top: 34rpx;
-  font-size: 22rpx;
-  color: #c0503f;
-  background: rgba(192, 80, 63, 0.08);
+  font-size: 24rpx;
+  color: #cf4327;
+  background: rgba(207, 67, 39, 0.08);
   border-radius: 10rpx;
   padding: 8rpx 16rpx;
 }
@@ -57,7 +57,7 @@
   align-items: flex-start;
   justify-content: space-between;
   padding: 22rpx 0;
-  border-bottom: 1rpx solid #f2f5f6;
+  border-bottom: 1rpx solid #f4f5f3;
 }
 
 .detail-row:last-child {
@@ -66,14 +66,14 @@
 
 .d-label {
   font-size: 26rpx;
-  color: #849198;
+  color: #6d746f;
   flex: none;
   width: 160rpx;
 }
 
 .d-value {
   font-size: 28rpx;
-  color: #263238;
+  color: #232623;
   text-align: right;
   flex: 1;
   min-width: 0;
@@ -85,13 +85,13 @@
 }
 
 .d-id {
-  font-size: 22rpx;
-  color: #9aa6ac;
+  font-size: 24rpx;
+  color: #9ba19c;
 }
 
 .snapshot-note {
-  font-size: 22rpx;
-  color: #9aa6ac;
+  font-size: 24rpx;
+  color: #9ba19c;
   line-height: 1.7;
   padding: 20rpx 8rpx 0;
 }

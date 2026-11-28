@@ -29,8 +29,8 @@
 }
 
 .new-book-note {
-  font-size: 22rpx;
-  color: #9aa6ac;
+  font-size: 24rpx;
+  color: #9ba19c;
   line-height: 1.7;
   margin-top: 24rpx;
   padding: 0 8rpx;

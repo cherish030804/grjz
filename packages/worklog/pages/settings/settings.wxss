@@ -7,8 +7,8 @@
 
 .switch-sub {
   display: block;
-  font-size: 21rpx;
-  color: #9aa6ac;
+  font-size: 20rpx;
+  color: #9ba19c;
   line-height: 1.6;
   margin-top: 6rpx;
 }
@@ -28,18 +28,18 @@
 
 .dm-title {
   font-size: 28rpx;
-  color: #263238;
+  color: #232623;
 }
 
 .dm-sub {
-  font-size: 21rpx;
-  color: #9aa6ac;
+  font-size: 20rpx;
+  color: #9ba19c;
   margin-top: 6rpx;
 }
 
 .dm-arrow {
   font-size: 32rpx;
-  color: #c6d0d5;
+  color: #d5dbd6;
   margin-left: 12rpx;
   flex: none;
 }
@@ -49,8 +49,8 @@
 }
 
 .settings-note {
-  font-size: 21rpx;
-  color: #a9b8bf;
+  font-size: 20rpx;
+  color: #b6bbb7;
   line-height: 1.8;
   padding: 32rpx 8rpx 0;
 }

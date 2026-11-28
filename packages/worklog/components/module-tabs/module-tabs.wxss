@@ -2,15 +2,15 @@
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 30;
   display: flex; height: calc(112rpx + env(safe-area-inset-bottom));
   padding-bottom: env(safe-area-inset-bottom);
-  background: #ffffff; border-top: 1rpx solid #e9eef0;
-  box-shadow: 0 -2rpx 16rpx rgba(38, 50, 56, 0.06);
+  background: #ffffff; border-top: 1rpx solid #e8ece8;
+  box-shadow: 0 -2rpx 16rpx rgba(35, 38, 35, 0.06);
 }
 .mt-item {
   flex: 1; min-width: 0; display: flex; flex-direction: column;
   align-items: center; justify-content: center;
 }
 .mt-icon { width: 44rpx; height: 44rpx; }
-.mt-glyph { font-size: 40rpx; line-height: 44rpx; color: #849198; }
-.mt-label { margin-top: 6rpx; font-size: 22rpx; line-height: 1.2; color: #849198; }
-.mt-item.is-on .mt-label, .mt-item.is-on .mt-glyph { color: #4f6b7a; font-weight: 600; }
+.mt-glyph { font-size: 40rpx; line-height: 44rpx; color: #6d746f; }
+.mt-label { margin-top: 6rpx; font-size: 24rpx; line-height: 1.2; color: #6d746f; }
+.mt-item.is-on .mt-label, .mt-item.is-on .mt-glyph { color: #2f4858; font-weight: 600; }
 .mt-hover { opacity: 0.58; }

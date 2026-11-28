@@ -30,7 +30,7 @@
             <view class="grow">
               <view class="row between">
                 <text class="h3">{{item.keyword}}</text>
-                <text class="badge {{item.enabled ? 'badge-mint' : 'badge-line'}}" data-id="{{item.id}}" bindtap="toggleRule">{{item.enabled ? '启用' : '停用'}}</text>
+                <text class="badge {{item.enabled ? 'badge-accent' : 'badge-line'}}" data-id="{{item.id}}" bindtap="toggleRule">{{item.enabled ? '启用' : '停用'}}</text>
               </view>
               <text class="small muted">{{item.typeText}} · {{item.matchText}} · {{item.effectText}}</text>
               <text class="tiny">命中 {{item.hitCount}} 次 · 优先级 {{item.priority}}</text>

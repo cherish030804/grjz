@@ -90,11 +90,11 @@
   height: 88rpx;
   line-height: 88rpx;
   border-radius: 8rpx;
-  background: #a1ffcb;
+  background: #e8eef2;
   color: #101712;
   font-size: 28rpx;
   font-weight: 600;
-  box-shadow: 0 4rpx 14rpx rgba(11, 79, 49, 0.12);
+  box-shadow: 0 4rpx 14rpx rgba(47, 72, 88, 0.12);
 }
 .note-ok:active { opacity: 0.86; }
 

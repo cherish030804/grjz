@@ -41,7 +41,7 @@
         <view wx:if="{{!archiveRows.length}}" class="small muted">还没有登录账号，当前只有一份「本机账本」。</view>
         <view wx:for="{{archiveRows}}" wx:key="id" class="usage-row">
           <view class="row between">
-            <text class="small">{{item.name}} <text class="badge badge-mint" wx:if="{{item.isCurrent}}">当前</text></text>
+            <text class="small">{{item.name}} <text class="badge badge-accent" wx:if="{{item.isCurrent}}">当前</text></text>
             <text class="small num">{{item.bytesText}}</text>
           </view>
           <text class="tiny">{{item.bills}} 笔账单 · {{item.code}}</text>

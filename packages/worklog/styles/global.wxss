@@ -1,9 +1,9 @@
 /* 工量本 全局样式
-   主色 #4F6B7A / 背景 #F5F7F8 / 卡片 #FFFFFF / 主文字 #263238 / 次级 #849198 */
+   主色 #2f4858 / 背景 #ffffff / 卡片 #FFFFFF / 主文字 #232623 / 次级 #6d746f */
 
 page {
-  background: #f5f7f8;
-  color: #263238;
+  background: #ffffff;
+  color: #232623;
   font-size: 28rpx;
   line-height: 1.55;
   font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", "Microsoft YaHei", sans-serif;
@@ -17,7 +17,7 @@ view, text, input, textarea, picker, scroll-view {
 /* ---------- 布局 ---------- */
 .page {
   min-height: 100vh;
-  padding: 24rpx 28rpx 48rpx;
+  padding: 24rpx 32rpx 48rpx;
 }
 
 .page-with-fab {
@@ -51,14 +51,14 @@ view, text, input, textarea, picker, scroll-view {
 .mt-32 { margin-top: 32rpx; }
 
 /* ---------- 文字 ---------- */
-.t-primary { color: #263238; }
-.t-secondary { color: #849198; }
-.t-brand { color: #4F6B7A; }
-.t-danger { color: #c0503f; }
-.t-success { color: #3f8a63; }
-.t-warning { color: #c07f34; }
+.t-primary { color: #232623; }
+.t-secondary { color: #6d746f; }
+.t-brand { color: #2f4858; }
+.t-danger { color: #cf4327; }
+.t-success { color: #2f6e8f; }
+.t-warning { color: #a56d12; }
 
-.f-22 { font-size: 22rpx; }
+.f-22 { font-size: 24rpx; }
 .f-24 { font-size: 24rpx; }
 .f-26 { font-size: 26rpx; }
 .f-28 { font-size: 28rpx; }
@@ -67,10 +67,11 @@ view, text, input, textarea, picker, scroll-view {
 .f-44 { font-size: 44rpx; }
 
 .bold { font-weight: 600; }
+/* 与主包一致：不启用 tnum / tabular-nums，也不压缩字距。
+   部分安卓字体切换数字字形后会变形，长串记录号会挤连。 */
 .num {
-  font-family: "DIN Alternate", "Helvetica Neue", Helvetica, Arial, sans-serif;
-  font-variant-numeric: tabular-nums;
-  letter-spacing: 0.5rpx;
+  font-variant-numeric: normal;
+  letter-spacing: 0;
 }
 
 .ellipsis {
@@ -89,44 +90,45 @@ view, text, input, textarea, picker, scroll-view {
 /* ---------- 卡片 ---------- */
 .card {
   background: #ffffff;
-  border-radius: 24rpx;
-  padding: 28rpx;
-  box-shadow: 0 2rpx 12rpx rgba(38, 50, 56, 0.04);
+  border: 1rpx solid rgba(35, 38, 35, 0.06);
+  border-radius: 20rpx;
+  padding: 24rpx;
+  box-shadow: 0 2rpx 10rpx rgba(35, 38, 35, 0.035);
 }
 
 .card + .card {
-  margin-top: 20rpx;
+  margin-top: 24rpx;
 }
 
 .card-flat {
   background: #ffffff;
-  border-radius: 24rpx;
-  padding: 8rpx 28rpx;
+  border-radius: 20rpx;
+  padding: 8rpx 24rpx;
 }
 
 .section-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  margin: 36rpx 4rpx 16rpx;
+  margin: 32rpx 0 24rpx;
 }
 
 .section-title {
-  font-size: 28rpx;
+  font-size: 30rpx;
   font-weight: 600;
-  color: #263238;
-  letter-spacing: 0.5rpx;
+  color: #232623;
+  letter-spacing: -0.3rpx;
 }
 
 .section-action {
   font-size: 24rpx;
-  color: #849198;
+  color: #6d746f;
   padding: 8rpx 0 8rpx 16rpx;
 }
 
 .divider {
   height: 1rpx;
-  background: #e9eef0;
+  background: #e8ece8;
   margin: 0 0;
 }
 
@@ -135,7 +137,7 @@ view, text, input, textarea, picker, scroll-view {
   display: flex;
   align-items: center;
   padding: 26rpx 0;
-  border-bottom: 1rpx solid #e9eef0;
+  border-bottom: 1rpx solid #e8ece8;
 }
 
 .list-row:last-child {
@@ -146,8 +148,8 @@ view, text, input, textarea, picker, scroll-view {
   content: "";
   width: 14rpx;
   height: 14rpx;
-  border-top: 3rpx solid #c6d0d5;
-  border-right: 3rpx solid #c6d0d5;
+  border-top: 3rpx solid #d5dbd6;
+  border-right: 3rpx solid #d5dbd6;
   transform: rotate(45deg);
   margin-left: 12rpx;
   flex: none;
@@ -157,8 +159,8 @@ view, text, input, textarea, picker, scroll-view {
   width: 76rpx;
   height: 76rpx;
   border-radius: 22rpx;
-  background: #eef3f5;
-  color: #4f6b7a;
+  background: #eef2f4;
+  color: #2f4858;
   font-size: 30rpx;
   font-weight: 600;
   display: flex;
@@ -173,10 +175,10 @@ view, text, input, textarea, picker, scroll-view {
   display: flex;
   align-items: center;
   justify-content: center;
-  height: 88rpx;
-  border-radius: 20rpx;
+  height: 96rpx;
+  border-radius: 8rpx;
   font-size: 30rpx;
-  font-weight: 500;
+  font-weight: 600;
   border: none;
   line-height: 1;
   padding: 0 32rpx;
@@ -187,30 +189,32 @@ view, text, input, textarea, picker, scroll-view {
 }
 
 .btn-primary {
-  background: #4f6b7a;
-  color: #ffffff;
+  background: #e8eef2;
+  color: #101712;
+  box-shadow: 0 4rpx 14rpx rgba(47, 72, 88, 0.12);
 }
 
 .btn-primary.btn-disabled {
-  background: #b9c6cc;
-  color: #f2f5f6;
+  background: #dce3e8;
+  color: #6d746f;
+  box-shadow: none;
 }
 
 .btn-ghost {
   background: #ffffff;
-  color: #4f6b7a;
-  border: 1rpx solid #d9e2e6;
+  color: #2f4858;
+  border: 1rpx solid #d5dbd6;
 }
 
 .btn-soft {
-  background: #eef3f5;
-  color: #4f6b7a;
+  background: #eef2f4;
+  color: #2f4858;
 }
 
 .btn-danger {
   background: #ffffff;
-  color: #c0503f;
-  border: 1rpx solid #e8cfc9;
+  color: #cf4327;
+  border: 1rpx solid #e7cdc7;
 }
 
 .btn-block {
@@ -218,9 +222,9 @@ view, text, input, textarea, picker, scroll-view {
 }
 
 .btn-sm {
-  height: 64rpx;
+  height: 72rpx;
   font-size: 26rpx;
-  border-radius: 16rpx;
+  border-radius: 8rpx;
   padding: 0 24rpx;
 }
 
@@ -236,17 +240,17 @@ view, text, input, textarea, picker, scroll-view {
   align-items: center;
   height: 40rpx;
   padding: 0 14rpx;
-  border-radius: 10rpx;
-  font-size: 22rpx;
+  border-radius: 8rpx;
+  font-size: 20rpx;
   line-height: 1;
-  background: #eef3f5;
-  color: #5b7684;
+  background: #eef2f4;
+  color: #6d746f;
 }
 
-.tag-brand { background: rgba(79, 107, 122, 0.1); color: #4f6b7a; }
-.tag-success { background: rgba(63, 138, 99, 0.1); color: #3f8a63; }
-.tag-muted { background: #f0f2f3; color: #9aa6ac; }
-.tag-danger { background: rgba(192, 80, 63, 0.08); color: #c0503f; }
+.tag-brand { background: rgba(47, 72, 88, 0.1); color: #2f4858; }
+.tag-success { background: rgba(47, 110, 143, 0.1); color: #2f6e8f; }
+.tag-muted { background: #f4f5f3; color: #9ba19c; }
+.tag-danger { background: rgba(207, 67, 39, 0.08); color: #cf4327; }
 
 /* ---------- 表单 ---------- */
 .form-item {
@@ -254,7 +258,7 @@ view, text, input, textarea, picker, scroll-view {
   align-items: center;
   min-height: 104rpx;
   padding: 18rpx 0;
-  border-bottom: 1rpx solid #e9eef0;
+  border-bottom: 1rpx solid #e8ece8;
 }
 
 .form-item:last-child {
@@ -269,13 +273,13 @@ view, text, input, textarea, picker, scroll-view {
 .form-label {
   width: 180rpx;
   flex: none;
-  color: #5c6b72;
+  color: #6d746f;
   font-size: 28rpx;
 }
 
 .form-label-required::before {
   content: "*";
-  color: #c0503f;
+  color: #cf4327;
   margin-right: 4rpx;
 }
 
@@ -291,7 +295,7 @@ view, text, input, textarea, picker, scroll-view {
   width: 100%;
   height: 64rpx;
   font-size: 30rpx;
-  color: #263238;
+  color: #232623;
   text-align: right;
 }
 
@@ -303,18 +307,18 @@ view, text, input, textarea, picker, scroll-view {
   width: 100%;
   min-height: 140rpx;
   font-size: 28rpx;
-  color: #263238;
+  color: #232623;
   padding: 16rpx 0;
   line-height: 1.6;
 }
 
 .placeholder {
-  color: #b3bec3;
+  color: #9ba19c;
 }
 
 .picker-value {
   font-size: 30rpx;
-  color: #263238;
+  color: #232623;
   text-align: right;
   max-width: 420rpx;
   overflow: hidden;
@@ -323,18 +327,18 @@ view, text, input, textarea, picker, scroll-view {
 }
 
 .picker-value-empty {
-  color: #b3bec3;
+  color: #9ba19c;
 }
 
 .form-hint {
-  font-size: 22rpx;
-  color: #9aa6ac;
+  font-size: 24rpx;
+  color: #9ba19c;
   margin-top: 8rpx;
 }
 
 .form-error {
   font-size: 24rpx;
-  color: #c0503f;
+  color: #cf4327;
   padding: 16rpx 4rpx 0;
 }
 
@@ -347,20 +351,20 @@ view, text, input, textarea, picker, scroll-view {
 
 .chip {
   height: 64rpx;
-  padding: 0 26rpx;
-  border-radius: 32rpx;
+  padding: 0 24rpx;
+  border-radius: 8rpx;
   background: #ffffff;
-  color: #5c6b72;
+  color: #6d746f;
   font-size: 26rpx;
   display: flex;
   align-items: center;
-  border: 1rpx solid #e4eaec;
+  border: 1rpx solid rgba(35, 38, 35, 0.11);
 }
 
 .chip-active {
-  background: #4f6b7a;
-  color: #ffffff;
-  border-color: #4f6b7a;
+  background: #e8eef2;
+  color: #101712;
+  border-color: #e8eef2;
 }
 
 /* ---------- 空状态 ---------- */
@@ -373,24 +377,24 @@ view, text, input, textarea, picker, scroll-view {
   width: 120rpx;
   height: 120rpx;
   border-radius: 32rpx;
-  background: #eef3f5;
+  background: #eef2f4;
   margin: 0 auto 24rpx;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 44rpx;
-  color: #a9b8bf;
+  color: #b6bbb7;
 }
 
 .empty-title {
   font-size: 30rpx;
-  color: #5c6b72;
+  color: #6d746f;
   margin-bottom: 10rpx;
 }
 
 .empty-desc {
   font-size: 24rpx;
-  color: #9aa6ac;
+  color: #9ba19c;
   line-height: 1.7;
 }
 
@@ -402,18 +406,18 @@ view, text, input, textarea, picker, scroll-view {
   height: 96rpx;
   padding: 0 40rpx;
   border-radius: 48rpx;
-  background: #4f6b7a;
+  background: #2f4858;
   color: #ffffff;
   font-size: 30rpx;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 10rpx 28rpx rgba(79, 107, 122, 0.32);
+  box-shadow: 0 10rpx 28rpx rgba(47, 72, 88, 0.32);
   z-index: 20;
 }
 
 .fab-plus {
-  font-size: 38rpx;
+  font-size: 36rpx;
   margin-right: 10rpx;
   line-height: 1;
   margin-top: -4rpx;
@@ -457,7 +461,7 @@ view, text, input, textarea, picker, scroll-view {
 
 .sheet-close {
   font-size: 40rpx;
-  color: #9aa6ac;
+  color: #9ba19c;
   line-height: 1;
   padding: 0 8rpx;
 }
@@ -469,7 +473,7 @@ view, text, input, textarea, picker, scroll-view {
 
 .sheet-foot {
   padding: 16rpx 32rpx calc(28rpx + env(safe-area-inset-bottom));
-  border-top: 1rpx solid #e9eef0;
+  border-top: 1rpx solid #e8ece8;
   display: flex;
   gap: 20rpx;
 }
@@ -488,7 +492,7 @@ view, text, input, textarea, picker, scroll-view {
 .loading-line {
   text-align: center;
   font-size: 24rpx;
-  color: #9aa6ac;
+  color: #9ba19c;
   padding: 24rpx 0 8rpx;
 }
 
@@ -502,7 +506,7 @@ view, text, input, textarea, picker, scroll-view {
 
 .filter-label {
   font-size: 24rpx;
-  color: #849198;
+  color: #6d746f;
   margin-bottom: 16rpx;
 }
 
@@ -516,7 +520,7 @@ view, text, input, textarea, picker, scroll-view {
 .date-box {
   height: 68rpx;
   line-height: 68rpx;
-  background: #f5f7f8;
+  background: #ffffff;
   border-radius: 14rpx;
   padding: 0 20rpx;
   font-size: 26rpx;
@@ -525,12 +529,12 @@ view, text, input, textarea, picker, scroll-view {
 }
 
 .date-box-empty {
-  color: #b3bec3;
+  color: #9ba19c;
 }
 
 .date-sep {
   font-size: 24rpx;
-  color: #9aa6ac;
+  color: #9ba19c;
 }
 
 .filter-rows {
@@ -551,8 +555,8 @@ view, text, input, textarea, picker, scroll-view {
 }
 
 .fr-label {
-  font-size: 27rpx;
-  color: #5c6b72;
+  font-size: 28rpx;
+  color: #6d746f;
   flex: none;
   margin-right: 20rpx;
 }
@@ -564,11 +568,11 @@ view, text, input, textarea, picker, scroll-view {
   align-items: center;
   justify-content: flex-end;
   font-size: 26rpx;
-  color: #9aa6ac;
+  color: #9ba19c;
 }
 
 .fr-value-on .fr-text {
-  color: #4f6b7a;
+  color: #2f4858;
   font-weight: 500;
 }
 
@@ -582,7 +586,7 @@ view, text, input, textarea, picker, scroll-view {
 .fr-arrow {
   flex: none;
   margin-left: 10rpx;
-  color: #c6d0d5;
+  color: #d5dbd6;
   font-size: 30rpx;
   line-height: 1;
 }
@@ -591,7 +595,7 @@ view, text, input, textarea, picker, scroll-view {
   display: flex;
   gap: 16rpx;
   padding-top: 20rpx;
-  border-top: 1rpx solid #eef2f4;
+  border-top: 1rpx solid #e8ece8;
 }
 
 .filter-foot .btn {
@@ -607,15 +611,15 @@ view, text, input, textarea, picker, scroll-view {
 }
 
 .st-btn {
-  font-size: 25rpx;
-  color: #4f6b7a;
+  font-size: 24rpx;
+  color: #2f4858;
   padding: 8rpx 24rpx 8rpx 0;
 }
 
 .st-tip {
   margin-left: auto;
-  font-size: 22rpx;
-  color: #b3bec3;
+  font-size: 24rpx;
+  color: #9ba19c;
 }
 
 .opt-list {
@@ -648,13 +652,13 @@ view, text, input, textarea, picker, scroll-view {
 }
 
 .opt-on .opt-box {
-  background: #4f6b7a;
-  border-color: #4f6b7a;
+  background: #2f4858;
+  border-color: #2f4858;
 }
 
 .opt-name {
   font-size: 28rpx;
-  color: #263238;
+  color: #232623;
   flex: 1;
   min-width: 0;
   overflow: hidden;
@@ -665,6 +669,6 @@ view, text, input, textarea, picker, scroll-view {
 .opt-empty {
   text-align: center;
   font-size: 24rpx;
-  color: #b3bec3;
+  color: #9ba19c;
   padding: 40rpx 0;
 }

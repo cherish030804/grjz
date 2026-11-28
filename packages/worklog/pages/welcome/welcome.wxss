@@ -14,12 +14,12 @@
   width: 128rpx;
   height: 128rpx;
   border-radius: 36rpx;
-  background: #4f6b7a;
+  background: #2f4858;
   margin: 0 auto 32rpx;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 12rpx 32rpx rgba(79, 107, 122, 0.24);
+  box-shadow: 0 12rpx 32rpx rgba(47, 72, 88, 0.24);
 }
 
 .logo-char {
@@ -33,19 +33,19 @@
   font-size: 52rpx;
   font-weight: 600;
   letter-spacing: 6rpx;
-  color: #263238;
+  color: #232623;
 }
 
 .slogan {
   margin-top: 16rpx;
   font-size: 26rpx;
-  color: #849198;
+  color: #6d746f;
   letter-spacing: 1rpx;
 }
 
 .create-card {
-  box-shadow: 0 4rpx 24rpx rgba(38, 50, 56, 0.06);
-  border: 1rpx solid #eef2f4;
+  box-shadow: 0 4rpx 24rpx rgba(35, 38, 35, 0.06);
+  border: 1rpx solid #e8ece8;
 }
 
 .create-title {
@@ -56,13 +56,13 @@
 
 .create-desc {
   font-size: 24rpx;
-  color: #849198;
+  color: #6d746f;
   line-height: 1.7;
   margin-bottom: 32rpx;
 }
 
 .name-input-wrap {
-  background: #f5f7f8;
+  background: #ffffff;
   border-radius: 16rpx;
   padding: 0 24rpx;
   margin-bottom: 32rpx;
@@ -81,19 +81,19 @@
 
 .restore-text {
   font-size: 26rpx;
-  color: #4f6b7a;
+  color: #2f4858;
 }
 
 .error-title {
   font-size: 32rpx;
   font-weight: 600;
-  color: #c0503f;
+  color: #cf4327;
 }
 
 .error-desc {
   margin-top: 16rpx;
   font-size: 26rpx;
-  color: #5c6b72;
+  color: #6d746f;
   line-height: 1.7;
   word-break: break-all;
 }
@@ -101,7 +101,7 @@
 .error-note {
   margin-top: 16rpx;
   font-size: 24rpx;
-  color: #9aa6ac;
+  color: #9ba19c;
   line-height: 1.7;
 }
 
@@ -111,7 +111,7 @@
 }
 
 .tip-item {
-  font-size: 22rpx;
-  color: #a9b8bf;
+  font-size: 24rpx;
+  color: #b6bbb7;
   line-height: 2;
 }

@@ -1,9 +1,9 @@
 @import "../../styles/global.wxss";
 .book-note {
-  font-size: 22rpx;
-  color: #849198;
+  font-size: 24rpx;
+  color: #6d746f;
   line-height: 1.7;
-  background: #eef3f5;
+  background: #eef2f4;
   border-radius: 14rpx;
   padding: 18rpx 22rpx;
   margin-bottom: 20rpx;
@@ -16,7 +16,7 @@
   border-radius: 22rpx;
   padding: 26rpx 24rpx;
   margin-bottom: 16rpx;
-  box-shadow: 0 2rpx 10rpx rgba(38, 50, 56, 0.03);
+  box-shadow: 0 2rpx 10rpx rgba(35, 38, 35, 0.03);
 }
 
 .book-color {
@@ -48,20 +48,20 @@
 }
 
 .book-desc {
-  font-size: 22rpx;
-  color: #9aa6ac;
+  font-size: 24rpx;
+  color: #9ba19c;
   margin-top: 6rpx;
 }
 
 .book-meta {
-  font-size: 22rpx;
-  color: #a9b8bf;
+  font-size: 24rpx;
+  color: #b6bbb7;
   margin-top: 8rpx;
 }
 
 .book-more {
   font-size: 28rpx;
-  color: #b3bec3;
+  color: #9ba19c;
   letter-spacing: 2rpx;
   padding-left: 16rpx;
   flex: none;

@@ -1,4 +1,4 @@
-// 最小可用的 xlsx 生成 / 解析。只覆盖分厘用到的能力：
+// 最小可用的 xlsx 生成 / 解析。只覆盖简易分厘记账用到的能力：
 // 单行表头、文本与数字单元格、列宽、冻结首行、筛选按钮、多 sheet。
 // 导出用 inlineStr 写字符串（不建 sharedStrings），Excel / WPS / Numbers / Google Sheets 都能打开；
 // 导入同时兼容 sharedStrings、inlineStr 与公式返回值，列顺序可以随意调整。

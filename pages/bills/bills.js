@@ -70,6 +70,8 @@ Page(KB.withKeyboard({
     // 老版本导入 / OCR 只写了裸 HH:MM，展示会变成 NaN:NaN。进入账单页先修一次：
     // 幂等、无变化不写库，不动金额、分类、备注，也不进撤销日志。
     S.migrateBillTimes();
+    // 本 tab 属于简易分厘记账；冷启动直达时也要标记，避免「我的」页状态错位。
+    require('../../utils/app-modes').mark('ledger');
     this.refresh();
   },
 

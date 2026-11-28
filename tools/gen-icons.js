@@ -158,7 +158,7 @@ function encode(alpha, rgb) {
   ]);
 }
 
-const ON = [11, 79, 49];
+const ON = [47, 72, 88];
 const OFF = [155, 161, 156];
 Object.keys(ICONS).forEach((name) => {
   const buf = canvas();

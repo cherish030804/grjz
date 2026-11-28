@@ -1,5 +1,5 @@
-/* 分厘 · 一套系统：一套圆角、一套卡片、一套按钮、一条分割线、一种强调色
-   配色来自 fintech 交易：白底 / 近黑墨 / 薄荷绿。锐利小圆角。
+/* 简易分厘记账 · 一套系统：一套圆角、一套卡片、一套按钮、一条分割线、一种强调色
+   配色来自 fintech 交易：白底 / 近黑墨 / 石板蓝灰。锐利小圆角。
    v1.2 精修：补齐层级变量、统一字阶与点击反馈、强化空状态与不同屏宽的一致性。 */
 page {
   --bg: #ffffff;
@@ -15,12 +15,12 @@ page {
   --tap: rgba(35, 38, 35, 0.045);
   --deep: #101712;
   --deep-2: #1b231e;
-  --mint: #a1ffcb;
-  --mint-deep: #0b4f31;
-  --income: #177a4c;
+  --accent: #e8eef2;
+  --accent-deep: #2f4858;
+  --income: #2f6e8f;
   --warn: #cf4327;
   --amber: #a56d12;
-  --r-lg: 16rpx;
+  --r-lg: 20rpx;
   --r-md: 12rpx;
   --r-sm: 8rpx;
   --r-btn: 8rpx;
@@ -106,7 +106,7 @@ input, textarea {
   font-size: 30rpx; font-weight: 600;
   transition: transform 120ms ease, opacity 120ms ease;
 }
-.btn-primary { background: var(--mint); color: var(--deep); box-shadow: 0 4rpx 14rpx rgba(11, 79, 49, 0.12); }
+.btn-primary { background: var(--accent); color: var(--deep); box-shadow: 0 4rpx 14rpx rgba(47, 72, 88, 0.12); }
 .btn-secondary { background: var(--bg); border: 1rpx solid var(--line-strong); color: var(--ink); }
 .btn-primary:active, .btn-secondary:active { transform: scale(0.985); opacity: 0.88; }
 .btn-primary.is-disabled { opacity: 0.42; box-shadow: none; }
@@ -123,7 +123,7 @@ input, textarea {
   transition: background 140ms ease, color 140ms ease;
 }
 .chip:active { opacity: 0.72; }
-.chip.is-on { background: var(--mint); color: var(--deep); font-weight: 600; }
+.chip.is-on { background: var(--accent); color: var(--deep); font-weight: 600; }
 .chip.is-outline { background: transparent; border-color: var(--line-strong); color: var(--ink); }
 
 /* 分段控件 */
@@ -133,7 +133,7 @@ input, textarea {
 
 /* 进度条 */
 .bar { height: 10rpx; border-radius: 5rpx; background: var(--surface-2); overflow: hidden; }
-.bar-fill { height: 100%; border-radius: 5rpx; background: var(--mint-deep); transition: width 260ms ease; }
+.bar-fill { height: 100%; border-radius: 5rpx; background: var(--accent-deep); transition: width 260ms ease; }
 .bar-fill.is-warn, .bar-fill.over { background: var(--warn); }
 .bar-fill.is-amber, .bar-fill.amber { background: var(--amber); }
 
@@ -185,7 +185,7 @@ input, textarea {
    1.2.2 把含输入框的弹层改成全屏面板后，底栏落在屏幕最底部，键盘一弹就被盖住，
    用户要先用键盘工具条的 ⌄ 收键盘才点得到「保存」。挪到标题栏后始终可点。
    底栏只留次级操作与「取消」。tools/check-pages.js 里有护栏（foot 不许出现 btn-primary）。 */
-.sheet-action { flex-shrink: 0; font-size: 28rpx; font-weight: 600; color: var(--mint-deep); padding: 8rpx 0 8rpx 24rpx; line-height: 1.4; background: transparent; }
+.sheet-action { flex-shrink: 0; font-size: 28rpx; font-weight: 600; color: var(--accent-deep); padding: 8rpx 0 8rpx 24rpx; line-height: 1.4; background: transparent; }
 .sheet-action:active { opacity: 0.55; }
 .sheet-action.is-off { color: var(--muted); }
 .sheet-action.is-danger { color: var(--warn); }
@@ -216,7 +216,7 @@ input, textarea {
 .note-para + .note-para { margin-top: 16rpx; }
 .note-para.is-strong { color: var(--ink); }
 /* 说明层里的跳转入口（如「打开完整标签管理」）：与正文区分开，但仍是文字链，不用按钮 */
-.note-link { margin-top: 20rpx; font-size: 26rpx; font-weight: 600; color: var(--mint-deep); }
+.note-link { margin-top: 20rpx; font-size: 26rpx; font-weight: 600; color: var(--accent-deep); }
 .note-link:active { opacity: 0.6; }
 
 
@@ -230,7 +230,7 @@ input, textarea {
 .line-item { display: flex; flex-direction: row; align-items: center; min-height: 104rpx; border-bottom: 1rpx solid var(--line); }
 .line-item:last-child { border-bottom: none; }
 .line-item:active { background: var(--tap); }
-.line-icon { width: 72rpx; height: 72rpx; border-radius: var(--r-md); background: var(--surface); display: flex; align-items: center; justify-content: center; font-size: 34rpx; margin-right: var(--s2); flex-shrink: 0; }
+.line-icon { width: 72rpx; height: 72rpx; border-radius: var(--r-md); background: var(--surface); display: flex; align-items: center; justify-content: center; font-size: 32rpx; margin-right: var(--s2); flex-shrink: 0; }
 
 /* 表单 */
 .field { margin-bottom: var(--s3); }
@@ -266,9 +266,9 @@ input, textarea {
 .picker-row:active, .pick-line:active { background: var(--tap); }
 .picker-val { color: var(--ink); font-size: 28rpx; }
 .pick-line { display: flex; flex-direction: row; align-items: center; padding: 20rpx 0; border-bottom: 1rpx solid var(--line); }
-.pick-line.is-on .pick-icon { background: var(--mint); }
+.pick-line.is-on .pick-icon { background: var(--accent); }
 .pick-icon { width: 72rpx; height: 72rpx; border-radius: var(--r-md); background: var(--surface); display: flex; align-items: center; justify-content: center; font-size: 28rpx; font-weight: 600; margin-right: 20rpx; flex-shrink: 0; }
-.pick-check { font-size: 34rpx; color: var(--mint-deep); }
+.pick-check { font-size: 32rpx; color: var(--accent-deep); }
 .add-line { display: flex; flex-direction: row; align-items: center; margin-top: 8rpx; }
 .add-btn { width: 156rpx; height: 88rpx; flex-shrink: 0; margin-left: 16rpx; }
 .tag-wrap { display: flex; flex-direction: row; flex-wrap: wrap; }
@@ -281,7 +281,7 @@ input, textarea {
 
 /* 小标记 */
 .badge { display: inline-flex; align-items: center; padding: 2rpx 10rpx; border-radius: 6rpx; font-size: 20rpx; font-weight: 500; }
-.badge-mint { background: var(--mint); color: var(--deep); }
+.badge-accent { background: var(--accent); color: var(--deep); }
 .badge-line { border: 1rpx solid var(--line-strong); color: var(--muted); }
 
 /* 淡入：只用 opacity，不用 transform，避免任何祖先层变换干扰原生输入组件 */
@@ -338,5 +338,5 @@ input, textarea {
   background: var(--surface-3); border-bottom: 1rpx solid var(--line-soft);
 }
 .due-banner-text { flex: 1; font-size: 26rpx; color: var(--ink); }
-.due-banner-go { font-size: 26rpx; color: var(--mint-deep); font-weight: 600; padding-left: 24rpx; }
+.due-banner-go { font-size: 26rpx; color: var(--accent-deep); font-weight: 600; padding-left: 24rpx; }
 .due-banner:active { background: var(--surface-2); }

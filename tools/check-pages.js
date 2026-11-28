@@ -186,7 +186,7 @@ names.forEach(function (n) {
 }
 
 // 版本号必须来自 utils/version.js。1.2.0 曾出现 about 页写 v1.2.0、
-// 「我的 → 关于分厘」写 v1.0，两处硬编码不同步；此后一律用 data.versionText 绑定。
+// 「我的 → 关于简易分厘记账」写 v1.0，两处硬编码不同步；此后一律用 data.versionText 绑定。
 const VER_SRC = fs.readFileSync(path.join(root, 'utils/version.js'), 'utf8');
 if (!/VERSION\s*=\s*'[^']+'/.test(VER_SRC)) {
   console.log('utils/version.js 缺少 VERSION 常量'); bad++;
@@ -240,6 +240,14 @@ if (!fs.existsSync(path.join(root, 'components/note/note.wxss'))) { console.log(
 // 弹层里不要再出现回退的 transform 动画
 const css = fs.readFileSync(path.join(root, 'app.wxss'), 'utf8');
 if (/sheet-in/.test(css)) { console.log('app.wxss 又出现了 sheet-in 动画'); bad++; }
+
+// 双入口合并后曾把 store / identity 初始化从 App.onLaunch 挪到记账页 onLoad，
+// 导致冷启动直接进「账单 / 统计 / 管理」tab 时没有默认分类、账户与身份状态。
+// 这里是防回归护栏：初始化必须留在 App 启动阶段。
+const appJs = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
+['store.init()', 'identity.init()'].forEach(function (call) {
+  if (appJs.indexOf(call) < 0) { console.log('app.js 缺少启动初始化 ' + call); bad++; }
+});
 
 console.log(bad ? 'VALIDATION FAIL' : 'VALIDATION OK');
 process.exit(bad ? 1 : 0);

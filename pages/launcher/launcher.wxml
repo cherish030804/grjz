@@ -1,6 +1,6 @@
 <view class="portal enter" style="padding-top: {{statusBarPx}}px">
   <view class="portal-top">
-    <view class="portal-mark"><view class="mark-dot mint"></view><view class="mark-dot steel"></view></view>
+    <view class="portal-mark"><view class="mark-dot accent"></view><view class="mark-dot steel"></view></view>
     <text class="portal-kicker">一个小程序 · 两本账</text>
     <view class="portal-mine" catchtap="goProfile" hover-class="portal-mine-hover" hover-stay-time="80">我的</view>
   </view>
@@ -14,7 +14,7 @@
     <view class="portal-card ledger" hover-class="portal-hover" hover-stay-time="80" bindtap="goLedger">
       <view class="portal-glyph ledger-glyph">¥</view>
       <view class="portal-body grow">
-        <view class="portal-name-row"><text class="portal-name">分厘记账</text><text class="portal-tag mint-tag">本机账本</text></view>
+        <view class="portal-name-row"><text class="portal-name">简账本</text><text class="portal-tag accent-tag">本机账本</text></view>
         <text class="portal-desc">记一笔收支，看账单与统计</text>
         <view class="portal-chips">
           <text class="portal-chip">日常记账</text><text class="portal-chip">预算</text><text class="portal-chip">Excel 备份</text>

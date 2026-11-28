@@ -10,7 +10,15 @@ const PRESET_UNITS = [
 
 const PRESET_WORK_TYPES = ['白班', '夜班', '加班', '临时工作', '其他']
 
-const BOOK_COLORS = ['#4F6B7A', '#5B7F6E', '#7A6A4F', '#6A5B7F', '#4F5F7A', '#7A4F5B']
+const BOOK_COLORS = ['#2f4858', '#3d5a6c', '#536e7d', '#6d7f8b', '#8496a1', '#4f6675']
+
+// 旧版蓝灰标识色在展示时归一到新的石板蓝灰体系，不改用户已存的数据。
+const LEGACY_BOOK_COLORS = ['#4F6B7A', '#5B7F6E', '#7A6A4F', '#6A5B7F', '#4F5F7A', '#7A4F5B']
+function normalizeBookColor(color) {
+  const value = String(color || '').toUpperCase()
+  const i = LEGACY_BOOK_COLORS.indexOf(value)
+  return i >= 0 ? BOOK_COLORS[i] : (value || BOOK_COLORS[0])
+}
 
 const DEFAULT_BOOK_SETTINGS = {
   defaultUnitId: null,
@@ -51,6 +59,7 @@ module.exports = {
   PRESET_UNITS,
   PRESET_WORK_TYPES,
   BOOK_COLORS,
+  normalizeBookColor,
   DEFAULT_BOOK_SETTINGS,
   DEFAULT_SETTINGS,
   COLLECTION_FILES

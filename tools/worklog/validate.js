@@ -178,6 +178,30 @@ for (const file of jsFiles) {
   }
 }
 
+/* ---------------- 6.5 分包路由检查 ---------------- */
+// 工量本最初是独立小程序，页面路径都是 /pages/xxx；搬进 packages/worklog 分包后
+// 必须带 /packages/worklog 前缀。manage.wxml 曾漏改 8 处，表现为管理页所有入口
+// 点击无反应；这里静态拦住同类回归。
+const MAIN_ROUTES = ['/pages/launcher/launcher', '/pages/profile/profile']
+function checkRoute(file, url) {
+  if (!url || url.charAt(0) !== '/') return
+  if (url.indexOf('/packages/worklog/') === 0) return
+  if (MAIN_ROUTES.indexOf(url.split('?')[0]) >= 0) return
+  err(rel(file) + ' 分包内跳转路径不正确：' + url)
+}
+for (const file of wxmlFiles) {
+  const src = fs.readFileSync(file, 'utf8')
+  const re = /data-[a-z-]*url\s*=\s*"([^"]+)"/g
+  let m
+  while ((m = re.exec(src))) checkRoute(file, m[1])
+}
+for (const file of jsFiles) {
+  const src = fs.readFileSync(file, 'utf8')
+  const re = /url\s*:\s*['"]([^'"]+)['"]/g
+  let m
+  while ((m = re.exec(src))) checkRoute(file, m[1])
+}
+
 /* ---------------- 输出 ---------------- */
 console.log('检查文件/表达式：' + checks)
 if (warnings.length) {

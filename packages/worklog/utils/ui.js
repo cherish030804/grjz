@@ -33,7 +33,7 @@ function confirm(options) {
       content: opts.content || '',
       confirmText: opts.confirmText || '确定',
       cancelText: opts.cancelText || '取消',
-      confirmColor: opts.confirmColor || '#4F6B7A',
+      confirmColor: opts.confirmColor || '#2f4858',
       success: function (res) {
         resolve(!!res.confirm)
       },
@@ -49,7 +49,7 @@ function dangerConfirm(title, content, confirmText) {
     title: title,
     content: content,
     confirmText: confirmText || '确认删除',
-    confirmColor: '#C0503F'
+    confirmColor: '#cf4327'
   })
 }
 

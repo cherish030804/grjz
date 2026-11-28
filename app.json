@@ -20,7 +20,7 @@
     "pages/guide/guide"
   ],
   "window": {
-    "navigationBarTitleText": "分厘",
+    "navigationBarTitleText": "简易分厘记账",
     "navigationBarBackgroundColor": "#ffffff",
     "navigationBarTextStyle": "black",
     "backgroundColor": "#ffffff",
@@ -28,7 +28,7 @@
   },
   "tabBar": {
     "color": "#9BA19C",
-    "selectedColor": "#0B4F31",
+    "selectedColor": "#2f4858",
     "backgroundColor": "#FFFFFF",
     "borderStyle": "white",
     "list": [

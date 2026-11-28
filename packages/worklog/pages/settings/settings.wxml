@@ -35,7 +35,7 @@
     <view class="form-item">
       <text class="form-label">允许小数数量</text>
       <view class="form-control">
-        <switch checked="{{allowDecimal}}" color="#4F6B7A" bindchange="onAllowDecimal" />
+        <switch checked="{{allowDecimal}}" color="#2f4858" bindchange="onAllowDecimal" />
       </view>
     </view>
   </view>
@@ -50,7 +50,7 @@
         <text class="form-label-plain">默认填今天日期</text>
         <text class="switch-sub">关闭后新增记录时日期留空，需手动选择</text>
       </view>
-      <switch checked="{{defaultToday}}" color="#4F6B7A" bindchange="onDefaultToday" />
+      <switch checked="{{defaultToday}}" color="#2f4858" bindchange="onDefaultToday" />
     </view>
 
     <view class="form-item">
@@ -58,7 +58,7 @@
         <text class="form-label-plain">默认填当前时间</text>
         <text class="switch-sub">关闭后工作时间留空，不影响记录保存</text>
       </view>
-      <switch checked="{{timeCurrent}}" color="#4F6B7A" bindchange="onTimeCurrent" />
+      <switch checked="{{timeCurrent}}" color="#2f4858" bindchange="onTimeCurrent" />
     </view>
 
     <view class="form-item">
@@ -66,7 +66,7 @@
         <text class="form-label-plain">显示标签字段</text>
         <text class="switch-sub">关闭后记录列表与新增表单不显示标签，仍可按标签筛选</text>
       </view>
-      <switch checked="{{showWorkType}}" color="#4F6B7A" bindchange="onShowWorkType" />
+      <switch checked="{{showWorkType}}" color="#2f4858" bindchange="onShowWorkType" />
     </view>
 
     <view class="form-item">
@@ -74,7 +74,7 @@
         <text class="form-label-plain">自动本地备份</text>
         <text class="switch-sub">每天首次使用时在生成本地快照，最近备份：{{lastBackupText}}</text>
       </view>
-      <switch checked="{{autoBackup}}" color="#4F6B7A" bindchange="onAutoBackup" />
+      <switch checked="{{autoBackup}}" color="#2f4858" bindchange="onAutoBackup" />
     </view>
 
     <view class="form-item">
@@ -82,7 +82,7 @@
         <text class="form-label-plain">备份提醒</text>
         <text class="switch-sub">超过 7 天未备份时在首页提示</text>
       </view>
-      <switch checked="{{backupRemind}}" color="#4F6B7A" bindchange="onBackupRemind" />
+      <switch checked="{{backupRemind}}" color="#2f4858" bindchange="onBackupRemind" />
     </view>
   </view>
 

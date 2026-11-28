@@ -172,7 +172,7 @@ Page({
         '\n账本 ' + s.books + ' 个，工作记录 ' + s.records + ' 条' + warn +
         '\n\n将恢复为新账本，不会覆盖现有数据。',
       confirmText: '开始恢复',
-      confirmColor: '#4F6B7A',
+      confirmColor: '#2f4858',
       success: function (res) {
         if (!res.confirm) return
         self.doRestore(backup)

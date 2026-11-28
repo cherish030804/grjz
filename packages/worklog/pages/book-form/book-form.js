@@ -9,7 +9,7 @@ Page({
     id: '',
     name: '',
     description: '',
-    color: '#4F6B7A',
+    color: '#2f4858',
     colors: schema.BOOK_COLORS,
     errorMsg: '',
     saving: false,
@@ -33,7 +33,7 @@ Page({
           id: id,
           name: book.name,
           description: book.description || '',
-          color: book.color || '#4F6B7A',
+          color: schema.normalizeBookColor(book.color),
           canSave: true
         })
         wx.setNavigationBarTitle({ title: '编辑账本' })
