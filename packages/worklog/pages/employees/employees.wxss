@@ -1,0 +1,87 @@
+@import "../../styles/global.wxss";
+@import "../../styles/entity.wxss";
+
+.emp-list {
+  background: #ffffff;
+  border-radius: 24rpx;
+  padding: 0 24rpx;
+}
+
+.emp-item {
+  display: flex;
+  align-items: center;
+  border-bottom: 1rpx solid #eef2f4;
+  padding: 8rpx 0;
+}
+
+.emp-item:last-child {
+  border-bottom: none;
+}
+
+.emp-main {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  padding: 18rpx 0;
+  min-width: 0;
+}
+
+.emp-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.emp-name-row {
+  display: flex;
+  align-items: center;
+}
+
+.emp-name {
+  font-size: 30rpx;
+  font-weight: 500;
+  color: #263238;
+}
+
+.emp-name-row .tag {
+  margin-left: 12rpx;
+}
+
+.emp-sub {
+  font-size: 22rpx;
+  color: #9aa6ac;
+  margin-top: 6rpx;
+}
+
+.emp-count {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  margin-right: 20rpx;
+}
+
+.emp-count-num {
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #4f6b7a;
+}
+
+.emp-count-label {
+  font-size: 20rpx;
+  color: #a9b8bf;
+}
+
+.emp-more {
+  width: 56rpx;
+  height: 56rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #b3bec3;
+  font-size: 28rpx;
+  letter-spacing: 2rpx;
+  flex: none;
+}
+
+.status-chips {
+  margin-bottom: 20rpx;
+}

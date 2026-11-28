@@ -1,0 +1,93 @@
+<view class="page page-with-fab">
+  <view class="search-bar">
+    <view class="search-box">
+      <text class="search-icon">搜</text>
+      <input
+        class="search-input"
+        value="{{keyword}}"
+        placeholder="搜索姓名、编号或电话"
+        placeholder-class="placeholder"
+        bindinput="onKeyword"
+      />
+    </view>
+  </view>
+
+  <view class="chips status-chips">
+    <view class="chip chip-sm {{statusFilter === 'active' ? 'chip-active' : ''}}" data-status="active" bindtap="onStatusFilter">在职员工</view>
+    <view class="chip chip-sm {{statusFilter === 'all' ? 'chip-active' : ''}}" data-status="all" bindtap="onStatusFilter">全部</view>
+  </view>
+
+  <view class="emp-list" wx:if="{{list.length > 0}}">
+    <view class="emp-item" wx:for="{{list}}" wx:key="id">
+      <view class="emp-main" data-id="{{item.id}}" bindtap="onDetail">
+        <view class="avatar">{{item.initial}}</view>
+        <view class="emp-info">
+          <view class="emp-name-row">
+            <text class="emp-name">{{item.name}}</text>
+            <text class="tag tag-muted" wx:if="{{!item.isActive}}">已停用</text>
+          </view>
+          <view class="emp-sub">
+            <text wx:if="{{item.employeeCode}}">编号 {{item.employeeCode}}</text>
+            <text wx:if="{{item.employeeCode && item.phone}}"> · </text>
+            <text wx:if="{{item.phone}}">{{item.phone}}</text>
+            <text wx:if="{{!item.employeeCode && !item.phone}}">暂无附加信息</text>
+          </view>
+        </view>
+        <view class="emp-count">
+          <text class="emp-count-num num">{{item.recordCount}}</text>
+          <text class="emp-count-label">条记录</text>
+        </view>
+      </view>
+      <view class="emp-more" data-id="{{item.id}}" catchtap="onMore">···</view>
+    </view>
+  </view>
+
+  <view class="empty" wx:if="{{list.length === 0}}">
+    <view class="empty-icon">员</view>
+    <view class="empty-title">{{keyword ? '没有匹配的员工' : '还没有员工'}}</view>
+    <view class="empty-desc">{{keyword ? '换个关键词试试' : '添加员工后即可开始记录工作量'}}</view>
+  </view>
+
+  <view class="fab" bindtap="openAdd">
+    <text class="fab-plus">+</text>
+    <text>新增员工</text>
+  </view>
+
+  <!-- 编辑弹层 -->
+  <view class="mask" wx:if="{{showSheet}}" bindtap="closeSheet"></view>
+  <view class="sheet" wx:if="{{showSheet}}" catchtap="noop">
+    <view class="sheet-head">
+      <text class="sheet-title">{{sheetTitle}}</text>
+      <text class="sheet-close" bindtap="closeSheet">×</text>
+    </view>
+    <view class="sheet-body">
+      <view class="form-item">
+        <text class="form-label form-label-required">姓名</text>
+        <view class="form-control">
+          <input class="input" value="{{form.name}}" data-field="name" bindinput="onFormInput" placeholder="必填" placeholder-class="placeholder" maxlength="20" />
+        </view>
+      </view>
+      <view class="form-item">
+        <text class="form-label">员工编号</text>
+        <view class="form-control">
+          <input class="input" value="{{form.employeeCode}}" data-field="employeeCode" bindinput="onFormInput" placeholder="选填" placeholder-class="placeholder" maxlength="20" />
+        </view>
+      </view>
+      <view class="form-item">
+        <text class="form-label">联系电话</text>
+        <view class="form-control">
+          <input class="input" type="number" value="{{form.phone}}" data-field="phone" bindinput="onFormInput" placeholder="选填" placeholder-class="placeholder" maxlength="20" />
+        </view>
+      </view>
+      <view class="form-item-col">
+        <view class="form-label-plain">备注</view>
+        <textarea class="textarea" value="{{form.remark}}" data-field="remark" bindinput="onFormInput" placeholder="选填" placeholder-class="placeholder" maxlength="200" auto-height></textarea>
+      </view>
+      <view class="form-error" wx:if="{{errorMsg}}">{{errorMsg}}</view>
+    </view>
+    <view class="sheet-foot">
+      <button class="btn btn-ghost" style="flex:1" bindtap="closeSheet">取消</button>
+      <button class="btn btn-primary" style="flex:1" bindtap="onSave">保存</button>
+    </view>
+  </view>
+</view>

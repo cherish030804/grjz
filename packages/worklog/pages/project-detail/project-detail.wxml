@@ -1,0 +1,67 @@
+<view class="page" wx:if="{{project}}">
+  <view class="card profile">
+    <view class="proj-mark">项</view>
+    <view class="profile-main">
+      <view class="row">
+        <text class="profile-name">{{project.name}}</text>
+        <text class="tag {{isActive ? 'tag-success' : 'tag-muted'}}">{{isActive ? '在用' : '已停用'}}</text>
+      </view>
+      <view class="profile-sub">{{defaultUnitName ? '默认单位：' + defaultUnitName : '未设置默认单位'}}</view>
+      <view class="profile-remark" wx:if="{{project.description}}">{{project.description}}</view>
+    </view>
+  </view>
+
+  <view class="section-head">
+    <text class="section-title">累计工作量</text>
+    <text class="section-action">{{count}} 条记录</text>
+  </view>
+
+  <view class="card">
+    <view class="work-units" wx:if="{{units.length > 0}}">
+      <view class="work-unit" wx:for="{{units}}" wx:key="unitName">
+        <text class="wu-num num">{{item.qtyText}}</text>
+        <text class="wu-unit">{{item.unitName}}</text>
+      </view>
+    </view>
+    <view class="empty-mini-text" wx:else>该项目还没有工作记录</view>
+    <view class="split-note">不同单位分别累计，不做合并</view>
+  </view>
+
+  <view class="section-head">
+    <text class="section-title">历史记录</text>
+  </view>
+
+  <view class="history" wx:if="{{groups.length > 0}}">
+    <view class="day-group" wx:for="{{groups}}" wx:key="date">
+      <view class="day-head">
+        <text class="day-text">{{item.dateText}}</text>
+      </view>
+      <view class="day-records">
+        <view class="day-rec" wx:for="{{item.items}}" wx:for-item="rec" wx:key="id" data-id="{{rec.id}}" bindtap="onRecordTap">
+          <view class="day-rec-main">
+            <text class="day-rec-project">{{rec.employeeName}}</text>
+            <text class="day-rec-type" wx:if="{{rec.workTypeName}}">{{rec.workTypeName}}</text>
+          </view>
+          <view class="day-rec-qty">
+            <text class="num">{{rec.qtyText}}</text>
+            <text class="day-rec-unit">{{rec.unitName}}</text>
+          </view>
+        </view>
+      </view>
+    </view>
+  </view>
+
+  <view class="empty" wx:if="{{groups.length === 0}}">
+    <view class="empty-icon">记</view>
+    <view class="empty-title">还没有历史记录</view>
+    <view class="empty-desc">为该项目记录第一条工作量</view>
+  </view>
+
+  <view class="loading-line" wx:if="{{truncated}}">仅展示最近 60 天，更多记录请在「记录」页筛选查看</view>
+
+  <view class="btn-row">
+    <button class="btn btn-primary" bindtap="onAddRecord">为该项目新增记录</button>
+  </view>
+
+  <view class="safe-bottom"></view>
+</view>

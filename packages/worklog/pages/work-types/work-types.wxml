@@ -1,0 +1,62 @@
+<view class="page page-with-fab">
+  <view class="chips status-chips">
+    <view class="chip chip-sm {{statusFilter === 'active' ? 'chip-active' : ''}}" data-status="active" bindtap="onStatusFilter">启用中</view>
+    <view class="chip chip-sm {{statusFilter === 'all' ? 'chip-active' : ''}}" data-status="all" bindtap="onStatusFilter">全部</view>
+  </view>
+
+  <view class="unit-note">
+    标签用来给记录分类，一条记录最多选一个，也可以不选（归入「未分类」）。记录、统计都能按标签筛选。
+    <text class="uncat-text">当前未分类记录：{{uncategorized}} 条</text>
+  </view>
+
+  <view class="entity-list" wx:if="{{list.length > 0}}">
+    <view class="entity-item" wx:for="{{list}}" wx:key="id">
+      <view class="unit-order">
+        <view class="sort-btn {{index === 0 ? 'sort-btn-disabled' : ''}}" data-id="{{item.id}}" data-dir="up" catchtap="onMove">↑</view>
+        <view class="sort-btn {{index === list.length - 1 ? 'sort-btn-disabled' : ''}}" data-id="{{item.id}}" data-dir="down" catchtap="onMove">↓</view>
+      </view>
+      <view class="unit-main">
+        <view class="unit-name-row">
+          <text class="unit-name">{{item.name}}</text>
+          <text class="tag tag-muted" wx:if="{{item.isPreset}}">预设</text>
+          <text class="tag tag-brand" wx:if="{{item.isDefault}}">默认</text>
+          <text class="tag tag-muted" wx:if="{{!item.isActive}}">已停用</text>
+        </view>
+        <view class="unit-sub">{{item.usage}} 条记录使用</view>
+      </view>
+      <view class="entity-more" data-id="{{item.id}}" catchtap="onMore">···</view>
+    </view>
+  </view>
+
+  <view class="empty" wx:if="{{list.length === 0}}">
+    <view class="empty-icon">签</view>
+    <view class="empty-title">没有标签</view>
+    <view class="empty-desc">可以添加「早班」「中班」「返工」等自定义标签</view>
+  </view>
+
+  <view class="fab" bindtap="openAdd">
+    <text class="fab-plus">+</text>
+    <text>新增标签</text>
+  </view>
+
+  <view class="mask" wx:if="{{showSheet}}" bindtap="closeSheet"></view>
+  <view class="sheet" wx:if="{{showSheet}}" catchtap="noop">
+    <view class="sheet-head">
+      <text class="sheet-title">{{sheetTitle}}</text>
+      <text class="sheet-close" bindtap="closeSheet">×</text>
+    </view>
+    <view class="sheet-body">
+      <view class="form-item">
+        <text class="form-label form-label-required">标签名称</text>
+        <view class="form-control">
+          <input class="input" value="{{form.name}}" bindinput="onFormInput" placeholder="例如：早班" placeholder-class="placeholder" maxlength="12" />
+        </view>
+      </view>
+      <view class="form-error" wx:if="{{errorMsg}}">{{errorMsg}}</view>
+    </view>
+    <view class="sheet-foot">
+      <button class="btn btn-ghost" style="flex:1" bindtap="closeSheet">取消</button>
+      <button class="btn btn-primary" style="flex:1" bindtap="onSave">保存</button>
+    </view>
+  </view>
+</view>

@@ -1,6 +1,4 @@
-const store = require('./utils/store');
 const KB = require('./utils/keyboard');
-const identity = require('./utils/identity');
 
 App({
   globalData: {
@@ -11,11 +9,8 @@ App({
   },
 
   onLaunch() {
-    store.init();
-    // 本机账号状态：老用户没有这个 key 时会落为「未登录 / 本机账本」，
-    // 已有账本原样保留，不做任何搬迁或改写。
-    identity.init();
-    // 键盘高度全局广播：固定弹层靠它抬到键盘上方，见 utils/keyboard.js
+    // 仅注册键盘高度广播（通用 UI 能力，不触碰任何账本数据）；
+    // 分厘 store / identity 的初始化已迁到 utils/ledgerBoot.js，只在进入记账本时执行。
     KB.broadcast();
   },
 });

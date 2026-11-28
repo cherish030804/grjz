@@ -1,0 +1,258 @@
+<view class="page has-module-tabs page-with-fab">
+  <scroll-view class="dim-tabs" scroll-x enable-flex>
+    <view
+      class="dim-tab {{dimension === item.key ? 'dim-tab-active' : ''}}"
+      wx:for="{{dimensions}}"
+      wx:key="key"
+      data-key="{{item.key}}"
+      bindtap="onDimension"
+    >{{item.name}}</view>
+  </scroll-view>
+
+  <view class="filter-bar">
+    <scroll-view class="date-chips" scroll-x enable-flex>
+      <view class="chip chip-sm {{dateKey === 'today' ? 'chip-active' : ''}}" data-key="today" bindtap="onDateChip">今天</view>
+      <view class="chip chip-sm {{dateKey === 'week' ? 'chip-active' : ''}}" data-key="week" bindtap="onDateChip">本周</view>
+      <view class="chip chip-sm {{dateKey === 'month' ? 'chip-active' : ''}}" data-key="month" bindtap="onDateChip">本月</view>
+      <view class="chip chip-sm {{dateKey === 'lastMonth' ? 'chip-active' : ''}}" data-key="lastMonth" bindtap="onDateChip">上月</view>
+      <view class="chip chip-sm {{dateKey === 'year' ? 'chip-active' : ''}}" data-key="year" bindtap="onDateChip">今年</view>
+      <view class="chip chip-sm {{dateKey === 'all' ? 'chip-active' : ''}}" data-key="all" bindtap="onDateChip">全部</view>
+    </scroll-view>
+    <view class="more-btn" bindtap="toggleFilter">筛选</view>
+  </view>
+
+  <view class="filter-panel" wx:if="{{showFilter}}">
+    <view class="filter-label">关键词</view>
+    <view class="kw-box">
+      <text class="kw-icon">搜</text>
+      <input
+        class="kw-input"
+        value="{{keyword}}"
+        placeholder="输入员工名、项目名、标签或备注内容"
+        placeholder-class="placeholder"
+        confirm-type="search"
+        bindinput="onKeyword"
+        bindconfirm="onKeywordConfirm"
+      />
+      <text class="kw-clear" wx:if="{{keyword}}" bindtap="onKeywordClear">×</text>
+    </view>
+    <view class="kw-scopes">
+      <text class="kw-scope-label">搜索范围</text>
+      <view
+        class="kw-scope {{item.on ? 'kw-scope-on' : ''}}"
+        wx:for="{{kwScopes}}"
+        wx:key="key"
+        data-index="{{index}}"
+        bindtap="toggleScope"
+      >{{item.label}}</view>
+    </view>
+
+    <view class="filter-label">日期范围</view>
+    <view class="date-range">
+      <picker mode="date" value="{{dateFrom}}" bindchange="onFromChange">
+        <view class="date-box {{dateFrom ? '' : 'date-box-empty'}}">{{dateFrom || '开始日期'}}</view>
+      </picker>
+      <text class="date-sep">至</text>
+      <picker mode="date" value="{{dateTo}}" bindchange="onToChange">
+        <view class="date-box {{dateTo ? '' : 'date-box-empty'}}">{{dateTo || '结束日期'}}</view>
+      </picker>
+    </view>
+
+    <view class="filter-label">组合条件（可多选，不选即不限）</view>
+    <view class="filter-rows">
+      <view class="filter-row" data-type="employee" bindtap="openSheet">
+        <text class="fr-label">员工</text>
+        <view class="fr-value {{selCount.employee > 0 ? 'fr-value-on' : ''}}">
+          <text class="fr-text">{{selText.employee}}</text>
+          <text class="fr-arrow">›</text>
+        </view>
+      </view>
+      <view class="filter-row" data-type="project" bindtap="openSheet">
+        <text class="fr-label">项目</text>
+        <view class="fr-value {{selCount.project > 0 ? 'fr-value-on' : ''}}">
+          <text class="fr-text">{{selText.project}}</text>
+          <text class="fr-arrow">›</text>
+        </view>
+      </view>
+      <view class="filter-row" data-type="unit" bindtap="openSheet">
+        <text class="fr-label">单位</text>
+        <view class="fr-value {{selCount.unit > 0 ? 'fr-value-on' : ''}}">
+          <text class="fr-text">{{selText.unit}}</text>
+          <text class="fr-arrow">›</text>
+        </view>
+      </view>
+      <view class="filter-row" data-type="workType" bindtap="openSheet">
+        <text class="fr-label">标签</text>
+        <view class="fr-value {{selCount.workType > 0 ? 'fr-value-on' : ''}}">
+          <text class="fr-text">{{selText.workType}}</text>
+          <text class="fr-arrow">›</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="filter-foot">
+      <button class="btn btn-ghost btn-sm" bindtap="resetFilter">重置条件</button>
+      <button class="btn btn-primary btn-sm" bindtap="toggleFilter">完成</button>
+    </view>
+  </view>
+
+  <view class="cond-card">
+    <view class="cond-head">
+      <text class="cond-title">筛选条件</text>
+      <text class="cond-edit" bindtap="toggleFilter">修改</text>
+    </view>
+    <view class="cond-chips">
+      <view class="cond-chip" wx:for="{{filterChips}}" wx:key="key">
+        <text class="cc-label">{{item.label}}</text>
+        <text class="cc-value">{{item.value}}</text>
+      </view>
+    </view>
+    <view class="cond-meta">{{filterMeta}}</view>
+  </view>
+
+  <view class="summary-card">
+    <view class="sum-grid">
+      <view class="sum-item">
+        <text class="sum-num num">{{result.totalCount}}</text>
+        <text class="sum-label">记录条数</text>
+      </view>
+      <view class="sum-item">
+        <text class="sum-num num">{{result.distinctEmployees}}</text>
+        <text class="sum-label">员工数</text>
+      </view>
+      <view class="sum-item">
+        <text class="sum-num num">{{result.distinctProjects}}</text>
+        <text class="sum-label">项目数</text>
+      </view>
+      <view class="sum-item">
+        <text class="sum-num num">{{result.activeDays}}</text>
+        <text class="sum-label">覆盖天数</text>
+      </view>
+    </view>
+
+    <view class="sum-divider"></view>
+
+    <view class="sum-units" wx:if="{{result.totalUnits.length > 0}}">
+      <view class="sum-unit" wx:for="{{result.totalUnits}}" wx:key="unitName">
+        <text class="su-num num">{{item.qtyText}}</text>
+        <text class="su-unit">{{item.unitName}}</text>
+      </view>
+    </view>
+    <view class="sum-empty" wx:else>当前条件下没有数据</view>
+
+    <view class="sum-hint">不同单位分别汇总，不会合并相加</view>
+    <view class="sum-range" wx:if="{{result.dataFrom}}">数据日期：{{result.dataFrom}} 至 {{result.dataTo}}</view>
+  </view>
+
+  <view class="section-head" wx:if="{{!empty}}">
+    <text class="section-title">{{dimension === 'overview' ? '标签分布' : '分组统计'}}</text>
+    <text class="section-action">点击展开明细</text>
+  </view>
+
+  <view class="group-list" wx:if="{{!empty}}">
+    <view class="group" wx:for="{{result.groups}}" wx:key="key" data-key="{{item.key}}" data-name="{{item.name}}" bindtap="onGroupTap">
+      <view class="group-head">
+        <text class="group-name">{{item.name}}</text>
+        <text class="group-count">{{item.count}} 条</text>
+      </view>
+      <view class="group-units">
+        <view class="group-unit" wx:for="{{item.units}}" wx:for-item="u" wx:key="unitName">
+          <text class="gu-num num">{{u.qtyText}}</text>
+          <text class="gu-unit">{{u.unitName}}</text>
+        </view>
+      </view>
+      <view class="group-foot">
+        <text class="group-range">{{item.rangeText}}</text>
+        <text class="group-arrow">展开明细 ›</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="empty" wx:if="{{empty}}">
+    <view class="empty-icon">统</view>
+    <view class="empty-title">当前条件下没有统计数据</view>
+    <view class="empty-desc">调整日期范围或筛选条件后再试</view>
+  </view>
+
+  <view class="loading-line" wx:if="{{result.truncated}}">分组过多，仅展示前 300 组</view>
+
+  <view class="fab" bindtap="onExport" wx:if="{{!empty}}">
+    <text>导出</text>
+  </view>
+
+  <view class="mask" wx:if="{{sheet.show}}" bindtap="sheetClose"></view>
+  <view class="sheet" wx:if="{{sheet.show}}">
+    <view class="sheet-head">
+      <text class="sheet-title">{{sheet.title}}</text>
+      <text class="sheet-close" bindtap="sheetClose">×</text>
+    </view>
+
+    <view class="sheet-tools">
+      <text class="st-btn" bindtap="sheetAll">全选</text>
+      <text class="st-btn" bindtap="sheetNone">清空</text>
+      <text class="st-tip">不选 = 全部</text>
+    </view>
+
+    <view class="opt-list">
+      <view
+        class="opt {{item.checked ? 'opt-on' : ''}}"
+        wx:for="{{sheet.items}}"
+        wx:key="id"
+        data-index="{{index}}"
+        bindtap="toggleItem"
+      >
+        <view class="opt-box">{{item.checked ? '✓' : ''}}</view>
+        <text class="opt-name">{{item.name}}</text>
+      </view>
+      <view class="opt-empty" wx:if="{{sheet.items.length === 0}}">暂无可选项</view>
+    </view>
+
+    <view class="sheet-foot">
+      <button class="btn btn-ghost" bindtap="sheetClose">取消</button>
+      <button class="btn btn-primary" bindtap="sheetConfirm">确定</button>
+    </view>
+  </view>
+
+  <view class="mask" wx:if="{{detail.show}}" bindtap="closeDetail"></view>
+  <view class="sheet" wx:if="{{detail.show}}">
+    <view class="sheet-head">
+      <text class="sheet-title">{{detail.title}}</text>
+      <text class="sheet-close" bindtap="closeDetail">×</text>
+    </view>
+
+    <view class="detail-sum">
+      <text class="ds-count">{{detail.count}} 条记录</text>
+      <view class="ds-units">
+        <view class="ds-unit" wx:for="{{detail.units}}" wx:key="unitName">
+          <text class="ds-num num">{{item.qtyText}}</text>
+          <text class="ds-label">{{item.unitName}}</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="detail-list">
+      <view class="dr" wx:for="{{detail.items}}" wx:key="id">
+        <view class="dr-top">
+          <text class="dr-date">{{item.dateText}}</text>
+          <text class="dr-qty num">{{item.qtyText}} {{item.unitName}}</text>
+        </view>
+        <view class="dr-mid">
+          <text class="dr-name">{{item.employeeName}}</text>
+          <text class="dr-proj">{{item.projectName}}</text>
+        </view>
+        <view class="dr-bot" wx:if="{{item.workTypeName || item.timeText || item.remark}}">
+          <text class="dr-tag" wx:if="{{item.timeText}}">{{item.timeText}}</text>
+          <text class="dr-tag" wx:if="{{item.workTypeName}}">{{item.workTypeName}}</text>
+          <text class="dr-remark" wx:if="{{item.remark}}">{{item.remark}}</text>
+        </view>
+      </view>
+      <view class="opt-empty" wx:if="{{detail.items.length === 0}}">该分组下没有记录</view>
+      <view class="detail-more" wx:if="{{detail.more > 0}}">另有 {{detail.more}} 条记录未展开</view>
+    </view>
+
+    <view class="sheet-foot">
+      <button class="btn btn-ghost" bindtap="closeDetail">关闭</button>
+    </view>
+  </view>
+  <module-tabs active="statistics" bind:select="onModuleTab" />
+</view>

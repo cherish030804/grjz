@@ -1,0 +1,84 @@
+<view class="page" wx:if="{{r}}">
+  <view class="hero-card">
+    <view class="hero-qty-line">
+      <text class="hero-qty num">{{r.qtyText}}</text>
+      <text class="hero-unit">{{r.unitName}}</text>
+    </view>
+    <view class="hero-meta">{{r.employeeName}} · {{r.projectName}}</view>
+    <view class="hero-date">{{r.dateLine}}</view>
+    <view class="hero-badge" wx:if="{{r.deletedAt}}">已在回收站</view>
+  </view>
+
+  <view class="section-head">
+    <text class="section-title">记录详情</text>
+  </view>
+
+  <view class="card detail-card">
+    <view class="detail-row">
+      <text class="d-label">员工</text>
+      <text class="d-value">{{r.employeeName}}</text>
+    </view>
+    <view class="detail-row">
+      <text class="d-label">项目</text>
+      <text class="d-value">{{r.projectName}}</text>
+    </view>
+    <view class="detail-row">
+      <text class="d-label">工作数量</text>
+      <text class="d-value">{{r.qtyText}} {{r.unitName}}</text>
+    </view>
+    <view class="detail-row">
+      <text class="d-label">工作日期</text>
+      <text class="d-value">{{r.workDate}}</text>
+    </view>
+    <view class="detail-row">
+      <text class="d-label">工作时间</text>
+      <text class="d-value">{{r.workTime || '未填写'}}</text>
+    </view>
+    <view class="detail-row">
+      <text class="d-label">标签</text>
+      <text class="d-value">{{r.typeText}}</text>
+    </view>
+    <view class="detail-row">
+      <text class="d-label">备注</text>
+      <text class="d-value d-remark">{{r.remark || '无'}}</text>
+    </view>
+  </view>
+
+  <view class="section-head">
+    <text class="section-title">记录信息</text>
+  </view>
+
+  <view class="card detail-card">
+    <view class="detail-row">
+      <text class="d-label">创建时间</text>
+      <text class="d-value">{{r.createdAtText}}</text>
+    </view>
+    <view class="detail-row">
+      <text class="d-label">最后修改</text>
+      <text class="d-value">{{r.updatedAtText}}</text>
+    </view>
+    <view class="detail-row" wx:if="{{r.deletedAtText}}">
+      <text class="d-label">删除时间</text>
+      <text class="d-value">{{r.deletedAtText}}</text>
+    </view>
+    <view class="detail-row">
+      <text class="d-label">记录编号</text>
+      <text class="d-value d-id">{{r.id}}</text>
+    </view>
+  </view>
+
+  <view class="snapshot-note">
+    员工、项目、单位、标签的名称按记录保存时的数据保留，后续改名不会影响这条历史记录。
+  </view>
+
+  <view class="btn-row" wx:if="{{!r.deletedAt}}">
+    <button class="btn btn-ghost" bindtap="onEdit">编辑记录</button>
+    <button class="btn btn-danger" bindtap="onDelete">删除记录</button>
+  </view>
+
+  <view class="btn-row" wx:else>
+    <button class="btn btn-primary" bindtap="onRestore">恢复到记录列表</button>
+  </view>
+
+  <view class="safe-bottom"></view>
+</view>

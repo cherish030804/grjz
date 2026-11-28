@@ -1,0 +1,68 @@
+@import "../../styles/global.wxss";
+.book-note {
+  font-size: 22rpx;
+  color: #849198;
+  line-height: 1.7;
+  background: #eef3f5;
+  border-radius: 14rpx;
+  padding: 18rpx 22rpx;
+  margin-bottom: 20rpx;
+}
+
+.book-item {
+  display: flex;
+  align-items: center;
+  background: #ffffff;
+  border-radius: 22rpx;
+  padding: 26rpx 24rpx;
+  margin-bottom: 16rpx;
+  box-shadow: 0 2rpx 10rpx rgba(38, 50, 56, 0.03);
+}
+
+.book-color {
+  width: 8rpx;
+  height: 84rpx;
+  border-radius: 4rpx;
+  margin-right: 22rpx;
+  flex: none;
+}
+
+.book-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.book-title-row {
+  display: flex;
+  align-items: center;
+}
+
+.book-title {
+  font-size: 32rpx;
+  font-weight: 500;
+  max-width: 340rpx;
+}
+
+.book-title-row .tag {
+  margin-left: 12rpx;
+}
+
+.book-desc {
+  font-size: 22rpx;
+  color: #9aa6ac;
+  margin-top: 6rpx;
+}
+
+.book-meta {
+  font-size: 22rpx;
+  color: #a9b8bf;
+  margin-top: 8rpx;
+}
+
+.book-more {
+  font-size: 28rpx;
+  color: #b3bec3;
+  letter-spacing: 2rpx;
+  padding-left: 16rpx;
+  flex: none;
+}

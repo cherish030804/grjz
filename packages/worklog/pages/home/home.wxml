@@ -1,0 +1,133 @@
+<view class="page has-module-tabs">
+  <!-- 账本头部 -->
+  <view class="book-head" bindtap="onSwitchBook">
+    <view class="flex-1">
+      <view class="row">
+        <view class="book-dot" style="background: {{bookColor}}"></view>
+        <text class="book-name ellipsis">{{book.name}}</text>
+        <text class="book-chev">›</text>
+      </view>
+      <view class="book-date">{{todayText}} · {{weekday}}</view>
+    </view>
+    <view class="switch-btn">切换</view>
+  </view>
+
+  <!-- 备份提醒 -->
+  <view class="remind" wx:if="{{showBackupRemind}}" bindtap="onBackupNow">
+    <view class="remind-text">数据只保存在本机，建议尽快导出备份</view>
+    <text class="remind-action">去备份</text>
+  </view>
+
+  <!-- 今日概况 -->
+  <view class="overview">
+    <view class="ov-head">
+      <text class="ov-title">今日概况</text>
+      <text class="ov-hint">{{overview.recordCount > 0 ? '今天已完成记录' : '今天还没有记录'}}</text>
+    </view>
+    <view class="ov-grid">
+      <view class="ov-item">
+        <text class="ov-num num">{{overview.recordCount}}</text>
+        <text class="ov-label">记录条数</text>
+      </view>
+      <view class="ov-line"></view>
+      <view class="ov-item">
+        <text class="ov-num num">{{overview.employeeCount}}</text>
+        <text class="ov-label">参与员工</text>
+      </view>
+      <view class="ov-line"></view>
+      <view class="ov-item">
+        <text class="ov-num num">{{overview.projectCount}}</text>
+        <text class="ov-label">涉及项目</text>
+      </view>
+    </view>
+  </view>
+
+  <!-- 今日工作量 -->
+  <view class="section-head">
+    <text class="section-title">今日工作量</text>
+    <text class="section-action">按单位统计</text>
+  </view>
+
+  <view class="unit-grid" wx:if="{{units.length > 0}}">
+    <view class="unit-card" wx:for="{{units}}" wx:key="unitName">
+      <view class="unit-qty-line">
+        <text class="unit-qty num">{{item.qtyText}}</text>
+        <text class="unit-name">{{item.unitName}}</text>
+      </view>
+      <view class="unit-count">{{item.count}} 条记录</view>
+    </view>
+  </view>
+
+  <view class="card empty-mini" wx:else>
+    <text class="empty-mini-text">今天还没有工作量记录，点击下方按钮开始记录</text>
+  </view>
+
+  <!-- 快捷操作 -->
+  <view class="quick-main-wrap">
+    <button class="btn btn-primary btn-block quick-main" bindtap="onAdd">+ 新增工作记录</button>
+  </view>
+
+  <view class="quick-row">
+    <view class="quick-item" bindtap="onRecords">查看记录</view>
+    <view class="quick-item" bindtap="onStats">查看统计</view>
+    <view class="quick-item" bindtap="onEmployees">员工管理</view>
+  </view>
+
+  <!-- 最近记录 -->
+  <view class="section-head">
+    <text class="section-title">最近记录</text>
+    <text class="section-action" bindtap="onRecords" wx:if="{{recent.length > 0}}">全部 ›</text>
+  </view>
+
+  <view class="card card-flat" wx:if="{{recent.length > 0}}">
+    <view class="rec-row" wx:for="{{recent}}" wx:key="id" data-id="{{item.id}}" bindtap="onRecordTap">
+      <view class="rec-main">
+        <view class="row">
+          <text class="rec-name">{{item.employeeName}}</text>
+          <text class="rec-project ellipsis">{{item.projectName}}</text>
+        </view>
+        <view class="rec-sub">
+          <text class="rec-date">{{item.workDate}}</text>
+          <text class="rec-dot">·</text>
+          <text>{{item.timeText}}</text>
+          <text class="tag tag-brand rec-type" wx:if="{{item.workTypeName}}">{{item.workTypeName}}</text>
+        </view>
+      </view>
+      <view class="rec-qty">
+        <text class="rec-qty-num num">{{item.qtyText}}</text>
+        <text class="rec-qty-unit">{{item.unitName}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="card empty-mini" wx:else>
+    <text class="empty-mini-text">还没有任何工作记录</text>
+  </view>
+
+  <!-- 数据状态 -->
+  <view class="section-head">
+    <text class="section-title">数据状态</text>
+  </view>
+
+  <view class="card status-card">
+    <view class="status-row">
+      <text class="status-label">工作记录</text>
+      <text class="status-value">{{recordTotal}} 条</text>
+    </view>
+    <view class="status-row">
+      <text class="status-label">本地数据</text>
+      <text class="status-value">{{dataSizeText || '未知'}}</text>
+    </view>
+    <view class="status-row">
+      <text class="status-label">最近备份</text>
+      <text class="status-value {{showBackupRemind ? 't-warning' : ''}}">{{lastBackupText}}</text>
+    </view>
+    <view class="status-note">本地备份仅存于本机，设备损坏或清理微信数据都会导致数据丢失，请定期导出到手机外部。</view>
+    <view class="status-actions">
+      <button class="btn btn-ghost btn-sm" bindtap="onBackupNow">备份与导出</button>
+    </view>
+  </view>
+
+  <view class="safe-bottom"></view>
+  <module-tabs active="home" bind:select="onModuleTab" />
+</view>

@@ -1,0 +1,6 @@
+@import "../../styles/global.wxss";
+@import "../../styles/detail.wxss";
+
+.cumulative-card {
+  padding: 28rpx;
+}

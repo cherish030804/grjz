@@ -1,0 +1,153 @@
+.profile {
+  display: flex;
+  align-items: flex-start;
+}
+
+.avatar-lg {
+  width: 96rpx;
+  height: 96rpx;
+  border-radius: 26rpx;
+  font-size: 38rpx;
+  margin-right: 24rpx;
+}
+
+.profile-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.profile-name {
+  font-size: 38rpx;
+  font-weight: 600;
+  margin-right: 14rpx;
+}
+
+.profile-sub {
+  font-size: 24rpx;
+  color: #849198;
+  margin-top: 8rpx;
+}
+
+.profile-remark {
+  font-size: 24rpx;
+  color: #9aa6ac;
+  margin-top: 12rpx;
+  line-height: 1.6;
+  background: #f7f9fa;
+  border-radius: 10rpx;
+  padding: 12rpx 16rpx;
+}
+
+.work-units {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 28rpx;
+}
+
+.work-unit {
+  display: flex;
+  align-items: baseline;
+}
+
+.wu-num {
+  font-size: 48rpx;
+  font-weight: 600;
+  color: #4f6b7a;
+  line-height: 1.1;
+}
+
+.wu-unit {
+  font-size: 24rpx;
+  color: #849198;
+  margin-left: 8rpx;
+}
+
+.split-note {
+  font-size: 20rpx;
+  color: #b3bec3;
+  margin-top: 16rpx;
+}
+
+.empty-mini-text {
+  font-size: 24rpx;
+  color: #9aa6ac;
+}
+
+.history {
+  display: flex;
+  flex-direction: column;
+  gap: 20rpx;
+}
+
+.day-group {
+  background: #ffffff;
+  border-radius: 20rpx;
+  overflow: hidden;
+}
+
+.day-head {
+  padding: 16rpx 24rpx;
+  background: #f7f9fa;
+}
+
+.day-text {
+  font-size: 22rpx;
+  color: #7c8d95;
+}
+
+.day-records {
+  padding: 0 24rpx;
+}
+
+.day-rec {
+  display: flex;
+  align-items: center;
+  padding: 22rpx 0;
+  border-bottom: 1rpx solid #f2f5f6;
+}
+
+.day-rec:last-child {
+  border-bottom: none;
+}
+
+.day-rec-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+
+.day-rec-project {
+  font-size: 28rpx;
+  color: #263238;
+  max-width: 320rpx;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.day-rec-type {
+  font-size: 20rpx;
+  color: #5b7684;
+  background: rgba(79, 107, 122, 0.08);
+  border-radius: 8rpx;
+  padding: 4rpx 10rpx;
+  margin-left: 12rpx;
+}
+
+.day-rec-qty {
+  display: flex;
+  align-items: baseline;
+  flex: none;
+  margin-left: 16rpx;
+  font-size: 30rpx;
+  font-weight: 600;
+  color: #263238;
+}
+
+.day-rec-unit {
+  font-size: 20rpx;
+  color: #849198;
+  margin-left: 6rpx;
+  font-weight: 400;
+}

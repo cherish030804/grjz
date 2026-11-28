@@ -1,0 +1,45 @@
+<view class="portal enter" style="padding-top: {{statusBarPx}}px">
+  <view class="portal-top">
+    <view class="portal-mark"><view class="mark-dot mint"></view><view class="mark-dot steel"></view></view>
+    <text class="portal-kicker">一个小程序 · 两本账</text>
+  </view>
+
+  <view class="portal-hero">
+    <text class="portal-title">今天，先打开哪一本？</text>
+    <text class="portal-sub">两套数据各自独立，互不打扰</text>
+  </view>
+
+  <view class="portal-cards">
+    <view class="portal-card ledger" hover-class="portal-hover" hover-stay-time="80" bindtap="goLedger">
+      <view class="portal-glyph ledger-glyph">¥</view>
+      <view class="portal-body grow">
+        <view class="portal-name-row"><text class="portal-name">分厘记账</text><text class="portal-tag mint-tag">本机账本</text></view>
+        <text class="portal-desc">记一笔收支，看账单与统计</text>
+        <view class="portal-chips">
+          <text class="portal-chip">日常记账</text><text class="portal-chip">预算</text><text class="portal-chip">Excel 备份</text>
+        </view>
+      </view>
+      <view class="portal-arrow">→</view>
+    </view>
+
+    <view class="portal-card worklog {{worklogEnabled ? '' : 'is-off'}}" hover-class="{{worklogEnabled ? 'portal-hover' : 'none'}}" hover-stay-time="80" bindtap="goWorklog">
+      <view class="portal-glyph worklog-glyph">▤</view>
+      <view class="portal-body grow">
+        <view class="portal-name-row">
+          <text class="portal-name">工量本</text>
+          <text wx:if="{{!worklogEnabled}}" class="portal-tag soon-tag">即将开放</text>
+          <text wx:else class="portal-tag steel-tag">本机账本</text>
+        </view>
+        <text class="portal-desc">按项目、员工、单位记工作量</text>
+        <view class="portal-chips">
+          <text class="portal-chip">工作记录</text><text class="portal-chip">按单位统计</text><text class="portal-chip">导入导出</text>
+        </view>
+      </view>
+      <view class="portal-arrow">→</view>
+    </view>
+  </view>
+
+  <view class="portal-foot">
+    <text class="portal-foot-text">进入后可随时返回这里切换 · 数据只存在这台手机</text>
+  </view>
+</view>
