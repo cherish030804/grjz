@@ -26,7 +26,7 @@ Page({
   load() {
     const bookId = session.getBookId()
     if (!bookId) {
-      wx.reLaunch({ url: '/pages/welcome/welcome' })
+      wx.reLaunch({ url: '/packages/worklog/pages/welcome/welcome' })
       return
     }
     try {
@@ -58,11 +58,11 @@ Page({
 
   onAddRecord() {
     appState.setRecordDraft({ employeeId: this.id })
-    wx.navigateTo({ url: '/pages/record-form/record-form' })
+    wx.navigateTo({ url: '/packages/worklog/pages/record-form/record-form' })
   },
 
   onRecordTap(e) {
     const id = e.currentTarget.dataset.id
-    wx.navigateTo({ url: '/pages/record-detail/record-detail?id=' + id })
+    wx.navigateTo({ url: '/packages/worklog/pages/record-detail/record-detail?id=' + id })
   }
 })

@@ -118,3 +118,5 @@
   color: #b3bec3;
   margin-top: 48rpx;
 }
+
+.has-module-tabs { padding-bottom: calc(200rpx + env(safe-area-inset-bottom)); }

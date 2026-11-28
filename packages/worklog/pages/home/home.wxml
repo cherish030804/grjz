@@ -1,4 +1,4 @@
-<view class="page">
+<view class="page has-module-tabs">
   <!-- 账本头部 -->
   <view class="book-head" bindtap="onSwitchBook">
     <view class="flex-1">
@@ -129,4 +129,5 @@
   </view>
 
   <view class="safe-bottom"></view>
+  <module-tabs active="home" bind:select="onModuleTab" />
 </view>

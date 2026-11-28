@@ -26,9 +26,15 @@ Page({
   },
 
   onShow() {
+    require('../../services/bootstrap').ensure()
+    const app = typeof getApp === 'function' ? getApp() : null
+    if (app && app.globalData && app.globalData.bootError) {
+      wx.reLaunch({ url: '/packages/worklog/pages/welcome/welcome' })
+      return
+    }
     const book = session.getBook()
     if (!book) {
-      wx.reLaunch({ url: '/pages/welcome/welcome' })
+      wx.reLaunch({ url: '/packages/worklog/pages/welcome/welcome' })
       return
     }
     this.refresh()
@@ -44,7 +50,7 @@ Page({
       session.refresh()
       const book = session.getBook()
       if (!book) {
-        wx.reLaunch({ url: '/pages/welcome/welcome' })
+        wx.reLaunch({ url: '/packages/worklog/pages/welcome/welcome' })
         return
       }
       const bookId = book.id
@@ -100,30 +106,30 @@ Page({
   },
 
   onAdd() {
-    wx.navigateTo({ url: '/pages/record-form/record-form' })
+    wx.navigateTo({ url: '/packages/worklog/pages/record-form/record-form' })
   },
 
   onRecords() {
-    wx.switchTab({ url: '/pages/records/records' })
+    wx.reLaunch({ url: '/packages/worklog/pages/records/records' })
   },
 
   onStats() {
-    wx.switchTab({ url: '/pages/statistics/statistics' })
+    wx.reLaunch({ url: '/packages/worklog/pages/statistics/statistics' })
   },
 
   onEmployees() {
-    wx.navigateTo({ url: '/pages/employees/employees' })
+    wx.navigateTo({ url: '/packages/worklog/pages/employees/employees' })
   },
 
   onBooks() {
-    wx.navigateTo({ url: '/pages/books/books' })
+    wx.navigateTo({ url: '/packages/worklog/pages/books/books' })
   },
 
   onSwitchBook() {
     const self = this
     const books = db.listBooks({ includeArchived: false })
     if (books.length <= 1) {
-      wx.navigateTo({ url: '/pages/books/books' })
+      wx.navigateTo({ url: '/packages/worklog/pages/books/books' })
       return
     }
     const names = books.map(function (b) {
@@ -133,7 +139,7 @@ Page({
     ui.actionSheet(names).then(function (index) {
       if (index < 0) return
       if (index === names.length - 1) {
-        wx.navigateTo({ url: '/pages/books/books' })
+        wx.navigateTo({ url: '/packages/worklog/pages/books/books' })
         return
       }
       const target = books[index]
@@ -150,10 +156,12 @@ Page({
 
   onRecordTap(e) {
     const id = e.currentTarget.dataset.id
-    wx.navigateTo({ url: '/pages/record-detail/record-detail?id=' + id })
+    wx.navigateTo({ url: '/packages/worklog/pages/record-detail/record-detail?id=' + id })
   },
 
   onBackupNow() {
-    wx.navigateTo({ url: '/pages/data-management/data-management' })
-  }
+    wx.navigateTo({ url: '/packages/worklog/pages/data-management/data-management' })
+  },
+  onModuleTab(e) { require("../../utils/moduleNav").go(e.detail.key) }
+
 })

@@ -1,4 +1,4 @@
-<view class="page page-with-fab">
+<view class="page has-module-tabs page-with-fab">
   <scroll-view class="dim-tabs" scroll-x enable-flex>
     <view
       class="dim-tab {{dimension === item.key ? 'dim-tab-active' : ''}}"
@@ -254,4 +254,5 @@
       <button class="btn btn-ghost" bindtap="closeDetail">关闭</button>
     </view>
   </view>
+  <module-tabs active="statistics" bind:select="onModuleTab" />
 </view>

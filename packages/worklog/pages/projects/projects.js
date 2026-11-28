@@ -24,7 +24,7 @@ Page({
 
   onShow() {
     if (!session.getBook()) {
-      wx.reLaunch({ url: '/pages/welcome/welcome' })
+      wx.reLaunch({ url: '/packages/worklog/pages/welcome/welcome' })
       return
     }
     this.unitIds = ['']
@@ -199,6 +199,6 @@ Page({
 
   onDetail(e) {
     const id = e.currentTarget.dataset.id
-    wx.navigateTo({ url: '/pages/project-detail/project-detail?id=' + id })
+    wx.navigateTo({ url: '/packages/worklog/pages/project-detail/project-detail?id=' + id })
   }
 })

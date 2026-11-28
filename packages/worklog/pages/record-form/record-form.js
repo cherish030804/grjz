@@ -94,7 +94,7 @@ Page({
   init() {
     const bookId = session.getBookId()
     if (!bookId) {
-      wx.reLaunch({ url: '/pages/welcome/welcome' })
+      wx.reLaunch({ url: '/packages/worklog/pages/welcome/welcome' })
       return
     }
 
@@ -329,7 +329,7 @@ Page({
   },
 
   onGoEmployees() {
-    wx.navigateTo({ url: '/pages/employees/employees' })
+    wx.navigateTo({ url: '/packages/worklog/pages/employees/employees' })
   },
 
   /* ---------------- 记录过程中直接新增员工 / 项目 ---------------- */

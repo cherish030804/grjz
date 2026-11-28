@@ -200,3 +200,5 @@
   color: #849198;
   margin-left: 6rpx;
 }
+
+.has-module-tabs { padding-bottom: calc(200rpx + env(safe-area-inset-bottom)); }

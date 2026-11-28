@@ -13,6 +13,7 @@ Page({
   },
 
   onLoad() {
+    require('../../services/bootstrap').ensure()
     const app = getApp()
     const bootError = (app.globalData && app.globalData.bootError) || ''
     this.setData({ bootError: bootError })
@@ -22,7 +23,7 @@ Page({
     try {
       const books = db.listBooks({ includeArchived: false })
       if (books.length > 0) {
-        wx.switchTab({ url: '/pages/home/home' })
+        wx.reLaunch({ url: '/packages/worklog/pages/home/home' })
       }
     } catch (e) {
       this.setData({ bootError: ui.errText(e) })
@@ -54,7 +55,7 @@ Page({
       ui.hideLoading()
       ui.toastOk('创建成功')
       setTimeout(function () {
-        wx.switchTab({ url: '/pages/home/home' })
+        wx.reLaunch({ url: '/packages/worklog/pages/home/home' })
       }, 400)
     } catch (e) {
       ui.hideLoading()
@@ -120,7 +121,7 @@ Page({
           (result.skipped ? ('\n跳过无效 ' + result.skipped + ' 条') : ''),
         showCancel: false,
         success: function () {
-          wx.switchTab({ url: '/pages/home/home' })
+          wx.reLaunch({ url: '/packages/worklog/pages/home/home' })
         }
       })
     } catch (e) {
@@ -131,6 +132,6 @@ Page({
   },
 
   onRetry() {
-    wx.reLaunch({ url: '/pages/welcome/welcome' })
+    wx.reLaunch({ url: '/packages/worklog/pages/welcome/welcome' })
   }
 })

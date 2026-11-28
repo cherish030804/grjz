@@ -25,7 +25,7 @@ Page({
 
   onShow() {
     if (!session.getBook()) {
-      wx.reLaunch({ url: '/pages/welcome/welcome' })
+      wx.reLaunch({ url: '/packages/worklog/pages/welcome/welcome' })
       return
     }
     this.refresh()
@@ -68,6 +68,8 @@ Page({
   },
 
   onSwitchBook() {
-    wx.navigateTo({ url: '/pages/books/books' })
-  }
+    wx.navigateTo({ url: '/packages/worklog/pages/books/books' })
+  },
+  onModuleTab(e) { require("../../utils/moduleNav").go(e.detail.key) }
+
 })

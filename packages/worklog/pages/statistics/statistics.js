@@ -77,7 +77,7 @@ Page({
 
   onShow() {
     if (!session.getBook()) {
-      wx.reLaunch({ url: '/pages/welcome/welcome' })
+      wx.reLaunch({ url: '/packages/worklog/pages/welcome/welcome' })
       return
     }
     this.buildOptions()
@@ -501,5 +501,7 @@ Page({
     } catch (e) {
       ui.handleError(e)
     }
-  }
+  },
+  onModuleTab(e) { require("../../utils/moduleNav").go(e.detail.key) }
+
 })

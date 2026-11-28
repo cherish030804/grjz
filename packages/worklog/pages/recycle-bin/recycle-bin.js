@@ -13,7 +13,7 @@ Page({
 
   onShow() {
     if (!session.getBook()) {
-      wx.reLaunch({ url: '/pages/welcome/welcome' })
+      wx.reLaunch({ url: '/packages/worklog/pages/welcome/welcome' })
       return
     }
     this.load()

@@ -18,7 +18,7 @@ Page({
   load() {
     const bookId = session.getBookId()
     if (!bookId) {
-      wx.reLaunch({ url: '/pages/welcome/welcome' })
+      wx.reLaunch({ url: '/packages/worklog/pages/welcome/welcome' })
       return
     }
     try {
@@ -44,7 +44,7 @@ Page({
       ui.toast('回收站中的记录不能编辑，请先恢复')
       return
     }
-    wx.navigateTo({ url: '/pages/record-form/record-form?id=' + this.id })
+    wx.navigateTo({ url: '/packages/worklog/pages/record-form/record-form?id=' + this.id })
   },
 
   onDelete() {

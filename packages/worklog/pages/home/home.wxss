@@ -305,3 +305,5 @@
   justify-content: flex-end;
   margin-top: 16rpx;
 }
+
+.has-module-tabs { padding-bottom: calc(200rpx + env(safe-area-inset-bottom)); }

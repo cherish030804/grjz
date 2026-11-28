@@ -1,4 +1,4 @@
-<view class="page page-with-fab">
+<view class="page has-module-tabs page-with-fab">
   <view class="search-bar">
     <view class="search-box">
       <text class="search-icon">搜</text>
@@ -154,4 +154,5 @@
       <button class="btn btn-primary" bindtap="sheetConfirm">确定</button>
     </view>
   </view>
+  <module-tabs active="records" bind:select="onModuleTab" />
 </view>

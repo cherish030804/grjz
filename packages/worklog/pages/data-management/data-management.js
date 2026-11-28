@@ -39,7 +39,7 @@ Page({
 
   onShow() {
     if (!session.getBook()) {
-      wx.reLaunch({ url: '/pages/welcome/welcome' })
+      wx.reLaunch({ url: '/packages/worklog/pages/welcome/welcome' })
       return
     }
     this.refresh()
@@ -295,12 +295,12 @@ Page({
         }),
         mapping: mapping
       })
-      wx.navigateTo({ url: '/pages/import-preview/import-preview' })
+      wx.navigateTo({ url: '/packages/worklog/pages/import-preview/import-preview' })
     })
   },
 
   onRecycleBin() {
-    wx.navigateTo({ url: '/pages/recycle-bin/recycle-bin' })
+    wx.navigateTo({ url: '/packages/worklog/pages/recycle-bin/recycle-bin' })
   },
 
   onStorageInfo() {

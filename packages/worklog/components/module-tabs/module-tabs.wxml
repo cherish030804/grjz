@@ -1,0 +1,7 @@
+<view class="mt-bar">
+  <view wx:for="{{tabs}}" wx:key="key" class="mt-item {{active === item.key ? 'is-on' : ''}}" data-key="{{item.key}}" bindtap="onTap" hover-class="mt-hover" hover-stay-time="70">
+    <image wx:if="{{item.iconOn}}" class="mt-icon" src="{{active === item.key ? item.iconOn : item.iconOff}}" mode="aspectFit"></image>
+    <text wx:else class="mt-glyph">⇄</text>
+    <text class="mt-label">{{item.label}}</text>
+  </view>
+</view>

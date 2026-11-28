@@ -52,7 +52,7 @@ Page({
   onShow() {
     const book = session.getBook()
     if (!book) {
-      wx.reLaunch({ url: '/pages/welcome/welcome' })
+      wx.reLaunch({ url: '/packages/worklog/pages/welcome/welcome' })
       return
     }
     this.buildOptions()
@@ -383,10 +383,12 @@ Page({
 
   onItemTap(e) {
     const id = e.currentTarget.dataset.id
-    wx.navigateTo({ url: '/pages/record-detail/record-detail?id=' + id })
+    wx.navigateTo({ url: '/packages/worklog/pages/record-detail/record-detail?id=' + id })
   },
 
   onAdd() {
-    wx.navigateTo({ url: '/pages/record-form/record-form' })
-  }
+    wx.navigateTo({ url: '/packages/worklog/pages/record-form/record-form' })
+  },
+  onModuleTab(e) { require("../../utils/moduleNav").go(e.detail.key) }
+
 })

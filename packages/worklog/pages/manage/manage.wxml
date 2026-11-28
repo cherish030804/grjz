@@ -1,4 +1,4 @@
-<view class="page">
+<view class="page has-module-tabs">
   <view class="book-card" bindtap="onSwitchBook">
     <view class="book-bar" style="background: {{bookColor}}"></view>
     <view class="book-info">
@@ -108,4 +108,5 @@
 
   <view class="foot-note">工量本 V1.0 · 数据仅保存在本机</view>
   <view class="safe-bottom"></view>
+  <module-tabs active="manage" bind:select="onModuleTab" />
 </view>

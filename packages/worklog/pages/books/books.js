@@ -45,7 +45,7 @@ Page({
   },
 
   onAdd() {
-    wx.navigateTo({ url: '/pages/book-form/book-form' })
+    wx.navigateTo({ url: '/packages/worklog/pages/book-form/book-form' })
   },
 
   onTap(e) {
@@ -77,7 +77,7 @@ Page({
       }
 
       if (label === '编辑账本信息') {
-        wx.navigateTo({ url: '/pages/book-form/book-form?id=' + id })
+        wx.navigateTo({ url: '/packages/worklog/pages/book-form/book-form?id=' + id })
         return
       }
 

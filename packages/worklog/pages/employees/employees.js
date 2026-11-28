@@ -22,7 +22,7 @@ Page({
 
   onShow() {
     if (!session.getBook()) {
-      wx.reLaunch({ url: '/pages/welcome/welcome' })
+      wx.reLaunch({ url: '/packages/worklog/pages/welcome/welcome' })
       return
     }
     this.load()
@@ -196,6 +196,6 @@ Page({
 
   onDetail(e) {
     const id = e.currentTarget.dataset.id
-    wx.navigateTo({ url: '/pages/employee-detail/employee-detail?id=' + id })
+    wx.navigateTo({ url: '/packages/worklog/pages/employee-detail/employee-detail?id=' + id })
   }
 })
