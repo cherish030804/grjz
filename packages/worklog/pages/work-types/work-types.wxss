@@ -1,0 +1,60 @@
+@import "../../styles/entity.wxss";
+
+.status-chips {
+  margin-bottom: 20rpx;
+}
+
+.unit-note {
+  font-size: 22rpx;
+  color: #849198;
+  line-height: 1.7;
+  background: #eef3f5;
+  border-radius: 14rpx;
+  padding: 18rpx 22rpx;
+  margin-bottom: 20rpx;
+}
+
+.uncat-text {
+  display: block;
+  margin-top: 8rpx;
+  color: #5b7684;
+  font-weight: 500;
+}
+
+.unit-order {
+  display: flex;
+  flex-direction: column;
+  margin-right: 12rpx;
+  flex: none;
+}
+
+.unit-order .sort-btn {
+  height: 40rpx;
+  width: 44rpx;
+  font-size: 22rpx;
+}
+
+.unit-main {
+  flex: 1;
+  min-width: 0;
+  padding: 20rpx 0;
+}
+
+.unit-name-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10rpx;
+}
+
+.unit-name {
+  font-size: 30rpx;
+  font-weight: 500;
+  color: #263238;
+}
+
+.unit-sub {
+  font-size: 22rpx;
+  color: #9aa6ac;
+  margin-top: 6rpx;
+}

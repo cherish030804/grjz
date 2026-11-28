@@ -1,0 +1,122 @@
+<view class="page">
+  <view class="section-head">
+    <text class="section-title">当前账本设置</text>
+    <text class="section-action">{{bookName}}</text>
+  </view>
+
+  <view class="card card-flat">
+    <view class="form-item">
+      <text class="form-label">默认单位</text>
+      <view class="form-control">
+        <picker range="{{unitOptions}}" value="{{unitIndex}}" bindchange="onUnitChange">
+          <view class="picker-value {{unitIndex > 0 ? '' : 'picker-value-empty'}}">{{unitOptions[unitIndex]}}</view>
+        </picker>
+      </view>
+    </view>
+
+    <view class="form-item">
+      <text class="form-label">默认标签</text>
+      <view class="form-control">
+        <picker range="{{typeOptions}}" value="{{typeIndex}}" bindchange="onTypeChange">
+          <view class="picker-value {{typeIndex > 0 ? '' : 'picker-value-empty'}}">{{typeOptions[typeIndex]}}</view>
+        </picker>
+      </view>
+    </view>
+
+    <view class="form-item">
+      <text class="form-label">数量小数位数</text>
+      <view class="form-control">
+        <picker range="{{dpOptions}}" value="{{dpIndex}}" bindchange="onDpChange">
+          <view class="picker-value">{{dpOptions[dpIndex]}}</view>
+        </picker>
+      </view>
+    </view>
+
+    <view class="form-item">
+      <text class="form-label">允许小数数量</text>
+      <view class="form-control">
+        <switch checked="{{allowDecimal}}" color="#4F6B7A" bindchange="onAllowDecimal" />
+      </view>
+    </view>
+  </view>
+
+  <view class="section-head">
+    <text class="section-title">通用设置</text>
+  </view>
+
+  <view class="card card-flat">
+    <view class="form-item">
+      <view class="switch-main">
+        <text class="form-label-plain">默认填今天日期</text>
+        <text class="switch-sub">关闭后新增记录时日期留空，需手动选择</text>
+      </view>
+      <switch checked="{{defaultToday}}" color="#4F6B7A" bindchange="onDefaultToday" />
+    </view>
+
+    <view class="form-item">
+      <view class="switch-main">
+        <text class="form-label-plain">默认填当前时间</text>
+        <text class="switch-sub">关闭后工作时间留空，不影响记录保存</text>
+      </view>
+      <switch checked="{{timeCurrent}}" color="#4F6B7A" bindchange="onTimeCurrent" />
+    </view>
+
+    <view class="form-item">
+      <view class="switch-main">
+        <text class="form-label-plain">显示标签字段</text>
+        <text class="switch-sub">关闭后记录列表与新增表单不显示标签，仍可按标签筛选</text>
+      </view>
+      <switch checked="{{showWorkType}}" color="#4F6B7A" bindchange="onShowWorkType" />
+    </view>
+
+    <view class="form-item">
+      <view class="switch-main">
+        <text class="form-label-plain">自动本地备份</text>
+        <text class="switch-sub">每天首次使用时在生成本地快照，最近备份：{{lastBackupText}}</text>
+      </view>
+      <switch checked="{{autoBackup}}" color="#4F6B7A" bindchange="onAutoBackup" />
+    </view>
+
+    <view class="form-item">
+      <view class="switch-main">
+        <text class="form-label-plain">备份提醒</text>
+        <text class="switch-sub">超过 7 天未备份时在首页提示</text>
+      </view>
+      <switch checked="{{backupRemind}}" color="#4F6B7A" bindchange="onBackupRemind" />
+    </view>
+  </view>
+
+  <view class="section-head">
+    <text class="section-title">数据</text>
+  </view>
+
+  <view class="card card-flat">
+    <view class="dm-row" bindtap="onDataManagement">
+      <view class="dm-main">
+        <text class="dm-title">数据管理</text>
+        <text class="dm-sub">备份、恢复、导入导出</text>
+      </view>
+      <text class="dm-arrow">›</text>
+    </view>
+  </view>
+
+  <view class="section-head">
+    <text class="section-title">关于</text>
+  </view>
+
+  <view class="card card-flat">
+    <view class="dm-row" bindtap="onAbout">
+      <view class="dm-main">
+        <text class="dm-title">关于工量本</text>
+        <text class="dm-sub">版本 {{version}} · 本地存储 · 无云端依赖</text>
+      </view>
+      <text class="dm-arrow">›</text>
+    </view>
+  </view>
+
+  <view class="settings-note">
+    工量本不会上传任何数据。卸载小程序或清理微信存储会导致本机数据丢失，请定期导出备份到手机外部。
+  </view>
+
+  <view class="safe-bottom"></view>
+</view>

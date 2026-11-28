@@ -1,0 +1,111 @@
+<view class="page">
+  <view class="book-card" bindtap="onSwitchBook">
+    <view class="book-bar" style="background: {{bookColor}}"></view>
+    <view class="book-info">
+      <view class="book-title-row">
+        <text class="book-title ellipsis">{{book.name}}</text>
+        <text class="book-tag">当前账本</text>
+      </view>
+      <view class="book-sub">{{counts.records}} 条工作记录 · {{counts.employees}} 位员工 · {{counts.projects}} 个项目</view>
+    </view>
+    <text class="book-arrow">›</text>
+  </view>
+
+  <view class="section-head">
+    <text class="section-title">基础资料</text>
+  </view>
+
+  <view class="card card-flat">
+    <view class="entry" data-url="/pages/employees/employees" bindtap="go">
+      <view class="entry-icon">员</view>
+      <view class="entry-main">
+        <text class="entry-title">员工管理</text>
+        <text class="entry-sub">新增、停用、查看历史工作量</text>
+      </view>
+      <text class="entry-count">{{counts.employees}}</text>
+      <text class="entry-arrow">›</text>
+    </view>
+
+    <view class="entry" data-url="/pages/projects/projects" bindtap="go">
+      <view class="entry-icon">项</view>
+      <view class="entry-main">
+        <text class="entry-title">项目管理</text>
+        <text class="entry-sub">设置项目默认单位</text>
+      </view>
+      <text class="entry-count">{{counts.projects}}</text>
+      <text class="entry-arrow">›</text>
+    </view>
+
+    <view class="entry" data-url="/pages/units/units" bindtap="go">
+      <view class="entry-icon">单</view>
+      <view class="entry-main">
+        <text class="entry-title">单位管理</text>
+        <text class="entry-sub">预设与自定义计量单位</text>
+      </view>
+      <text class="entry-count">{{counts.units}}</text>
+      <text class="entry-arrow">›</text>
+    </view>
+
+    <view class="entry" data-url="/pages/work-types/work-types" bindtap="go">
+      <view class="entry-icon">签</view>
+      <view class="entry-main">
+        <text class="entry-title">标签</text>
+        <text class="entry-sub">白班、夜班、加班等</text>
+      </view>
+      <text class="entry-count">{{counts.workTypes}}</text>
+      <text class="entry-arrow">›</text>
+    </view>
+  </view>
+
+  <view class="section-head">
+    <text class="section-title">数据与账本</text>
+  </view>
+
+  <view class="card card-flat">
+    <view class="entry" data-url="/pages/books/books" bindtap="go">
+      <view class="entry-icon">本</view>
+      <view class="entry-main">
+        <text class="entry-title">账本管理</text>
+        <text class="entry-sub">新建、切换、归档账本{{archivedText}}</text>
+      </view>
+      <text class="entry-arrow">›</text>
+    </view>
+
+    <view class="entry" data-url="/pages/data-management/data-management" bindtap="go">
+      <view class="entry-icon">备</view>
+      <view class="entry-main">
+        <text class="entry-title">数据管理</text>
+        <text class="entry-sub">备份恢复、Excel 导入导出</text>
+      </view>
+      <text class="entry-arrow">›</text>
+    </view>
+
+    <view class="entry" data-url="/pages/recycle-bin/recycle-bin" bindtap="go">
+      <view class="entry-icon">回</view>
+      <view class="entry-main">
+        <text class="entry-title">回收站</text>
+        <text class="entry-sub">恢复或永久删除已删除记录</text>
+      </view>
+      <text class="entry-count">{{counts.deleted}}</text>
+      <text class="entry-arrow">›</text>
+    </view>
+  </view>
+
+  <view class="section-head">
+    <text class="section-title">应用</text>
+  </view>
+
+  <view class="card card-flat">
+    <view class="entry" data-url="/pages/settings/settings" bindtap="go">
+      <view class="entry-icon">设</view>
+      <view class="entry-main">
+        <text class="entry-title">应用设置</text>
+        <text class="entry-sub">默认值、显示项、备份提醒</text>
+      </view>
+      <text class="entry-arrow">›</text>
+    </view>
+  </view>
+
+  <view class="foot-note">工量本 V1.0 · 数据仅保存在本机</view>
+  <view class="safe-bottom"></view>
+</view>

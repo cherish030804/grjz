@@ -1,0 +1,48 @@
+<view class="page welcome">
+  <view class="hero">
+    <view class="logo">
+      <text class="logo-char">工</text>
+    </view>
+    <view class="title">工量本</view>
+    <view class="slogan">让每一份工作量，都有迹可循</view>
+  </view>
+
+  <view class="card create-card" wx:if="{{!bootError}}">
+    <view class="create-title">创建第一个账本</view>
+    <view class="create-desc">账本用来区分不同场景的工作记录，例如日常工作、工地施工、产品加工。</view>
+
+    <view class="name-input-wrap">
+      <input
+        class="name-input"
+        value="{{name}}"
+        placeholder="例如：日常工作账本"
+        placeholder-class="placeholder"
+        maxlength="24"
+        bindinput="onInput"
+        confirm-type="done"
+      />
+    </view>
+
+    <button class="btn btn-primary btn-block {{canCreate ? '' : 'btn-disabled'}}" bindtap="onCreate" disabled="{{busy}}">
+      创建并开始
+    </button>
+
+    <view class="restore-line" bindtap="onRestore">
+      <text class="restore-text">已有备份文件？从备份恢复</text>
+    </view>
+  </view>
+
+  <view class="card" wx:if="{{bootError}}">
+    <view class="error-title">数据加载失败</view>
+    <view class="error-desc">{{bootError}}</view>
+    <view class="error-note">为避免覆盖已有数据，应用已停止写入。请检查本机存储空间，或从备份恢复数据。</view>
+    <button class="btn btn-ghost btn-block mt-24" bindtap="onRestore">从备份恢复</button>
+    <button class="btn btn-soft btn-block mt-16" bindtap="onRetry">重新加载</button>
+  </view>
+
+  <view class="foot-tips">
+    <view class="tip-item">数据仅保存在本机，不上传云端</view>
+    <view class="tip-item">断网也能正常记录和统计</view>
+    <view class="tip-item">请定期导出备份，防止设备数据丢失</view>
+  </view>
+</view>

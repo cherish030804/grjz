@@ -1,0 +1,276 @@
+const recordRepo = require('../repositories/recordRepo')
+const aggregate = require('./aggregate')
+const db = require('../storage/db')
+const dateUtil = require('../utils/date')
+const { toScaled, formatScaled } = require('../utils/decimal')
+
+function dpOf(bookId) {
+  const book = db.getBook(bookId)
+  const s = (book && book.settings) || {}
+  const dp = typeof s.decimalPlaces === 'number' ? s.decimalPlaces : 2
+  return Math.min(Math.max(dp, 0), 4)
+}
+
+function idArray(v) {
+  if (!Array.isArray(v)) return []
+  const out = []
+  for (let i = 0; i < v.length; i++) {
+    if (v[i]) out.push(String(v[i]))
+  }
+  return out
+}
+
+function normalizeFilters(filters) {
+  const f = filters || {}
+  return {
+    dateFrom: f.dateFrom || '',
+    dateTo: f.dateTo || '',
+    keyword: String(f.keyword || '').trim(),
+    keywordFields: Array.isArray(f.keywordFields) ? f.keywordFields.slice() : [],
+    employeeId: f.employeeId || '',
+    projectId: f.projectId || '',
+    unitId: f.unitId || '',
+    workTypeId: f.workTypeId || '',
+    employeeIds: idArray(f.employeeIds),
+    projectIds: idArray(f.projectIds),
+    unitIds: idArray(f.unitIds),
+    workTypeIds: idArray(f.workTypeIds),
+    uncategorized: !!f.uncategorized
+  }
+}
+
+function query(bookId, filters) {
+  return recordRepo.queryAll(bookId, normalizeFilters(filters))
+}
+
+function rangeText(from, to) {
+  if (!from && !to) return '全部日期'
+  if (from && to && from === to) return dateUtil.cnDate(from)
+  if (from && to) return from + ' 至 ' + to
+  if (from) return from + ' 起'
+  return '截至 ' + to
+}
+
+const DIMENSIONS = [
+  { key: 'overview', name: '综合' },
+  { key: 'employee', name: '员工' },
+  { key: 'project', name: '项目' },
+  { key: 'date', name: '日期' },
+  { key: 'unit', name: '单位' },
+  { key: 'workType', name: '标签' }
+]
+
+function keyFnFor(dimension) {
+  if (dimension === 'employee') {
+    return function (r) {
+      return { key: r.employeeId || ('name:' + r.employeeName), name: r.employeeName || '未知员工' }
+    }
+  }
+  if (dimension === 'project') {
+    return function (r) {
+      return { key: r.projectId || ('name:' + r.projectName), name: r.projectName || '未知项目' }
+    }
+  }
+  if (dimension === 'date') {
+    return function (r) {
+      return { key: r.workDate, name: r.workDate }
+    }
+  }
+  if (dimension === 'unit') {
+    return function (r) {
+      return { key: r.unitId || ('name:' + r.unitName), name: r.unitName || '未填单位' }
+    }
+  }
+  if (dimension === 'workType') {
+    return function (r) {
+      if (!r.workTypeId) return { key: 'none', name: '未分类' }
+      return { key: r.workTypeId, name: r.workTypeName || '未分类' }
+    }
+  }
+  return function (r) {
+    return { key: r.employeeId, name: r.employeeName }
+  }
+}
+
+function buildGroupView(g, dimension, dp) {
+  const units = g.units.map(function (u) {
+    return {
+      unitName: u.unitName,
+      qtyText: u.qtyText,
+      count: u.count
+    }
+  })
+
+  let displayName = g.name
+  if (dimension === 'date') {
+    displayName = dateUtil.cnDate(g.name) + ' ' + dateUtil.weekdayCn(g.name)
+  }
+
+  const range = g.dateFrom === g.dateTo
+    ? dateUtil.cnDate(g.dateFrom)
+    : dateUtil.cnDate(g.dateFrom) + ' - ' + dateUtil.cnDate(g.dateTo)
+
+  // 主数量文案：仅用于单一单位的场景展示，多单位时分别展示
+  let mainQty = ''
+  if (units.length === 1) mainQty = units[0].qtyText + ' ' + units[0].unitName
+
+  return {
+    key: g.key,
+    name: displayName,
+    rawName: g.name,
+    count: g.count,
+    units: units,
+    multiUnit: units.length > 1,
+    mainQty: mainQty,
+    rangeText: range
+  }
+}
+
+/**
+ * 统计计算
+ * @returns { groups, totalCount, totalUnits, summary }
+ */
+function compute(bookId, options) {
+  const opts = options || {}
+  const dimension = opts.dimension || 'overview'
+  const dp = dpOf(bookId)
+  const records = query(bookId, opts.filters)
+
+  const totalUnits = aggregate.groupByUnit(records, dp).map(function (u) {
+    return { unitName: u.unitName, qtyText: u.qtyText, count: u.count }
+  })
+
+  const result = {
+    dimension: dimension,
+    totalCount: records.length,
+    totalUnits: totalUnits,
+    distinctEmployees: aggregate.distinctCount(records, 'employeeId'),
+    distinctProjects: aggregate.distinctCount(records, 'projectId'),
+    distinctUnits: totalUnits.length,
+    activeDays: 0,
+    dataFrom: '',
+    dataTo: '',
+    groups: [],
+    truncated: false
+  }
+
+  // 实际命中数据的日期覆盖情况（与筛选范围区分，供结果说明使用）
+  let minDate = ''
+  let maxDate = ''
+  const daySet = {}
+  for (let i = 0; i < records.length; i++) {
+    const d = records[i].workDate
+    if (!d) continue
+    daySet[d] = true
+    if (!minDate || d < minDate) minDate = d
+    if (!maxDate || d > maxDate) maxDate = d
+  }
+  result.activeDays = Object.keys(daySet).length
+  result.dataFrom = minDate
+  result.dataTo = maxDate
+
+  if (dimension === 'overview') {
+    const typeGroups = aggregate.groupRecords(records, dp, keyFnFor('workType'))
+    result.groups = typeGroups.map(function (g) {
+      return buildGroupView(g, 'workType', dp)
+    })
+    return result
+  }
+
+  const grouped = aggregate.groupRecords(records, dp, keyFnFor(dimension))
+
+  if (dimension === 'date') {
+    grouped.sort(function (a, b) {
+      return a.key < b.key ? 1 : -1
+    })
+  }
+
+  const MAX = 300
+  result.truncated = grouped.length > MAX
+  result.groups = grouped.slice(0, MAX).map(function (g) {
+    return buildGroupView(g, dimension, dp)
+  })
+  return result
+}
+
+/** 供明细跳转使用：返回该分组下的记录 */
+function groupRecords(bookId, filters, dimension, key) {
+  const records = query(bookId, filters)
+  if (dimension === 'workType') {
+    if (key === 'none') {
+      return records.filter(function (r) {
+        return !r.workTypeId
+      })
+    }
+    return records.filter(function (r) {
+      return r.workTypeId === key
+    })
+  }
+  if (dimension === 'employee') {
+    return records.filter(function (r) {
+      return r.employeeId === key
+    })
+  }
+  if (dimension === 'project') {
+    return records.filter(function (r) {
+      return r.projectId === key
+    })
+  }
+  if (dimension === 'unit') {
+    return records.filter(function (r) {
+      return r.unitId === key
+    })
+  }
+  if (dimension === 'date') {
+    return records.filter(function (r) {
+      return r.workDate === key
+    })
+  }
+  return records
+}
+
+/** 员工/项目累计工作量（详情页用） */
+function workloadOf(bookId, field, id) {
+  const dp = dpOf(bookId)
+  const filters = {}
+  filters[field] = id
+  const records = recordRepo.queryAll(bookId, filters)
+  return {
+    count: records.length,
+    units: aggregate.groupByUnit(records, dp).map(function (u) {
+      return { unitName: u.unitName, qtyText: u.qtyText }
+    }),
+    map: groupByDate(records, dp)
+  }
+}
+
+function groupByDate(records, dp) {
+  const map = {}
+  for (let i = 0; i < records.length; i++) {
+    const r = records[i]
+    if (!map[r.workDate]) map[r.workDate] = []
+    map[r.workDate].push(r)
+  }
+  const keys = Object.keys(map).sort().reverse()
+  return keys.map(function (k) {
+    return {
+      date: k,
+      dateText: dateUtil.cnDate(k) + ' ' + dateUtil.weekdayCn(k),
+      items: map[k].map(function (r) {
+        return Object.assign({}, r, {
+          qtyText: formatScaled(toScaled(r.quantity, dp), dp)
+        })
+      })
+    }
+  })
+}
+
+module.exports = {
+  DIMENSIONS,
+  compute,
+  query,
+  groupRecords,
+  workloadOf,
+  rangeText,
+  dpOf
+}

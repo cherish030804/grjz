@@ -1,0 +1,5 @@
+@import "../../styles/entity.wxss";
+
+.status-chips {
+  margin-bottom: 20rpx;
+}

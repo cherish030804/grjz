@@ -1,0 +1,16 @@
+@import "../../styles/detail.wxss";
+
+.proj-mark {
+  width: 96rpx;
+  height: 96rpx;
+  border-radius: 26rpx;
+  background: #eef3f5;
+  color: #4f6b7a;
+  font-size: 34rpx;
+  font-weight: 600;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 24rpx;
+  flex: none;
+}

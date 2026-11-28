@@ -1,0 +1,299 @@
+.import-page {
+  padding-bottom: 200rpx;
+}
+
+.file-card {
+  padding: 26rpx 28rpx;
+}
+
+.file-name {
+  font-size: 30rpx;
+  font-weight: 500;
+  color: #263238;
+}
+
+.file-sub {
+  font-size: 22rpx;
+  color: #9aa6ac;
+  margin-top: 8rpx;
+}
+
+.stat-grid {
+  display: flex;
+  background: #ffffff;
+  border-radius: 24rpx;
+  padding: 26rpx 12rpx;
+  margin-top: 20rpx;
+}
+
+.stat-item {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.stat-num {
+  font-size: 40rpx;
+  font-weight: 600;
+  color: #263238;
+}
+
+.stat-ok { color: #3f8a63; }
+.stat-update { color: #4F6B7A; }
+.stat-warn { color: #c07f34; }
+.stat-error { color: #c0503f; }
+
+.stat-label {
+  font-size: 21rpx;
+  color: #9aa6ac;
+  margin-top: 6rpx;
+}
+
+.new-title {
+  font-size: 26rpx;
+  color: #5c6b72;
+  margin-bottom: 10rpx;
+}
+
+.new-line {
+  font-size: 24rpx;
+  color: #4f6b7a;
+  line-height: 1.9;
+}
+
+.new-note {
+  font-size: 21rpx;
+  color: #a9b8bf;
+  margin-top: 10rpx;
+}
+
+.strategy-note {
+  font-size: 21rpx;
+  color: #9aa6ac;
+  line-height: 1.7;
+  margin-top: 16rpx;
+}
+
+.notice-card {
+  background: rgba(79, 107, 122, 0.06);
+}
+
+.notice-title {
+  font-size: 25rpx;
+  color: #4f6b7a;
+  margin-bottom: 8rpx;
+}
+
+.notice-text {
+  font-size: 22rpx;
+  color: #7c8b93;
+  line-height: 1.75;
+}
+
+.map-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 18rpx 0;
+  border-bottom: 1rpx solid #f2f5f6;
+}
+
+.map-row:last-of-type {
+  border-bottom: none;
+}
+
+.map-label {
+  font-size: 26rpx;
+  color: #5c6b72;
+}
+
+.map-required::after {
+  content: "*";
+  color: #c0503f;
+  margin-left: 4rpx;
+}
+
+.map-value {
+  font-size: 26rpx;
+  color: #263238;
+  background: #f5f7f8;
+  border-radius: 12rpx;
+  padding: 10rpx 20rpx;
+  max-width: 360rpx;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.map-value-empty {
+  color: #b3bec3;
+}
+
+.preview-list {
+  background: #ffffff;
+  border-radius: 24rpx;
+  padding: 0 24rpx;
+}
+
+.preview-row {
+  display: flex;
+  align-items: flex-start;
+  padding: 22rpx 0;
+  border-bottom: 1rpx solid #f2f5f6;
+  opacity: 0.55;
+}
+
+.preview-row:last-child {
+  border-bottom: none;
+}
+
+.preview-on {
+  opacity: 1;
+}
+
+.check {
+  width: 40rpx;
+  height: 40rpx;
+  border-radius: 12rpx;
+  border: 2rpx solid #d5dde0;
+  margin-right: 18rpx;
+  margin-top: 4rpx;
+  flex: none;
+  position: relative;
+}
+
+.check-on {
+  background: #4f6b7a;
+  border-color: #4f6b7a;
+}
+
+.check-on::after {
+  content: "";
+  position: absolute;
+  left: 13rpx;
+  top: 6rpx;
+  width: 10rpx;
+  height: 18rpx;
+  border-right: 3rpx solid #ffffff;
+  border-bottom: 3rpx solid #ffffff;
+  transform: rotate(45deg);
+}
+
+.check-disabled {
+  background: #f0f2f3;
+  border-color: #e4eaec;
+}
+
+.preview-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.preview-top {
+  display: flex;
+  align-items: baseline;
+}
+
+.preview-date {
+  font-size: 24rpx;
+  color: #5c6b72;
+  margin-right: 14rpx;
+  flex: none;
+}
+
+.preview-name {
+  font-size: 28rpx;
+  font-weight: 500;
+  color: #263238;
+  flex: none;
+}
+
+.preview-proj {
+  font-size: 22rpx;
+  color: #849198;
+  margin-left: 10rpx;
+  max-width: 240rpx;
+}
+
+.preview-bottom {
+  display: flex;
+  align-items: center;
+  margin-top: 8rpx;
+}
+
+.preview-qty {
+  font-size: 26rpx;
+  font-weight: 600;
+  color: #263238;
+}
+
+.preview-unit {
+  font-size: 20rpx;
+  color: #849198;
+  margin-left: 6rpx;
+  margin-right: 12rpx;
+}
+
+.preview-type {
+  margin-right: 12rpx;
+}
+
+.preview-status {
+  font-size: 20rpx;
+  border-radius: 8rpx;
+  padding: 4rpx 10rpx;
+}
+
+.status-ok {
+  color: #3f8a63;
+  background: rgba(63, 138, 99, 0.09);
+}
+
+.status-duplicate {
+  color: #c07f34;
+  background: rgba(192, 127, 52, 0.1);
+}
+
+.status-overwrite {
+  color: #4F6B7A;
+  background: rgba(79, 107, 122, 0.1);
+}
+
+.status-error {
+  color: #c0503f;
+  background: rgba(192, 80, 63, 0.09);
+}
+
+.preview-error {
+  font-size: 20rpx;
+  color: #c0503f;
+  line-height: 1.6;
+  margin-top: 6rpx;
+}
+
+.preview-line {
+  font-size: 20rpx;
+  color: #b3bec3;
+  margin-left: 12rpx;
+  flex: none;
+  padding-top: 4rpx;
+}
+
+.import-foot {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  gap: 20rpx;
+  padding: 20rpx 28rpx calc(24rpx + env(safe-area-inset-bottom));
+  background: #ffffff;
+  box-shadow: 0 -4rpx 20rpx rgba(38, 50, 56, 0.06);
+  z-index: 30;
+}
+
+.import-foot .btn {
+  flex: 1;
+  height: 92rpx;
+}

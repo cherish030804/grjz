@@ -1,0 +1,157 @@
+<view class="page page-with-fab">
+  <view class="search-bar">
+    <view class="search-box">
+      <text class="search-icon">搜</text>
+      <input
+        class="search-input"
+        value="{{keyword}}"
+        placeholder="搜索员工、项目、标签或备注"
+        placeholder-class="placeholder"
+        confirm-type="search"
+        bindinput="onKeyword"
+        bindconfirm="onSearch"
+      />
+      <text class="search-clear" wx:if="{{keyword}}" bindtap="onClearKeyword">×</text>
+    </view>
+    <view class="filter-btn {{showFilter ? 'filter-btn-active' : ''}}" bindtap="toggleFilter">
+      <text>筛选</text>
+      <text class="filter-badge" wx:if="{{filterCount > 0}}">{{filterCount}}</text>
+    </view>
+  </view>
+
+  <view class="filter-panel" wx:if="{{showFilter}}">
+    <view class="filter-label">日期范围</view>
+    <view class="chips">
+      <view class="chip {{dateKey === 'today' ? 'chip-active' : ''}}" data-key="today" bindtap="onDateChip">今天</view>
+      <view class="chip {{dateKey === 'week' ? 'chip-active' : ''}}" data-key="week" bindtap="onDateChip">本周</view>
+      <view class="chip {{dateKey === 'month' ? 'chip-active' : ''}}" data-key="month" bindtap="onDateChip">本月</view>
+      <view class="chip {{dateKey === 'lastMonth' ? 'chip-active' : ''}}" data-key="lastMonth" bindtap="onDateChip">上月</view>
+      <view class="chip {{dateKey === 'year' ? 'chip-active' : ''}}" data-key="year" bindtap="onDateChip">今年</view>
+      <view class="chip {{dateKey === 'all' ? 'chip-active' : ''}}" data-key="all" bindtap="onDateChip">全部</view>
+    </view>
+
+    <view class="date-range">
+      <picker mode="date" value="{{dateFrom}}" bindchange="onFromChange">
+        <view class="date-box {{dateFrom ? '' : 'date-box-empty'}}">{{dateFrom || '开始日期'}}</view>
+      </picker>
+      <text class="date-sep">至</text>
+      <picker mode="date" value="{{dateTo}}" bindchange="onToChange">
+        <view class="date-box {{dateTo ? '' : 'date-box-empty'}}">{{dateTo || '结束日期'}}</view>
+      </picker>
+    </view>
+
+    <view class="filter-label">条件筛选（可多选，不选即不限）</view>
+    <view class="filter-rows">
+      <view class="filter-row" data-type="employee" bindtap="openSheet">
+        <text class="fr-label">员工</text>
+        <view class="fr-value {{selCount.employee > 0 ? 'fr-value-on' : ''}}">
+          <text class="fr-text">{{selText.employee}}</text>
+          <text class="fr-arrow">›</text>
+        </view>
+      </view>
+      <view class="filter-row" data-type="project" bindtap="openSheet">
+        <text class="fr-label">项目</text>
+        <view class="fr-value {{selCount.project > 0 ? 'fr-value-on' : ''}}">
+          <text class="fr-text">{{selText.project}}</text>
+          <text class="fr-arrow">›</text>
+        </view>
+      </view>
+      <view class="filter-row" data-type="unit" bindtap="openSheet">
+        <text class="fr-label">单位</text>
+        <view class="fr-value {{selCount.unit > 0 ? 'fr-value-on' : ''}}">
+          <text class="fr-text">{{selText.unit}}</text>
+          <text class="fr-arrow">›</text>
+        </view>
+      </view>
+      <view class="filter-row" data-type="workType" bindtap="openSheet">
+        <text class="fr-label">标签</text>
+        <view class="fr-value {{selCount.workType > 0 ? 'fr-value-on' : ''}}">
+          <text class="fr-text">{{selText.workType}}</text>
+          <text class="fr-arrow">›</text>
+        </view>
+      </view>
+    </view>
+
+    <view class="filter-foot">
+      <button class="btn btn-ghost btn-sm" bindtap="resetFilter">重置条件</button>
+      <button class="btn btn-primary btn-sm" bindtap="toggleFilter">完成</button>
+    </view>
+  </view>
+
+  <view class="list-head">
+    <text class="list-total">共 {{total}} 条记录</text>
+    <text class="list-range">{{dateLabel}}</text>
+  </view>
+
+  <view class="rec-list" wx:if="{{items.length > 0}}">
+    <view class="rec-item" wx:for="{{items}}" wx:key="id" data-id="{{item.id}}" bindtap="onItemTap">
+      <view class="rec-date">
+        <text class="rec-day num">{{item.dayText}}</text>
+        <text class="rec-week">{{item.weekText}}</text>
+      </view>
+      <view class="rec-body">
+        <view class="rec-top">
+          <text class="rec-name">{{item.employeeName}}</text>
+          <text class="rec-proj ellipsis">{{item.projectName}}</text>
+        </view>
+        <view class="rec-bottom">
+          <text class="rec-time" wx:if="{{item.workTime}}">{{item.workTime}}</text>
+          <text class="tag tag-brand rec-type" wx:if="{{item.workTypeName && showType}}">{{item.workTypeName}}</text>
+          <text class="rec-remark ellipsis" wx:if="{{item.remark}}">{{item.remark}}</text>
+        </view>
+      </view>
+      <view class="rec-right">
+        <text class="rec-qty num">{{item.qtyText}}</text>
+        <text class="rec-unit">{{item.unitName}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="empty" wx:if="{{empty && !loading}}">
+    <view class="empty-icon">空</view>
+    <view class="empty-title">没有找到工作记录</view>
+    <view class="empty-desc">调整筛选条件，或点击右下角新增一条记录</view>
+  </view>
+
+  <view class="loading-line" wx:if="{{loading}}">加载中…</view>
+  <view class="loading-line" wx:if="{{hasMore && !loading}}">上滑加载更多</view>
+  <view class="loading-line" wx:if="{{items.length > 0 && !hasMore && !loading}}">已经到底了</view>
+
+  <view class="fab" bindtap="onAdd">
+    <text class="fab-plus">+</text>
+    <text>新增</text>
+  </view>
+
+  <view class="mask" wx:if="{{sheet.show}}" bindtap="sheetClose"></view>
+  <view class="sheet" wx:if="{{sheet.show}}">
+    <view class="sheet-head">
+      <text class="sheet-title">{{sheet.title}}</text>
+      <text class="sheet-close" bindtap="sheetClose">×</text>
+    </view>
+
+    <view class="sheet-tools">
+      <text class="st-btn" bindtap="sheetAll">全选</text>
+      <text class="st-btn" bindtap="sheetNone">清空</text>
+      <text class="st-tip">不选 = 全部</text>
+    </view>
+
+    <view class="opt-list">
+      <view
+        class="opt {{item.checked ? 'opt-on' : ''}}"
+        wx:for="{{sheet.items}}"
+        wx:key="id"
+        data-index="{{index}}"
+        bindtap="toggleItem"
+      >
+        <view class="opt-box">{{item.checked ? '✓' : ''}}</view>
+        <text class="opt-name">{{item.name}}</text>
+      </view>
+      <view class="opt-empty" wx:if="{{sheet.items.length === 0}}">暂无可选项</view>
+    </view>
+
+    <view class="sheet-foot">
+      <button class="btn btn-ghost" bindtap="sheetClose">取消</button>
+      <button class="btn btn-primary" bindtap="sheetConfirm">确定</button>
+    </view>
+  </view>
+</view>

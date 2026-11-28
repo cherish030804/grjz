@@ -1,0 +1,116 @@
+.welcome {
+  padding: 0 44rpx 60rpx;
+  background: #ffffff;
+  min-height: 100vh;
+}
+
+.hero {
+  padding: 120rpx 0 60rpx;
+  text-align: center;
+}
+
+.logo {
+  width: 128rpx;
+  height: 128rpx;
+  border-radius: 36rpx;
+  background: #4f6b7a;
+  margin: 0 auto 32rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 12rpx 32rpx rgba(79, 107, 122, 0.24);
+}
+
+.logo-char {
+  color: #ffffff;
+  font-size: 60rpx;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.title {
+  font-size: 52rpx;
+  font-weight: 600;
+  letter-spacing: 6rpx;
+  color: #263238;
+}
+
+.slogan {
+  margin-top: 16rpx;
+  font-size: 26rpx;
+  color: #849198;
+  letter-spacing: 1rpx;
+}
+
+.create-card {
+  box-shadow: 0 4rpx 24rpx rgba(38, 50, 56, 0.06);
+  border: 1rpx solid #eef2f4;
+}
+
+.create-title {
+  font-size: 32rpx;
+  font-weight: 600;
+  margin-bottom: 12rpx;
+}
+
+.create-desc {
+  font-size: 24rpx;
+  color: #849198;
+  line-height: 1.7;
+  margin-bottom: 32rpx;
+}
+
+.name-input-wrap {
+  background: #f5f7f8;
+  border-radius: 16rpx;
+  padding: 0 24rpx;
+  margin-bottom: 32rpx;
+}
+
+.name-input {
+  height: 96rpx;
+  font-size: 30rpx;
+  text-align: left;
+}
+
+.restore-line {
+  padding: 32rpx 0 4rpx;
+  text-align: center;
+}
+
+.restore-text {
+  font-size: 26rpx;
+  color: #4f6b7a;
+}
+
+.error-title {
+  font-size: 32rpx;
+  font-weight: 600;
+  color: #c0503f;
+}
+
+.error-desc {
+  margin-top: 16rpx;
+  font-size: 26rpx;
+  color: #5c6b72;
+  line-height: 1.7;
+  word-break: break-all;
+}
+
+.error-note {
+  margin-top: 16rpx;
+  font-size: 24rpx;
+  color: #9aa6ac;
+  line-height: 1.7;
+}
+
+.foot-tips {
+  margin-top: 56rpx;
+  text-align: center;
+}
+
+.tip-item {
+  font-size: 22rpx;
+  color: #a9b8bf;
+  line-height: 2;
+}

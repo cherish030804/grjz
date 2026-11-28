@@ -1,0 +1,84 @@
+<view class="page page-with-fab">
+  <view class="search-bar">
+    <view class="search-box">
+      <text class="search-icon">搜</text>
+      <input class="search-input" value="{{keyword}}" placeholder="搜索项目名称" placeholder-class="placeholder" bindinput="onKeyword" />
+    </view>
+  </view>
+
+  <view class="chips status-chips">
+    <view class="chip chip-sm {{statusFilter === 'active' ? 'chip-active' : ''}}" data-status="active" bindtap="onStatusFilter">在用项目</view>
+    <view class="chip chip-sm {{statusFilter === 'all' ? 'chip-active' : ''}}" data-status="all" bindtap="onStatusFilter">全部</view>
+  </view>
+
+  <view class="entity-list" wx:if="{{list.length > 0}}">
+    <view class="entity-item" wx:for="{{list}}" wx:key="id">
+      <view class="entity-main" data-id="{{item.id}}" bindtap="onDetail">
+        <view class="entity-info">
+          <view class="entity-title-row">
+            <text class="entity-name">{{item.name}}</text>
+            <text class="tag tag-muted" wx:if="{{!item.isActive}}">已停用</text>
+          </view>
+          <view class="entity-sub">
+            <text wx:if="{{item.unitName}}">默认单位：{{item.unitName}}</text>
+            <text wx:if="{{!item.unitName}}">未设置默认单位</text>
+            <text wx:if="{{item.description}}"> · {{item.description}}</text>
+          </view>
+        </view>
+        <view class="entity-count">
+          <text class="entity-count-num num">{{item.recordCount}}</text>
+          <text class="entity-count-label">条记录</text>
+        </view>
+      </view>
+      <view class="entity-more" data-id="{{item.id}}" catchtap="onMore">···</view>
+    </view>
+  </view>
+
+  <view class="empty" wx:if="{{list.length === 0}}">
+    <view class="empty-icon">项</view>
+    <view class="empty-title">{{keyword ? '没有匹配的项目' : '还没有项目'}}</view>
+    <view class="empty-desc">{{keyword ? '换个关键词试试' : '项目用来区分不同工作内容，例如产品加工、工地施工'}}</view>
+  </view>
+
+  <view class="fab" bindtap="openAdd">
+    <text class="fab-plus">+</text>
+    <text>新增项目</text>
+  </view>
+
+  <view class="mask" wx:if="{{showSheet}}" bindtap="closeSheet"></view>
+  <view class="sheet" wx:if="{{showSheet}}" catchtap="noop">
+    <view class="sheet-head">
+      <text class="sheet-title">{{sheetTitle}}</text>
+      <text class="sheet-close" bindtap="closeSheet">×</text>
+    </view>
+    <view class="sheet-body">
+      <view class="form-item">
+        <text class="form-label form-label-required">项目名称</text>
+        <view class="form-control">
+          <input class="input" value="{{form.name}}" data-field="name" bindinput="onFormInput" placeholder="必填" placeholder-class="placeholder" maxlength="30" />
+        </view>
+      </view>
+      <view class="form-item">
+        <text class="form-label">默认单位</text>
+        <view class="form-control">
+          <picker range="{{unitOptions}}" value="{{unitIndex}}" bindchange="onUnitChange">
+            <view class="picker-value {{unitIndex > 0 ? '' : 'picker-value-empty'}}">{{unitOptions[unitIndex]}}</view>
+          </picker>
+        </view>
+      </view>
+      <view class="form-item-col">
+        <view class="form-label-plain">项目描述</view>
+        <textarea class="textarea" value="{{form.description}}" data-field="description" bindinput="onFormInput" placeholder="选填，例如工序、客户或工地名称" placeholder-class="placeholder" maxlength="100" auto-height></textarea>
+      </view>
+      <view class="form-item-col">
+        <view class="form-label-plain">备注</view>
+        <textarea class="textarea" value="{{form.remark}}" data-field="remark" bindinput="onFormInput" placeholder="选填" placeholder-class="placeholder" maxlength="200" auto-height></textarea>
+      </view>
+      <view class="form-error" wx:if="{{errorMsg}}">{{errorMsg}}</view>
+    </view>
+    <view class="sheet-foot">
+      <button class="btn btn-ghost" style="flex:1" bindtap="closeSheet">取消</button>
+      <button class="btn btn-primary" style="flex:1" bindtap="onSave">保存</button>
+    </view>
+  </view>
+</view>

@@ -1,0 +1,38 @@
+<view class="page">
+  <view class="rb-head">
+    <text class="rb-count">回收站共 {{count}} 条记录</text>
+    <text class="rb-clear" bindtap="onClear" wx:if="{{count > 0}}">清空回收站</text>
+  </view>
+
+  <view class="rb-list" wx:if="{{list.length > 0}}">
+    <view class="rb-item" wx:for="{{list}}" wx:key="id">
+      <view class="rb-top">
+        <text class="rb-name">{{item.employeeName}}</text>
+        <text class="rb-proj ellipsis">{{item.projectName}}</text>
+        <view class="rb-qty">
+          <text class="num">{{item.qtyText}}</text>
+          <text class="rb-unit">{{item.unitName}}</text>
+        </view>
+      </view>
+      <view class="rb-meta">
+        <text>{{item.workDate}}</text>
+        <text class="rb-dot">·</text>
+        <text wx:if="{{item.workTypeName}}">{{item.workTypeName}}</text>
+        <text wx:if="{{item.workTypeName}}" class="rb-dot">·</text>
+        <text>删除于 {{item.deletedAtText}}</text>
+      </view>
+      <view class="rb-actions">
+        <button class="btn btn-ghost btn-sm" data-id="{{item.id}}" bindtap="onRestore">恢复</button>
+        <button class="btn btn-danger btn-sm" data-id="{{item.id}}" bindtap="onPurge">永久删除</button>
+      </view>
+    </view>
+  </view>
+
+  <view class="empty" wx:if="{{list.length === 0}}">
+    <view class="empty-icon">空</view>
+    <view class="empty-title">回收站是空的</view>
+    <view class="empty-desc">删除的工作记录会先进入这里，可随时恢复</view>
+  </view>
+
+  <view class="safe-bottom"></view>
+</view>

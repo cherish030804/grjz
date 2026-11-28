@@ -1,0 +1,113 @@
+<view class="page import-page" wx:if="{{ready}}">
+  <view class="card file-card">
+    <view class="file-name ellipsis">{{fileName}}</view>
+    <view class="file-sub">{{sizeText}}<text wx:if="{{sheetName}}"> · 工作表「{{sheetName}}」</text> · 导入到「{{bookName}}」</view>
+  </view>
+
+  <view class="stat-grid">
+    <view class="stat-item">
+      <text class="stat-num num">{{stats.total}}</text>
+      <text class="stat-label">数据行数</text>
+    </view>
+    <view class="stat-item">
+      <text class="stat-num num stat-ok">{{stats.ok}}</text>
+      <text class="stat-label">新增</text>
+    </view>
+    <view class="stat-item">
+      <text class="stat-num num stat-update">{{stats.overwrite}}</text>
+      <text class="stat-label">覆盖</text>
+    </view>
+    <view class="stat-item">
+      <text class="stat-num num stat-error">{{stats.error}}</text>
+      <text class="stat-label">数据错误</text>
+    </view>
+  </view>
+
+  <view class="card notice-card" wx:if="{{!hasRecordId}}">
+    <view class="notice-title">这张表没有「记录ID」列</view>
+    <view class="notice-text">导入时会按内容判重：与账本中已有记录完全相同的行会被跳过，其余都作为新记录写入，不会覆盖任何已有记录。如果要覆盖，请使用「导出工作记录 Excel」得到文件，并保留第一列「记录ID」。</view>
+  </view>
+
+  <view class="card" wx:if="{{newNames.length > 0}}">
+    <view class="new-title">将自动创建基础资料</view>
+    <view class="new-line" wx:for="{{newNames}}" wx:key="*this">{{item}}</view>
+    <view class="new-note">导入后可在「员工 / 项目 / 单位」中继续完善信息。</view>
+  </view>
+
+  <view class="section-head">
+    <text class="section-title">重复数据处理</text>
+    <text wx:if="{{stats.duplicate > 0}}" class="section-action">疑似重复 {{stats.duplicate}} 条</text>
+  </view>
+
+  <view class="card">
+    <view class="chips">
+      <view class="chip {{strategy === 'skip' ? 'chip-active' : ''}}" data-strategy="skip" bindtap="onStrategy">跳过重复</view>
+      <view class="chip {{strategy === 'keep' ? 'chip-active' : ''}}" data-strategy="keep" bindtap="onStrategy">全部保留</view>
+    </view>
+    <view class="strategy-note">带「记录ID」且与账本中已有记录一致的行会直接覆盖原记录，不受这里影响。只有没填记录ID、且日期/时间/员工/项目/数量/单位/标签/备注完全一致的行，才算疑似重复。也可以在下方逐条勾选。</view>
+  </view>
+
+  <view class="section-head">
+    <text class="section-title">字段映射</text>
+    <text class="section-action" bindtap="toggleMapping">{{showMapping ? '收起' : '调整'}}</text>
+  </view>
+
+  <view class="card" wx:if="{{showMapping}}">
+    <view class="map-row" wx:for="{{mappingFields}}" wx:key="key">
+      <text class="map-label {{item.required ? 'map-required' : ''}}">{{item.label}}</text>
+      <picker range="{{headerOptions}}" value="{{item.index}}" data-key="{{item.key}}" bindchange="onMappingChange">
+        <view class="map-value {{item.index === 0 ? 'map-value-empty' : ''}}">{{headerOptions[item.index]}}</view>
+      </picker>
+    </view>
+    <view class="form-hint">修改映射后会立即重新校验数据。</view>
+  </view>
+
+  <view class="section-head">
+    <text class="section-title">数据预览</text>
+    <text class="section-action">点击切换是否导入</text>
+  </view>
+
+  <view class="preview-list">
+    <view
+      class="preview-row {{item.include ? 'preview-on' : ''}}"
+      wx:for="{{previewRows}}"
+      wx:key="line"
+      data-index="{{item.index}}"
+      bindtap="toggleRow"
+    >
+      <view class="check {{item.include ? 'check-on' : ''}} {{item.status === 'error' ? 'check-disabled' : ''}}"></view>
+      <view class="preview-main">
+        <view class="preview-top">
+          <text class="preview-date">{{item.date}}</text>
+          <text class="preview-name">{{item.employee}}</text>
+          <text class="preview-proj ellipsis">{{item.project}}</text>
+        </view>
+        <view class="preview-bottom">
+          <text class="preview-qty num">{{item.qty}}</text>
+          <text class="preview-unit">{{item.unit}}</text>
+          <text class="tag tag-brand preview-type" wx:if="{{item.type}}">{{item.type}}</text>
+          <text class="preview-status status-{{item.status}}">{{item.statusText}}</text>
+        </view>
+        <view class="preview-error" wx:if="{{item.errorText}}">{{item.errorText}}</view>
+      </view>
+      <text class="preview-line">第{{item.line}}行</text>
+    </view>
+  </view>
+
+  <view class="loading-line" wx:if="{{previewTruncated}}">仅预览前 60 行，其余数据一并按规则处理</view>
+
+  <view class="import-foot">
+    <button class="btn btn-ghost" bindtap="toggleMapping">字段映射</button>
+    <button class="btn btn-primary" bindtap="onCommit" disabled="{{committing}}">
+      {{committing ? '正在导入…' : '确认导入'}}
+    </button>
+  </view>
+</view>
+
+<view class="page" wx:else>
+  <view class="empty">
+    <view class="empty-icon">入</view>
+    <view class="empty-title">没有可预览的数据</view>
+    <view class="empty-desc">请返回重新选择导入文件</view>
+  </view>
+</view>

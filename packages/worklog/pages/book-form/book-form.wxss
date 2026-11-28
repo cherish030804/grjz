@@ -1,0 +1,36 @@
+.form-page {
+  padding-bottom: 60rpx;
+}
+
+.color-row {
+  display: flex;
+  gap: 24rpx;
+  margin: 20rpx 0 8rpx;
+}
+
+.color-dot {
+  width: 64rpx;
+  height: 64rpx;
+  border-radius: 20rpx;
+  position: relative;
+}
+
+.color-dot-active::after {
+  content: "";
+  position: absolute;
+  left: 24rpx;
+  top: 14rpx;
+  width: 12rpx;
+  height: 22rpx;
+  border-right: 4rpx solid #ffffff;
+  border-bottom: 4rpx solid #ffffff;
+  transform: rotate(45deg);
+}
+
+.new-book-note {
+  font-size: 22rpx;
+  color: #9aa6ac;
+  line-height: 1.7;
+  margin-top: 24rpx;
+  padding: 0 8rpx;
+}

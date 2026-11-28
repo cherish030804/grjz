@@ -1,0 +1,157 @@
+<view class="page form-page">
+  <view class="card">
+    <view class="form-item">
+      <text class="form-label form-label-required">工作日期</text>
+      <view class="form-control">
+        <picker mode="date" value="{{workDate}}" bindchange="onDateChange">
+          <view class="picker-value {{workDate ? '' : 'picker-value-empty'}}">{{workDate || '请选择日期'}}</view>
+        </picker>
+      </view>
+    </view>
+
+    <view class="form-item">
+      <text class="form-label">工作时间</text>
+      <view class="form-control">
+        <picker mode="time" value="{{hasTime ? workTime : '09:00'}}" bindchange="onTimeChange">
+          <view class="picker-value {{hasTime ? '' : 'picker-value-empty'}}">{{hasTime ? workTime : '不填写'}}</view>
+        </picker>
+        <text class="inline-action" wx:if="{{hasTime}}" bindtap="clearTime">清除</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="form-item">
+      <text class="form-label form-label-required">员工</text>
+      <view class="form-control">
+        <picker range="{{employeeOptions}}" value="{{employeeIndex}}" bindchange="onEmployeeChange" wx:if="{{employeeOptions.length > 0}}">
+          <view class="picker-value {{employeeIndex < 0 ? 'picker-value-empty' : ''}}">
+            {{employeeIndex >= 0 ? employeeOptions[employeeIndex] : '请选择员工'}}
+          </view>
+        </picker>
+        <view class="picker-value picker-value-empty" wx:else>暂无员工</view>
+        <text class="inline-add" catchtap="openQuickAdd" data-type="employee">＋ 新建</text>
+      </view>
+    </view>
+
+    <view class="add-hint" wx:if="{{employeeOptions.length === 0}}">
+      <text>当前账本还没有员工，先添加员工才能记录工作量</text>
+      <text class="add-link" bindtap="openQuickAdd" data-type="employee">直接新建</text>
+    </view>
+
+    <view class="form-item">
+      <text class="form-label form-label-required">项目</text>
+      <view class="form-control">
+        <picker range="{{projectOptions}}" value="{{projectIndex}}" bindchange="onProjectChange" wx:if="{{projectOptions.length > 0}}">
+          <view class="picker-value {{projectIndex < 0 ? 'picker-value-empty' : ''}}">
+            {{projectIndex >= 0 ? projectOptions[projectIndex] : '请选择项目'}}
+          </view>
+        </picker>
+        <view class="picker-value picker-value-empty" wx:else>暂无项目</view>
+        <text class="inline-add" catchtap="openQuickAdd" data-type="project">＋ 新建</text>
+      </view>
+    </view>
+
+    <view class="add-hint" wx:if="{{projectOptions.length === 0}}">
+      <text>还没有项目，可以先新建一个项目再记录</text>
+      <text class="add-link" bindtap="openQuickAdd" data-type="project">直接新建</text>
+    </view>
+  </view>
+
+  <view class="card qty-card">
+    <view class="qty-head">
+      <text class="form-label form-label-required">工作数量</text>
+      <text class="qty-hint">{{qtyHint}}</text>
+    </view>
+    <view class="qty-row">
+      <input
+        class="qty-input num"
+        type="digit"
+        value="{{quantity}}"
+        placeholder="0"
+        placeholder-class="qty-placeholder"
+        bindinput="onQuantity"
+      />
+      <picker range="{{unitOptions}}" value="{{unitIndex}}" bindchange="onUnitChange">
+        <view class="qty-unit {{unitIndex < 0 ? 'qty-unit-empty' : ''}}">
+          <text>{{unitIndex >= 0 ? unitOptions[unitIndex] : '选择单位'}}</text>
+          <text class="qty-unit-arrow">▾</text>
+        </view>
+      </picker>
+    </view>
+    <view class="form-hint" wx:if="{{unitHint}}">{{unitHint}}</view>
+  </view>
+
+  <view class="card" wx:if="{{showType}}">
+    <view class="form-item">
+      <text class="form-label">标签</text>
+      <view class="form-control">
+        <picker range="{{typeOptions}}" value="{{typeIndex}}" bindchange="onTypeChange">
+          <view class="picker-value {{typeIndex > 0 ? '' : 'picker-value-empty'}}">{{typeOptions[typeIndex]}}</view>
+        </picker>
+      </view>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="form-item-col">
+      <view class="remark-label">备注</view>
+      <textarea
+        class="textarea"
+        value="{{remark}}"
+        placeholder="补充说明，例如批次、工序、异常情况"
+        placeholder-class="placeholder"
+        maxlength="200"
+        bindinput="onRemark"
+        auto-height
+      ></textarea>
+    </view>
+  </view>
+
+  <view class="form-error" wx:if="{{errorMsg}}">{{errorMsg}}</view>
+
+  <view class="form-footer">
+    <button class="btn btn-ghost btn-footer" wx:if="{{!isEdit}}" bindtap="onSaveAndNext" disabled="{{saving}}">保存并继续</button>
+    <button class="btn btn-primary btn-footer {{saving ? 'btn-disabled' : ''}}" bindtap="onSave" disabled="{{saving}}">
+      {{saving ? '保存中…' : (isEdit ? '保存修改' : '保存记录')}}
+    </button>
+  </view>
+
+  <view class="mask" wx:if="{{quickAdd.show}}" bindtap="closeQuickAdd"></view>
+  <view class="sheet" wx:if="{{quickAdd.show}}">
+    <view class="sheet-head">
+      <text class="sheet-title">{{quickAdd.type === 'employee' ? '新增员工' : '新增项目'}}</text>
+      <text class="sheet-close" bindtap="closeQuickAdd">×</text>
+    </view>
+
+    <view class="sheet-body">
+      <view class="qa-field">
+        <text class="qa-label">{{quickAdd.type === 'employee' ? '员工姓名' : '项目名称'}}</text>
+        <input
+          class="qa-input {{quickAdd.error ? 'qa-input-error' : ''}}"
+          value="{{quickAdd.name}}"
+          placeholder="{{quickAdd.type === 'employee' ? '例如：张三' : '例如：产品加工'}}"
+          placeholder-class="placeholder"
+          maxlength="30"
+          bindinput="onQuickAddName"
+          bindconfirm="confirmQuickAdd"
+        />
+      </view>
+
+      <view class="qa-field" wx:if="{{quickAdd.type === 'project'}}">
+        <text class="qa-label">默认单位（可选）</text>
+        <picker range="{{quickUnits}}" value="{{quickAdd.unitIndex}}" bindchange="onQuickAddUnit">
+          <view class="qa-picker">{{quickUnits[quickAdd.unitIndex]}}</view>
+        </picker>
+      </view>
+
+      <view class="qa-error" wx:if="{{quickAdd.error}}">{{quickAdd.error}}</view>
+      <view class="qa-tip">保存后自动选中，历史记录不受影响</view>
+    </view>
+
+    <view class="sheet-foot">
+      <button class="btn btn-ghost" bindtap="closeQuickAdd">取消</button>
+      <button class="btn btn-primary" bindtap="confirmQuickAdd">保存并选中</button>
+    </view>
+  </view>
+</view>

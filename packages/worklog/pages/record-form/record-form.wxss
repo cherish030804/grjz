@@ -1,0 +1,171 @@
+.form-page {
+  padding-bottom: 220rpx;
+}
+
+.inline-action {
+  font-size: 24rpx;
+  color: #849198;
+  padding: 8rpx 0 8rpx 20rpx;
+}
+
+.add-hint {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #fdf6ec;
+  border-radius: 12rpx;
+  padding: 16rpx 20rpx;
+  font-size: 22rpx;
+  color: #a9762a;
+  margin: 8rpx 0 16rpx;
+}
+
+.add-link {
+  color: #4f6b7a;
+  font-weight: 500;
+  margin-left: 16rpx;
+}
+
+.qty-card {
+  padding-bottom: 28rpx;
+}
+
+.qty-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.qty-hint {
+  font-size: 22rpx;
+  color: #a9b8bf;
+}
+
+.qty-row {
+  display: flex;
+  align-items: center;
+  margin-top: 12rpx;
+  padding-top: 8rpx;
+  border-bottom: 1rpx solid #eef2f4;
+  padding-bottom: 12rpx;
+}
+
+.qty-input {
+  flex: 1;
+  height: 96rpx;
+  font-size: 56rpx;
+  font-weight: 600;
+  color: #263238;
+  text-align: left;
+}
+
+.qty-placeholder {
+  color: #d5dde0;
+  font-weight: 400;
+}
+
+.qty-unit {
+  display: flex;
+  align-items: center;
+  height: 64rpx;
+  padding: 0 20rpx;
+  background: #eef3f5;
+  border-radius: 14rpx;
+  font-size: 28rpx;
+  color: #4f6b7a;
+}
+
+.qty-unit-empty {
+  color: #b3bec3;
+  background: #f5f7f8;
+}
+
+.qty-unit-arrow {
+  font-size: 20rpx;
+  margin-left: 10rpx;
+  color: #9aa6ac;
+}
+
+.remark-label {
+  font-size: 28rpx;
+  color: #5c6b72;
+  margin-bottom: 4rpx;
+}
+
+.form-footer {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  gap: 20rpx;
+  padding: 20rpx 28rpx calc(24rpx + env(safe-area-inset-bottom));
+  background: #ffffff;
+  box-shadow: 0 -4rpx 20rpx rgba(38, 50, 56, 0.06);
+  z-index: 30;
+}
+
+.btn-footer {
+  flex: 1;
+  height: 92rpx;
+}
+
+/* ---------- 行内新建入口 ---------- */
+.inline-add {
+  flex: none;
+  margin-left: 16rpx;
+  font-size: 24rpx;
+  color: #4f6b7a;
+  padding: 10rpx 16rpx;
+  background: #eef3f5;
+  border-radius: 10rpx;
+  line-height: 1.2;
+}
+
+/* ---------- 快速新增弹层 ---------- */
+.qa-field {
+  padding: 8rpx 0 20rpx;
+}
+
+.qa-label {
+  display: block;
+  font-size: 24rpx;
+  color: #849198;
+  margin-bottom: 12rpx;
+}
+
+.qa-input {
+  height: 84rpx;
+  background: #f5f7f8;
+  border-radius: 14rpx;
+  padding: 0 20rpx;
+  font-size: 28rpx;
+  border: 2rpx solid transparent;
+}
+
+.qa-input-error {
+  border-color: #d98b7d;
+  background: #fdf5f3;
+}
+
+.qa-picker {
+  height: 84rpx;
+  line-height: 84rpx;
+  background: #f5f7f8;
+  border-radius: 14rpx;
+  padding: 0 20rpx;
+  font-size: 27rpx;
+  color: #5c6b72;
+}
+
+.qa-error {
+  font-size: 23rpx;
+  color: #c0503f;
+  padding-bottom: 8rpx;
+}
+
+.qa-tip {
+  font-size: 21rpx;
+  color: #b3bec3;
+  padding-top: 8rpx;
+}

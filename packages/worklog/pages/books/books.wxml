@@ -1,0 +1,28 @@
+<view class="page page-with-fab">
+  <view class="book-note">每个账本拥有独立的员工、项目、单位和工作记录，数据之间完全隔离。</view>
+
+  <view class="book-item" wx:for="{{books}}" wx:key="id" data-id="{{item.id}}" bindtap="onTap">
+    <view class="book-color" style="background: {{item.color}}"></view>
+    <view class="book-main">
+      <view class="book-title-row">
+        <text class="book-title ellipsis">{{item.name}}</text>
+        <text class="tag tag-brand" wx:if="{{item.isCurrent}}">当前</text>
+        <text class="tag tag-muted" wx:if="{{!item.isActive}}">已归档</text>
+      </view>
+      <view class="book-desc ellipsis" wx:if="{{item.description}}">{{item.description}}</view>
+      <view class="book-meta">{{item.recordCount}} 条记录 · {{item.employeeCount}} 位员工</view>
+    </view>
+    <text class="book-more">···</text>
+  </view>
+
+  <view class="empty" wx:if="{{books.length === 0}}">
+    <view class="empty-icon">本</view>
+    <view class="empty-title">还没有账本</view>
+    <view class="empty-desc">创建一个账本开始记录工作量</view>
+  </view>
+
+  <view class="fab" bindtap="onAdd">
+    <text class="fab-plus">+</text>
+    <text>新建账本</text>
+  </view>
+</view>

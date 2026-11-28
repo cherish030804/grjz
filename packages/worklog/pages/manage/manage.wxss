@@ -1,0 +1,119 @@
+.book-card {
+  display: flex;
+  align-items: center;
+  background: #ffffff;
+  border-radius: 24rpx;
+  padding: 28rpx;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 2rpx 12rpx rgba(38, 50, 56, 0.04);
+}
+
+.book-bar {
+  width: 8rpx;
+  height: 80rpx;
+  border-radius: 4rpx;
+  margin-right: 24rpx;
+  flex: none;
+}
+
+.book-info {
+  flex: 1;
+  min-width: 0;
+}
+
+.book-title-row {
+  display: flex;
+  align-items: center;
+}
+
+.book-title {
+  font-size: 34rpx;
+  font-weight: 600;
+  max-width: 380rpx;
+}
+
+.book-tag {
+  font-size: 20rpx;
+  color: #4f6b7a;
+  background: rgba(79, 107, 122, 0.08);
+  border-radius: 8rpx;
+  padding: 6rpx 12rpx;
+  margin-left: 14rpx;
+  flex: none;
+}
+
+.book-sub {
+  font-size: 22rpx;
+  color: #849198;
+  margin-top: 10rpx;
+}
+
+.book-arrow {
+  font-size: 36rpx;
+  color: #c6d0d5;
+  margin-left: 12rpx;
+}
+
+.entry {
+  display: flex;
+  align-items: center;
+  padding: 26rpx 0;
+  border-bottom: 1rpx solid #eef2f4;
+}
+
+.entry:last-child {
+  border-bottom: none;
+}
+
+.entry-icon {
+  width: 68rpx;
+  height: 68rpx;
+  border-radius: 18rpx;
+  background: #eef3f5;
+  color: #4f6b7a;
+  font-size: 26rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-right: 22rpx;
+  flex: none;
+}
+
+.entry-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.entry-title {
+  font-size: 30rpx;
+  color: #263238;
+}
+
+.entry-sub {
+  font-size: 22rpx;
+  color: #9aa6ac;
+  margin-top: 6rpx;
+}
+
+.entry-count {
+  font-size: 26rpx;
+  color: #849198;
+  margin-right: 10rpx;
+  flex: none;
+}
+
+.entry-arrow {
+  font-size: 32rpx;
+  color: #c6d0d5;
+  flex: none;
+}
+
+.foot-note {
+  text-align: center;
+  font-size: 22rpx;
+  color: #b3bec3;
+  margin-top: 48rpx;
+}

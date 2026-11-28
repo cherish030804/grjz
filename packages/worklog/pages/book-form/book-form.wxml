@@ -1,0 +1,41 @@
+<view class="page form-page">
+  <view class="card">
+    <view class="form-item">
+      <text class="form-label form-label-required">账本名称</text>
+      <view class="form-control">
+        <input class="input" value="{{name}}" bindinput="onName" placeholder="例如：工地施工账本" placeholder-class="placeholder" maxlength="20" />
+      </view>
+    </view>
+    <view class="form-item-col">
+      <view class="form-label-plain">账本描述</view>
+      <textarea class="textarea" value="{{description}}" bindinput="onDesc" placeholder="选填，说明这个账本的用途" placeholder-class="placeholder" maxlength="100" auto-height></textarea>
+    </view>
+  </view>
+
+  <view class="card">
+    <view class="form-label-plain">标识颜色</view>
+    <view class="color-row">
+      <view
+        class="color-dot {{color === item ? 'color-dot-active' : ''}}"
+        wx:for="{{colors}}"
+        wx:key="*this"
+        style="background: {{item}}"
+        data-color="{{item}}"
+        bindtap="onColor"
+      ></view>
+    </view>
+    <view class="form-hint">颜色用于在账本列表和首页快速区分不同账本。</view>
+  </view>
+
+  <view class="form-error" wx:if="{{errorMsg}}">{{errorMsg}}</view>
+
+  <view class="btn-row">
+    <button class="btn btn-primary btn-block {{canSave ? '' : 'btn-disabled'}}" bindtap="onSave" disabled="{{saving}}">
+      {{isEdit ? '保存修改' : '创建账本'}}
+    </button>
+  </view>
+
+  <view class="new-book-note" wx:if="{{!isEdit}}">
+    新账本会自动初始化 16 个常用单位（件、箱、吨、米等）和 5 个标签（白班、夜班、加班等）。
+  </view>
+</view>

@@ -1,0 +1,66 @@
+<view class="page page-with-fab">
+  <view class="chips status-chips">
+    <view class="chip chip-sm {{statusFilter === 'active' ? 'chip-active' : ''}}" data-status="active" bindtap="onStatusFilter">启用中</view>
+    <view class="chip chip-sm {{statusFilter === 'all' ? 'chip-active' : ''}}" data-status="all" bindtap="onStatusFilter">全部</view>
+  </view>
+
+  <view class="unit-note">不同单位的工作量会分别统计，永远不会合并相加。修改单位名称不会影响历史记录。</view>
+
+  <view class="entity-list" wx:if="{{list.length > 0}}">
+    <view class="entity-item" wx:for="{{list}}" wx:key="id">
+      <view class="unit-order">
+        <view class="sort-btn {{index === 0 ? 'sort-btn-disabled' : ''}}" data-id="{{item.id}}" data-dir="up" catchtap="onMove">↑</view>
+        <view class="sort-btn {{index === list.length - 1 ? 'sort-btn-disabled' : ''}}" data-id="{{item.id}}" data-dir="down" catchtap="onMove">↓</view>
+      </view>
+      <view class="unit-main">
+        <view class="unit-name-row">
+          <text class="unit-name">{{item.name}}</text>
+          <text class="tag tag-muted" wx:if="{{item.isPreset}}">预设</text>
+          <text class="tag tag-brand" wx:if="{{item.isDefault}}">默认</text>
+          <text class="tag tag-muted" wx:if="{{!item.isActive}}">已停用</text>
+        </view>
+        <view class="unit-sub">{{item.usage}} 条记录使用</view>
+      </view>
+      <view class="entity-more" data-id="{{item.id}}" catchtap="onMore">···</view>
+    </view>
+  </view>
+
+  <view class="empty" wx:if="{{list.length === 0}}">
+    <view class="empty-icon">单</view>
+    <view class="empty-title">没有单位</view>
+    <view class="empty-desc">新增自定义单位，例如「车」「捆」「板」</view>
+  </view>
+
+  <view class="fab" bindtap="openAdd">
+    <text class="fab-plus">+</text>
+    <text>新增单位</text>
+  </view>
+
+  <view class="mask" wx:if="{{showSheet}}" bindtap="closeSheet"></view>
+  <view class="sheet" wx:if="{{showSheet}}" catchtap="noop">
+    <view class="sheet-head">
+      <text class="sheet-title">{{sheetTitle}}</text>
+      <text class="sheet-close" bindtap="closeSheet">×</text>
+    </view>
+    <view class="sheet-body">
+      <view class="form-item">
+        <text class="form-label form-label-required">单位名称</text>
+        <view class="form-control">
+          <input class="input" value="{{form.name}}" data-field="name" bindinput="onFormInput" placeholder="例如：车" placeholder-class="placeholder" maxlength="10" />
+        </view>
+      </view>
+      <view class="form-item">
+        <text class="form-label">显示符号</text>
+        <view class="form-control">
+          <input class="input" value="{{form.symbol}}" data-field="symbol" bindinput="onFormInput" placeholder="默认与名称相同" placeholder-class="placeholder" maxlength="10" />
+        </view>
+      </view>
+      <view class="form-hint">改名只影响之后的新记录，历史记录中的单位名称保持原样。</view>
+      <view class="form-error" wx:if="{{errorMsg}}">{{errorMsg}}</view>
+    </view>
+    <view class="sheet-foot">
+      <button class="btn btn-ghost" style="flex:1" bindtap="closeSheet">取消</button>
+      <button class="btn btn-primary" style="flex:1" bindtap="onSave">保存</button>
+    </view>
+  </view>
+</view>

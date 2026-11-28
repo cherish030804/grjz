@@ -1,0 +1,100 @@
+.hero-card {
+  background: #ffffff;
+  border-radius: 28rpx;
+  padding: 40rpx 32rpx 34rpx;
+  position: relative;
+  box-shadow: 0 2rpx 12rpx rgba(38, 50, 56, 0.04);
+}
+
+.hero-qty-line {
+  display: flex;
+  align-items: baseline;
+}
+
+.hero-qty {
+  font-size: 76rpx;
+  font-weight: 600;
+  color: #263238;
+  line-height: 1.1;
+}
+
+.hero-unit {
+  font-size: 30rpx;
+  color: #849198;
+  margin-left: 12rpx;
+}
+
+.hero-meta {
+  font-size: 30rpx;
+  color: #5c6b72;
+  margin-top: 16rpx;
+}
+
+.hero-date {
+  font-size: 24rpx;
+  color: #9aa6ac;
+  margin-top: 8rpx;
+}
+
+.hero-badge {
+  position: absolute;
+  right: 32rpx;
+  top: 34rpx;
+  font-size: 22rpx;
+  color: #c0503f;
+  background: rgba(192, 80, 63, 0.08);
+  border-radius: 10rpx;
+  padding: 8rpx 16rpx;
+}
+
+.detail-card {
+  padding: 8rpx 28rpx;
+}
+
+.detail-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 22rpx 0;
+  border-bottom: 1rpx solid #f2f5f6;
+}
+
+.detail-row:last-child {
+  border-bottom: none;
+}
+
+.d-label {
+  font-size: 26rpx;
+  color: #849198;
+  flex: none;
+  width: 160rpx;
+}
+
+.d-value {
+  font-size: 28rpx;
+  color: #263238;
+  text-align: right;
+  flex: 1;
+  min-width: 0;
+  word-break: break-all;
+}
+
+.d-remark {
+  line-height: 1.6;
+}
+
+.d-id {
+  font-size: 22rpx;
+  color: #9aa6ac;
+}
+
+.snapshot-note {
+  font-size: 22rpx;
+  color: #9aa6ac;
+  line-height: 1.7;
+  padding: 20rpx 8rpx 0;
+}
+
+.btn-row button {
+  flex: 1;
+}
