@@ -101,7 +101,7 @@ module.exports = { mask: mask };
     <view class="section">
       <text class="section-title">关于</text>
       <view class="menu-card card">
-        <view wx:if="{{switchEntry}}" class="menu-row" bindtap="goLauncher"><text class="menu-glyph">⊞</text><text class="menu-text grow">切换应用</text><text class="menu-note">返回应用选择</text><text class="legend-arrow">›</text></view>
+        <view class="menu-row" bindtap="goProfile"><text class="menu-glyph">⊞</text><text class="menu-text grow">小程序 · 我的</text><text class="menu-note">切换应用 / 版本</text><text class="legend-arrow">›</text></view>
         <view class="menu-row" bindtap="goGuide"><text class="menu-glyph">?</text><text class="menu-text grow">使用说明</text><text class="menu-note">周期 / 转账 / 历史名字</text><text class="legend-arrow">›</text></view>
         <view class="menu-row" bindtap="goAbout"><text class="menu-glyph">·</text><text class="menu-text grow">关于分厘</text><text class="menu-note">{{versionText}}</text><text class="legend-arrow">›</text></view>
       </view>

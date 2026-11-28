@@ -22,6 +22,12 @@
 .mark-dot.mint { background: var(--mint); }
 .mark-dot.steel { background: #7f9bab; }
 .portal-kicker { font-size: 22rpx; letter-spacing: 2rpx; color: rgba(244, 247, 244, 0.58); }
+.portal-mine {
+  margin-left: auto; padding: 10rpx 20rpx; border-radius: 24rpx;
+  border: 2rpx solid rgba(244, 247, 244, 0.18);
+  font-size: 22rpx; color: rgba(244, 247, 244, 0.72);
+}
+.portal-mine-hover { opacity: 0.6; }
 
 .portal-hero { margin-top: 96rpx; }
 .portal-title { display: block; font-size: 52rpx; font-weight: 600; line-height: 1.25; letter-spacing: -1rpx; }

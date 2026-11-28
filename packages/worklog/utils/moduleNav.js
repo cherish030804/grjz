@@ -13,4 +13,7 @@ function go(key) {
 function backToLauncher() {
   wx.reLaunch({ url: '/pages/launcher/launcher' })
 }
-module.exports = { go, backToLauncher }
+function goProfile() {
+  wx.reLaunch({ url: '/pages/profile/profile' })
+}
+module.exports = { go, backToLauncher, goProfile }

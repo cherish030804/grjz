@@ -1,6 +1,7 @@
 {
   "pages": [
     "pages/launcher/launcher",
+    "pages/profile/profile",
     "pages/index/index",
     "pages/bills/bills",
     "pages/stats/stats",

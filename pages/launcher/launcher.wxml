@@ -2,6 +2,7 @@
   <view class="portal-top">
     <view class="portal-mark"><view class="mark-dot mint"></view><view class="mark-dot steel"></view></view>
     <text class="portal-kicker">一个小程序 · 两本账</text>
+    <view class="portal-mine" catchtap="goProfile" hover-class="portal-mine-hover" hover-stay-time="80">我的 · 设置</view>
   </view>
 
   <view class="portal-hero">

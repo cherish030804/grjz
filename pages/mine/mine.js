@@ -222,6 +222,7 @@ Page(KB.withKeyboard({
   goOcr() { wx.navigateTo({ url: PATHS.ocr }); },
   goAbout() { wx.navigateTo({ url: PATHS.about }); },
   goLauncher() { wx.navigateTo({ url: M.LAUNCHER }); },
+  goProfile() { wx.navigateTo({ url: M.PROFILE }); },
 
   openOcrConfig() { this.setData({ ocrSheet: true, pwdSheet: false, pwdSetSheet: false }); },
   closeOcrConfig() { this.setData({ ocrSheet: false }); },

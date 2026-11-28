@@ -1,0 +1,115 @@
+/* 小程序级「我的」：与 launcher 同一套深色沉浸视觉，类名 me-* 前缀，绝不污染全局。 */
+.me {
+  --mint: #a1ffcb;
+  --mint-deep: #0b4f31;
+  --steel: #4f6b7a;
+  --steel-ink: #263238;
+  min-height: 100vh;
+  padding: 0 40rpx calc(56rpx + env(safe-area-inset-bottom));
+  background:
+    radial-gradient(120% 80% at 12% -8%, rgba(161, 255, 203, 0.14), transparent 60%),
+    radial-gradient(100% 70% at 100% 8%, rgba(79, 107, 122, 0.22), transparent 62%),
+    #0e1512;
+  color: #f4f7f4;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+}
+
+.me-top { display: flex; flex-direction: row; align-items: center; margin-top: 24rpx; }
+.me-mark { display: flex; flex-direction: row; margin-right: 16rpx; }
+.me-dot { width: 16rpx; height: 16rpx; border-radius: 8rpx; margin-right: 6rpx; }
+.me-dot.mint { background: var(--mint); }
+.me-dot.steel { background: #7f9bab; }
+.me-kicker { font-size: 22rpx; letter-spacing: 2rpx; color: rgba(244, 247, 244, 0.58); }
+
+.me-hero { margin-top: 64rpx; }
+.me-title { display: block; font-size: 60rpx; font-weight: 600; line-height: 1.2; letter-spacing: -1rpx; }
+.me-sub { display: block; margin-top: 14rpx; font-size: 26rpx; line-height: 1.6; color: rgba(244, 247, 244, 0.6); }
+
+.me-label {
+  display: block; margin: 56rpx 0 20rpx; font-size: 24rpx;
+  letter-spacing: 2rpx; color: rgba(244, 247, 244, 0.5);
+}
+
+.me-cards { display: flex; flex-direction: column; }
+.me-card {
+  display: flex; flex-direction: row; align-items: center;
+  min-height: 208rpx; margin-bottom: 20rpx; padding: 28rpx;
+  border-radius: 28rpx; box-sizing: border-box;
+  box-shadow: 0 16rpx 40rpx rgba(0, 0, 0, 0.18);
+  transition: transform 120ms ease, opacity 120ms ease;
+}
+.me-card.ledger { background: #f6f8f4; color: #232623; }
+.me-card.worklog { background: #eaf0f3; color: var(--steel-ink); }
+.me-card.is-off { opacity: 0.46; box-shadow: none; }
+.me-hover { transform: scale(0.985); opacity: 0.88; }
+
+.me-glyph {
+  width: 96rpx; height: 96rpx; border-radius: 22rpx; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 48rpx; font-weight: 600; line-height: 1; margin-right: 24rpx;
+}
+.me-card.ledger .me-glyph { background: var(--mint); color: var(--mint-deep); }
+.me-card.worklog .me-glyph { background: rgba(79, 107, 122, 0.14); color: var(--steel); }
+
+.me-body { display: flex; flex-direction: column; min-width: 0; }
+.me-name-row { display: flex; flex-direction: row; align-items: center; }
+.me-name { font-size: 34rpx; font-weight: 600; line-height: 1.3; }
+.me-tag {
+  margin-left: 14rpx; padding: 6rpx 14rpx; border-radius: 8rpx;
+  font-size: 20rpx; line-height: 1.2; white-space: nowrap;
+}
+.mint-tag { background: rgba(11, 79, 49, 0.08); color: var(--mint-deep); }
+.steel-tag { background: rgba(79, 107, 122, 0.12); color: var(--steel); }
+.soon-tag { background: rgba(38, 50, 56, 0.08); color: #66736f; }
+.me-desc { margin-top: 8rpx; font-size: 24rpx; line-height: 1.5; color: #5f6b64; }
+.me-card.worklog .me-desc { color: #5c6b72; }
+.me-chips { display: flex; flex-direction: row; flex-wrap: wrap; margin-top: 16rpx; }
+.me-chip {
+  padding: 8rpx 14rpx; margin: 0 12rpx 8rpx 0; border-radius: 8rpx;
+  background: rgba(35, 38, 35, 0.06); font-size: 20rpx; line-height: 1.2;
+}
+.me-card.worklog .me-chip { background: rgba(38, 50, 56, 0.06); }
+.me-arrow {
+  width: 60rpx; height: 60rpx; margin-left: 14rpx; flex-shrink: 0;
+  border: 2rpx solid rgba(35, 38, 35, 0.16); border-radius: 30rpx;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 28rpx; color: inherit;
+}
+
+.me-rows {
+  background: rgba(244, 247, 244, 0.07);
+  border: 2rpx solid rgba(244, 247, 244, 0.08);
+  border-radius: 24rpx; padding: 8rpx 28rpx;
+}
+.me-row {
+  display: flex; flex-direction: row; align-items: center;
+  min-height: 96rpx; border-bottom: 2rpx solid rgba(244, 247, 244, 0.08);
+}
+.me-row:last-child { border-bottom: none; }
+.me-row-glyph {
+  width: 44rpx; font-size: 32rpx; text-align: center;
+  color: rgba(244, 247, 244, 0.6); margin-right: 12rpx;
+}
+.me-row-text { font-size: 28rpx; }
+.me-row-note { font-size: 22rpx; color: rgba(244, 247, 244, 0.5); margin-right: 12rpx; }
+.me-row-arrow { font-size: 30rpx; color: rgba(244, 247, 244, 0.4); }
+
+.me-foot { margin-top: auto; padding-top: 72rpx; }
+.me-foot-text {
+  display: block; text-align: center; font-size: 22rpx;
+  line-height: 1.8; color: rgba(244, 247, 244, 0.42);
+}
+
+@media (max-width: 340px) {
+  .me { padding-left: 24rpx; padding-right: 24rpx; }
+  .me-hero { margin-top: 48rpx; }
+  .me-title { font-size: 52rpx; }
+  .me-card { padding: 24rpx; min-height: 196rpx; }
+  .me-glyph { width: 84rpx; height: 84rpx; font-size: 42rpx; margin-right: 20rpx; }
+  .me-chip:nth-child(3) { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .me-card, .me-hover { transition: none; transform: none; }
+}

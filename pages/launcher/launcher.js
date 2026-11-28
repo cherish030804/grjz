@@ -22,4 +22,5 @@ Page({
     if (!this.data.worklogEnabled) return;
     wx.navigateTo({ url: M.WORKLOG_HOME });
   },
+  goProfile() { wx.navigateTo({ url: M.PROFILE }); },
 });
