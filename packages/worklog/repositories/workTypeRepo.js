@@ -1,5 +1,6 @@
 const h = require('./helpers')
 const db = h.db
+const LOG = require('../../../utils/op-log')
 
 const COLL = 'workTypes'
 
@@ -58,6 +59,7 @@ function create(bookId, data) {
   }
   all.push(item)
   db.saveColl(bookId, COLL, all)
+  LOG.add(LOG.KEY_WORKLOG, '新增标签', name)
   return item
 }
 
@@ -77,6 +79,7 @@ function update(bookId, id, patch) {
   }
   target.updatedAt = h.now()
   db.saveColl(bookId, COLL, all)
+  LOG.add(LOG.KEY_WORKLOG, '修改标签', target.name)
   return target
 }
 
@@ -87,6 +90,7 @@ function setStatus(bookId, id, status) {
     all[i].status = status
     all[i].updatedAt = h.now()
     db.saveColl(bookId, COLL, all)
+    LOG.add(LOG.KEY_WORKLOG, status === 'archived' ? '停用标签' : '启用标签', all[i].name)
     return all[i]
   }
   throw new Error('标签不存在')
@@ -128,11 +132,15 @@ function remove(bookId, id) {
     throw new Error('该标签已被工作记录使用，只能停用，不能删除')
   }
   const all = db.readColl(bookId, COLL)
+  const target = all.filter(function (t) {
+    return t.id === id
+  })[0]
   const next = all.filter(function (t) {
     return t.id !== id
   })
   if (next.length === all.length) throw new Error('标签不存在')
   db.saveColl(bookId, COLL, next)
+  LOG.add(LOG.KEY_WORKLOG, '删除标签', target ? target.name : '')
   return true
 }
 

@@ -113,12 +113,12 @@
   <view class="summary-card">
     <view class="sum-grid">
       <view class="sum-item">
-        <text class="sum-num num">{{result.totalCount}}</text>
-        <text class="sum-label">记录条数</text>
-      </view>
-      <view class="sum-item">
         <text class="sum-num num">{{result.distinctEmployees}}</text>
         <text class="sum-label">员工数</text>
+      </view>
+      <view class="sum-item">
+        <text class="sum-num num">{{result.totalCount}}</text>
+        <text class="sum-label">记录条数</text>
       </view>
       <view class="sum-item">
         <text class="sum-num num">{{result.distinctProjects}}</text>
@@ -145,7 +145,7 @@
   </view>
 
   <view class="section-head" wx:if="{{!empty}}">
-    <text class="section-title">{{dimension === 'overview' ? '标签分布' : '分组统计'}}</text>
+    <text class="section-title">{{result.title}}</text>
     <text class="section-action">点击展开明细</text>
   </view>
 
@@ -153,7 +153,13 @@
     <view class="group" wx:for="{{result.groups}}" wx:key="key" data-key="{{item.key}}" data-name="{{item.name}}" bindtap="onGroupTap">
       <view class="group-head">
         <text class="group-name">{{item.name}}</text>
-        <text class="group-count">{{item.count}} 条</text>
+        <view class="group-side">
+          <text class="group-pct num" wx:if="{{item.showPct}}">{{item.pctText}}</text>
+          <text class="group-count">{{item.count}} 条</text>
+        </view>
+      </view>
+      <view class="group-bar" wx:if="{{item.showPct}}">
+        <view class="group-bar-in" style="width:{{item.barPct}}%"></view>
       </view>
       <view class="group-units">
         <view class="group-unit" wx:for="{{item.units}}" wx:for-item="u" wx:key="unitName">
@@ -176,7 +182,7 @@
 
   <view class="loading-line" wx:if="{{result.truncated}}">分组过多，仅展示前 300 组</view>
 
-  <view class="fab" bindtap="onExport" wx:if="{{!empty}}">
+  <view class="fab fab-above-tabs" bindtap="onExport" wx:if="{{!empty}}">
     <text>导出</text>
   </view>
 

@@ -1,6 +1,5 @@
 const session = require('../../services/session')
 const db = require('../../storage/db')
-const schema = require('../../storage/schema')
 const unitRepo = require('../../repositories/unitRepo')
 const workTypeRepo = require('../../repositories/workTypeRepo')
 const ui = require('../../utils/ui')
@@ -22,7 +21,6 @@ Page({
     showWorkType: true,
     autoBackup: true,
     backupRemind: true,
-    version: schema.APP_VERSION,
     lastBackupText: '尚未备份'
   },
 
@@ -177,7 +175,7 @@ Page({
 
   onAbout() {
     wx.showModal({
-      title: '工量本 V' + schema.APP_VERSION,
+      title: '关于工量本',
       content: '每日工作量记录与统计工具。\n\n所有数据仅保存在本机，不使用云服务、不收集个人信息。\n\n请定期在「数据管理」中导出备份，防止设备数据丢失。',
       showCancel: false,
       confirmText: '知道了'

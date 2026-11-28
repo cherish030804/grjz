@@ -1,0 +1,27 @@
+<view class="page">
+  <view class="card hero">
+    <view class="hero-title">操作日志</view>
+    <view class="hero-sub">{{countText}} · 只保留最近 {{days}} 天</view>
+    <view class="hero-note">工作记录与基础资料的新增、修改、删除、查询，以及导入导出、备份恢复等操作都会记录在这里。超过 {{days}} 天的日志会自动清除，只占少量本机空间。</view>
+    <button class="btn btn-ghost" bindtap="clear">清空日志</button>
+  </view>
+
+  <view class="card card-flat" wx:if="{{logs.length > 0}}">
+    <view class="log-row" wx:for="{{logs}}" wx:key="at">
+      <view class="log-dot"></view>
+      <view class="log-main">
+        <view class="row between">
+          <text class="log-action">{{item.action}}</text>
+          <text class="t-secondary log-time">{{item.timeText}}</text>
+        </view>
+        <text class="t-secondary log-detail" wx:if="{{item.detail}}">{{item.detail}}</text>
+      </view>
+    </view>
+  </view>
+
+  <view class="card" wx:else>
+    <text class="t-secondary">还没有操作记录</text>
+  </view>
+
+  <view class="safe-bottom"></view>
+</view>

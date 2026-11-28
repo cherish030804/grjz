@@ -17,8 +17,7 @@ Page({
       projects: 0,
       units: 0,
       workTypes: 0,
-      records: 0,
-      deleted: 0
+      records: 0
     },
     archivedCount: 0,
     archivedText: ''
@@ -44,7 +43,6 @@ Page({
       const book = session.getBook()
       const bookId = session.getBookId()
 
-      const deleted = recordRepo.queryAll(bookId, { onlyDeleted: true }).length
       const archived = db.listBooks({ includeArchived: true }).filter(function (b) {
         return b.status !== 'active'
       }).length
@@ -57,8 +55,7 @@ Page({
           projects: projectRepo.list(bookId, { status: 'all' }).length,
           units: unitRepo.list(bookId, { status: 'all' }).length,
           workTypes: workTypeRepo.list(bookId, { status: 'all' }).length,
-          records: recordRepo.countActive(bookId),
-          deleted: deleted
+          records: recordRepo.countActive(bookId)
         },
         archivedCount: archived,
         archivedText: archived > 0 ? ('（含 ' + archived + ' 个已归档）') : ''
@@ -88,6 +85,22 @@ Page({
       fail: function (err) { ui.toastError('打开失败：' + ui.errText(err)) }
     })
   },
+
+  // 载入示例数据已搬到「数据管理 → 其他」，入口统一收在一处
+  goOpLog() {
+    wx.navigateTo({
+      url: '/packages/worklog/pages/op-log/op-log',
+      fail: function (err) { ui.toastError('打开失败：' + ui.errText(err)) }
+    })
+  },
+
+  goGuide() {
+    wx.navigateTo({
+      url: '/packages/worklog/pages/guide/guide',
+      fail: function (err) { ui.toastError('打开失败：' + ui.errText(err)) }
+    })
+  },
+
   onModuleTab(e) { require("../../utils/moduleNav").go(e.detail.key) }
 
 })

@@ -6,6 +6,7 @@ const R = require('./reorder');
 const T = require('./transfer');
 const H = require('./health');
 const BT = require('./bill-time');
+const LOG = require('./op-log');
 
 const K = {
   bills: 'fenli.v1.bills',
@@ -217,9 +218,27 @@ function init() {
 function getRules() { const v = read(K.rules, []); return Array.isArray(v) ? v : []; }
 function getTemplates() { const v = read(K.templates, []); return Array.isArray(v) ? v : []; }
 function getRecurring() { const v = read(K.recurring, []); return Array.isArray(v) ? v : []; }
-function setRules(list) { write(K.rules, Array.isArray(list) ? list : []); }
-function setTemplates(list) { write(K.templates, Array.isArray(list) ? list : []); }
-function setRecurring(list) { return write(K.recurring, Array.isArray(list) ? list : []); }
+function setRules(list) {
+  const next = Array.isArray(list) ? list : [];
+  const before = getRules();
+  if (!write(K.rules, next)) return false;
+  logListDiff('规则', before, next, function (r) { return (r.keyword || '未命名') + '（' + (r.type === 'income' ? '收入' : '支出') + '）'; });
+  return true;
+}
+function setTemplates(list) {
+  const next = Array.isArray(list) ? list : [];
+  const before = getTemplates();
+  if (!write(K.templates, next)) return false;
+  logListDiff('模板', before, next, function (t) { return t.name || '未命名'; });
+  return true;
+}
+function setRecurring(list) {
+  const next = Array.isArray(list) ? list : [];
+  const before = getRecurring();
+  if (!write(K.recurring, next)) return false;
+  logListDiff('周期订阅', before, next, function (t) { return t.name || '未命名'; });
+  return true;
+}
 
 // 调用方一律先 .slice() 再 push：某些宿主/桩件的 getStorageSync 直接返回 Storage
 // 里的数组引用，先改后写的话，即使 write 失败，内存里的账本也已经被改脏了。
@@ -237,27 +256,6 @@ function getAccounts() { const v = read(K.accounts, []); return Array.isArray(v)
 function getBudgets() { const v = read(K.budgets, []); return Array.isArray(v) ? v : []; }
 function getMeta() { return read(K.meta, {}) || {}; }
 function setMeta(patch) { write(K.meta, Object.assign({}, getMeta(), patch)); }
-
-// 清空保护密码：只在本机保存加盐哈希，不存明文、不写入导出备份、不上传。
-// 这是防误触/防他人误删的本地校验，不是密码学意义上的加密保护。
-function hashPassword(pwd) {
-  const s = 'fenli.v1.clear|' + String(pwd === null || pwd === undefined ? '' : pwd);
-  let a = 0x811c9dc5, b = 0x9e3779b9;
-  for (let i = 0; i < s.length; i++) {
-    const c = s.charCodeAt(i);
-    a = Math.imul(a ^ c, 0x01000193) >>> 0;
-    b = Math.imul(b + c + i, 0x85ebca6b) >>> 0;
-    b = (b ^ (b >>> 13)) >>> 0;
-  }
-  return 'v1.' + a.toString(16) + '.' + b.toString(16) + '.' + s.length;
-}
-function hasClearPassword() { return !!getMeta().clear_password_hash; }
-function setClearPassword(pwd) { setMeta({ clear_password_hash: hashPassword(pwd) }); }
-function verifyClearPassword(pwd) {
-  const h = getMeta().clear_password_hash;
-  return !!h && h === hashPassword(pwd);
-}
-function clearClearPassword() { setMeta({ clear_password_hash: '' }); }
 
 // ---- 增量撤销日志（1.3）----
 // 单笔账单的增删改只记受影响的实体；清空 / 导入 / 恢复 / 删档案这类整体操作记一条
@@ -372,6 +370,75 @@ function commitBills(bills) {
 function writeFailed() {
   return { ok: false, error: 'WRITE_FAILED', message: '本机存储空间不足或写入失败，数据未改动；请先导出备份并清理空间' };
 }
+
+// ---- 操作日志 ----
+// 和工量本同一套口径：增删改查都留痕，写在数据层而不是页面里，
+// 这样无论从账单页、OCR、周期补记还是导入进来，都跑不出同一处收口。
+// 日志失败绝不影响业务写入：包一层 try，Storage 写满时宁可丢日志也不能丢账单。
+function logOp(action, detail) {
+  try { LOG.add(LOG.KEY_LEDGER, action, detail); } catch (e) {}
+}
+function moneyText(fen) { return (Math.round(Number(fen) || 0) / 100).toFixed(2); }
+// 账单摘要：「11-28 14:30 · 餐饮 · 微信 · 32.50 元 · #必要 · 午饭」
+// 和工量本 recordService.brief() 同一形态：日期时间 + 主体 + 数量。
+function billBrief(b) {
+  if (!b) return '';
+  const c = catalog();
+  const cat = b.category_name || c.cm[b.category_id] || '未分类';
+  const acc = b.account_name || c.am[b.account_id] || '未选账户';
+  const parts = [
+    String(b.date || '').slice(5),
+    String(b.time || '').slice(11, 16),
+    cat,
+    acc,
+    (b.type === 'income' ? '+' : '') + moneyText(b.amount) + ' 元',
+  ].filter(function (x) { return !!x; });
+  const tags = (b.tag_names || []).filter(Boolean);
+  if (tags.length) parts.push('#' + tags.join(' #'));
+  if (b.note) parts.push('· ' + String(b.note).slice(0, 24));
+  return parts.join(' · ');
+}
+// 修改前后的差异摘要：只报真正变了的那几项，改个备注就别把整条账单重写一遍。
+function billDiff(before, after) {
+  if (!before || !after) return '';
+  const bits = [];
+  if (before.amount !== after.amount) bits.push('金额 ' + moneyText(before.amount) + '→' + moneyText(after.amount));
+  if (before.type !== after.type) bits.push('收支 ' + (before.type === 'income' ? '收入' : '支出') + '→' + (after.type === 'income' ? '收入' : '支出'));
+  if (before.date !== after.date) bits.push('日期 ' + before.date + '→' + after.date);
+  if (String(before.time || '').slice(11, 16) !== String(after.time || '').slice(11, 16)) {
+    bits.push('时间 ' + String(before.time || '').slice(11, 16) + '→' + String(after.time || '').slice(11, 16));
+  }
+  if (before.category_id !== after.category_id) bits.push('分类 ' + (before.category_name || '未分类') + '→' + (after.category_name || '未分类'));
+  if (before.account_id !== after.account_id) bits.push('账户 ' + (before.account_name || '未选') + '→' + (after.account_name || '未选'));
+  if (JSON.stringify(before.tags || []) !== JSON.stringify(after.tags || [])) bits.push('标签已改');
+  if ((before.note || '') !== (after.note || '')) bits.push('备注已改');
+  return bits.length ? '（' + bits.join('，') + '）' : '';
+}
+// 这些字段每次都会变（计数器 / 时间戳），不能算「用户改了这条规则」。
+const NOISE_FIELDS = { hit_count: 1, use_count: 1, last_used_at: 1, updated_at: 1, last_generated: 1 };
+function entitySig(obj) {
+  const out = {};
+  Object.keys(obj || {}).forEach(function (k) {
+    if (NOISE_FIELDS[k]) return;
+    out[k] = obj[k];
+  });
+  return JSON.stringify(out);
+}
+// 列表型数据（规则 / 模板 / 周期订阅）只有 setX(list) 一个写入口，
+// 靠前后两份列表对比反推出「新增 / 修改 / 删除」，页面不用各自记得写日志。
+function logListDiff(noun, oldList, newList, nameOf) {
+  const oldById = {}, newById = {};
+  (oldList || []).forEach(function (x) { if (x && x.id) oldById[x.id] = x; });
+  (newList || []).forEach(function (x) { if (x && x.id) newById[x.id] = x; });
+  const pick = function (x) { return nameOf ? nameOf(x) : (x.name || x.keyword || x.id); };
+  Object.keys(newById).forEach(function (id) {
+    if (!oldById[id]) logOp('新增' + noun, pick(newById[id]));
+    else if (entitySig(oldById[id]) !== entitySig(newById[id])) logOp('修改' + noun, pick(newById[id]));
+  });
+  Object.keys(oldById).forEach(function (id) {
+    if (!newById[id]) logOp('删除' + noun, pick(oldById[id]));
+  });
+}
 // 撤销刚写入的检查点日志：操作失败时不能留一条「可撤销」的假记录。
 function dropLastUndo() {
   const log = getUndo();
@@ -429,6 +496,8 @@ function undoLast() {
   }
   if (!ok) return { ok: false, error: 'UNDO_FAILED', message: '撤销失败，数据未改动' };
   write(K.undo, log.slice(0, -1));
+  // 撤销本身也是一次数据变更，必须留痕；否则「账单凭空少了一笔」查不到原因。
+  logOp('撤销上一步', e.label || '');
   return { ok: true, op: e.op, label: e.label || '', remaining: log.length - 1 };
 }
 
@@ -552,6 +621,7 @@ function addBill(payload) {
   bills.push(bill);
   if (!commitBills(bills)) return null;
   recordUndo({ op: 'addBill', label: '记一笔账单', after: bill });
+  logOp('记一笔账单', billBrief(bill));
   return bill;
 }
 
@@ -578,6 +648,10 @@ function addBills(payloads, opts) {
       ids: created.map(function (b) { return b.id; }),
     });
   }
+  // 导入 / 恢复这类批量写入由调用方记一条带文件名的日志，这里默认不重复记。
+  if (created.length && !(opts && opts.log === false)) {
+    logOp('批量写入账单', created.length + ' 笔');
+  }
   return { ok: true, count: created.length, data: created };
 }
 
@@ -593,6 +667,10 @@ function addTransferPair(input) {
     op: 'addTransferPair', label: '记一笔账户间转账',
     ids: created.map(function (b) { return b.id; }),
   });
+  const out = created[0], into = created[1];
+  logOp('记一笔账户间转账',
+    (out.account_name || '转出账户') + ' → ' + (into.account_name || '转入账户') + ' · ' + moneyText(out.amount) + ' 元'
+    + (out.note ? ' · ' + String(out.note).slice(0, 24) : ''));
   return { ok: true, data: created, pair_id: created[0].pair_id };
 }
 function removeTransferPair(pid) {
@@ -601,6 +679,9 @@ function removeTransferPair(pid) {
   checkpointUndo('删除一笔转账');
   const next = getBills().filter(function (b) { return b.pair_id !== pid; });
   if (!writeBillsRaw(next)) { dropLastUndo(); return writeFailed(); }
+  const out = hit[0], into = hit[1];
+  logOp('删除一笔转账',
+    out ? ((out.account_name || '转出账户') + ' → ' + ((into && into.account_name) || '转入账户') + ' · ' + moneyText(out.amount) + ' 元') : (hit.length + ' 条'));
   return { ok: true, count: hit.length };
 }
 
@@ -629,6 +710,7 @@ function generateRecurring(input) {
     dropLastUndo();
     return writeFailed();
   }
+  logOp('补记周期账单', created.length + ' 笔 · ' + (created[0] ? String(created[0].category_name || '未分类') + ' 起' : ''));
   return { ok: true, count: created.length, data: created };
 }
 
@@ -662,6 +744,7 @@ function updateBill(id, patch) {
   if (!hit) return { ok: false, error: 'NOT_FOUND' };
   if (!commitBills(next)) return writeFailed();
   recordUndo({ op: 'updateBill', label: '修改一笔账单', before: before, after: hit });
+  logOp('修改账单', billBrief(hit) + billDiff(before, hit));
   return { ok: true, data: hit };
 }
 function removeBill(id) {
@@ -672,6 +755,7 @@ function removeBill(id) {
   if (target.pair_id) return removeTransferPair(target.pair_id);
   if (!commitBills(bills.filter(function (b) { return b.id !== id; }))) return writeFailed();
   recordUndo({ op: 'removeBill', label: '删除一笔账单', before: target });
+  logOp('删除账单', billBrief(target));
   return { ok: true };
 }
 
@@ -689,25 +773,46 @@ function repairOrphans(options) {
   if (!res.total) return { ok: false, error: 'NO_TARGET', message: '请先选择要改到的分类 / 账户' };
   checkpointUndo('批量修复 ' + res.total + ' 处失效引用');
   if (!commitBills(res.bills)) { dropLastUndo(); return writeFailed(); }
+  logOp('批量修复失效引用', res.total + ' 处');
   return { ok: true, data: res, plan: plan };
+}
+
+// 基础资料（分类 / 标签 / 账户）共用 upsert + removeFrom 两个写入口，
+// 日志也收在这两处：页面不用各自记得写，新增一个写入口也不会漏。
+const ENTITY_NOUN = {};
+ENTITY_NOUN[K.categories] = '分类';
+ENTITY_NOUN[K.tags] = '标签';
+ENTITY_NOUN[K.accounts] = '账户';
+const ACCOUNT_TYPE_TEXT = { wechat: '微信', alipay: '支付宝', bank: '银行卡', cash: '现金', other: '其他' };
+function entityDetail(noun, x) {
+  if (!x) return '';
+  const name = x.name || x.id || '';
+  if (noun === '账户') return name + '（' + (ACCOUNT_TYPE_TEXT[x.type] || '其他') + '）';
+  // 分类 / 标签分「支出 / 收入」两套，同名跨套靠收支区分，日志里必须写清是哪一条。
+  return name + '（' + (x.type === 'income' ? '收入' : '支出') + '）';
 }
 
 function upsert(listKey, item, defaults) {
   const list = read(listKey, []) || [];
+  const noun = ENTITY_NOUN[listKey];
   if (item.id) {
     let found = false;
+    let result = null;
     const next = list.map(function (x) {
       if (x.id !== item.id) return x;
       found = true;
-      return Object.assign({}, x, item);
+      result = Object.assign({}, x, item);
+      return result;
     });
     if (!found) return { ok: false, error: 'NOT_FOUND' };
     if (!write(listKey, next)) return writeFailed();
+    if (noun) logOp('修改' + noun, entityDetail(noun, result));
     return { ok: true, data: item };
   }
   const created = Object.assign({}, defaults || {}, item, { id: uid(listKey.split('.').pop()), created_at: F.formatStamp(new Date()) });
   list.push(created);
   if (!write(listKey, list)) return writeFailed();
+  if (noun) logOp('新增' + noun, entityDetail(noun, created));
   return { ok: true, data: created };
 }
 function removeFrom(listKey, id) {
@@ -715,6 +820,8 @@ function removeFrom(listKey, id) {
   const next = list.filter(function (x) { return x.id !== id; });
   if (next.length === list.length) return { ok: false, error: 'NOT_FOUND' };
   if (!write(listKey, next)) return writeFailed();
+  const noun = ENTITY_NOUN[listKey];
+  if (noun) logOp('删除' + noun, entityDetail(noun, list.find(function (x) { return x.id === id; })));
   return { ok: true };
 }
 
@@ -737,6 +844,7 @@ function reorderCategories(ids) {
   });
   write(K.categories, next);
   setMeta({ category_sort_mode: 'manual' });
+  logOp('调整分类顺序', ids.length + ' 个分类');
   return next;
 }
 function resetCategoryOrder() { setMeta({ category_sort_mode: 'auto' }); }
@@ -813,6 +921,9 @@ function setBudget(month, total, categoryBudgets, extra) {
   };
   if (idx >= 0) list[idx] = item; else list.push(item);
   if (!write(K.budgets, list)) { dropLastUndo(); return writeFailed(); }
+  const cats = Object.keys(item.category_budgets || {}).length;
+  logOp('调整预算', month + ' · 总预算 ' + moneyText(item.total_budget) + ' 元'
+    + (cats ? ' · 分类预算 ' + cats + ' 项' : ''));
   return item;
 }
 
@@ -830,7 +941,6 @@ function exportAll() {
   }, null, 2);
 }
 function importAll(text) {
-  const pwdHash = getMeta().clear_password_hash || '';
   let data;
   try { data = JSON.parse(text); } catch (e) { return { ok: false, error: 'BAD_JSON', message: '这段内容不是有效的 JSON' }; }
   if (!data || !Array.isArray(data.bills)) return { ok: false, error: 'BAD_SHAPE', message: '缺少账单数据' };
@@ -859,7 +969,7 @@ function importAll(text) {
   migrateDefaultIcons();
   if (!write(K.meta, {
     initialized: true, version: 1, tags_version: 2, icon_version: ICON_VERSION,
-    schema: SCHEMA, created_at: F.formatStamp(new Date()), clear_password_hash: pwdHash,
+    schema: SCHEMA, created_at: F.formatStamp(new Date()),
   })) return fail();
   // 外部备份可能没有引用名快照（老版本导出、手改过的 JSON），补一次再返回。
   backfillRefNames();
@@ -867,20 +977,17 @@ function importAll(text) {
   return { ok: true, count: data.bills.length, schema: schema };
 }
 function resetAll() {
-  // 清空「账本数据」但保留清空密码。checkpoint 要在清 K 之前生成，
+  // 清空「账本数据」。checkpoint 要在清 K 之前生成，
   // 清完再单独写回一条日志（Object.keys(K) 会把 undo key 也删掉）。
-  const pwdHash = getMeta().clear_password_hash || '';
   const entry = makeCheckpointEntry('清空全部数据');
   Object.keys(K).forEach(function (k) { if (hasWx()) { try { wx.removeStorageSync(K[k]); } catch (e) {} } });
   init();
-  if (pwdHash) setMeta({ clear_password_hash: pwdHash });
   // 清空已经发生，无法回到旧数据；只有「连初始账本都没写回去」才算失败（此时可撤销）。
   if (!read(K.meta, null)) return writeFailed();
   write(K.undo, [Object.assign({ id: uid('undo'), ts: F.formatStamp(new Date()) }, entry)]);
   return { ok: true };
 }
 function applySeed(data) {
-  const pwdHash = getMeta().clear_password_hash || '';
   checkpointUndo('载入示例账本');
   const before = snapshot();
   const input = data || {};
@@ -896,7 +1003,7 @@ function applySeed(data) {
   if (!write(K.budgets, input.budgets || [])) return fail();
   if (!write(K.meta, {
     initialized: true, version: 1, tags_version: 2, icon_version: ICON_VERSION,
-    schema: SCHEMA, created_at: F.formatStamp(new Date()), clear_password_hash: pwdHash,
+    schema: SCHEMA, created_at: F.formatStamp(new Date()),
   })) return fail();
   migrateTagTypes();
   backfillRefNames();
@@ -983,7 +1090,6 @@ module.exports = {
   getAccounts, getBudgets, getMeta, setMeta,
   getRules, getTemplates, getRecurring,
   setRules, setTemplates, setRecurring,
-  hasClearPassword, setClearPassword, verifyClearPassword, clearClearPassword,
   addBill, addBills, updateBill, removeBill, addTransferPair, removeTransferPair,
   generateRecurring, buildBill, repairOrphans,
   addCategory, updateCategory, removeCategory,

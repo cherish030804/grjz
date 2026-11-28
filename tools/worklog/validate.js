@@ -202,6 +202,199 @@ for (const file of jsFiles) {
   while ((m = re.exec(src))) checkRoute(file, m[1])
 }
 
+/* ---------------- 6.6 1.3 功能护栏 ---------------- */
+// 示例数据 / 操作日志 / 使用说明 / Excel 入口；内部无版本展示。
+// 示例数据已从「管理」搬到「数据管理 → 其他」，且必须是「其他」栏的第一个入口。
+const manageWxml = fs.readFileSync(path.join(MP, 'pages/manage/manage.wxml'), 'utf8')
+const dmDemoJs = fs.readFileSync(path.join(MP, 'pages/data-management/data-management.js'), 'utf8')
+const dmDemoWxml = fs.readFileSync(path.join(MP, 'pages/data-management/data-management.wxml'), 'utf8')
+if (!/onLoadDemo\s*\(/.test(dmDemoJs) || dmDemoWxml.indexOf('bindtap="onLoadDemo"') < 0) {
+  err('数据管理页缺少载入示例数据入口')
+}
+if (!/demoData\.describe/.test(dmDemoJs) || !/demoData\.apply/.test(dmDemoJs)) {
+  err('载入示例数据未走二次确认与写入服务')
+}
+const demoAt = dmDemoWxml.indexOf('bindtap="onLoadDemo"')
+const recycleAt = dmDemoWxml.indexOf('bindtap="onRecycleBin"')
+if (demoAt < 0 || recycleAt < 0 || demoAt > recycleAt) {
+  err('载入示例数据没有排在「其他」栏第一个')
+}
+if (manageWxml.indexOf('bindtap="loadDemo"') >= 0) {
+  err('管理页仍保留载入示例数据入口（入口应只在数据管理）')
+}
+if (manageWxml.indexOf('bindtap="goOpLog"') < 0 || manageWxml.indexOf('bindtap="goGuide"') < 0) {
+  err('管理页缺少操作日志 / 使用说明入口')
+}
+// 「数据与账本」分组已取消：账本管理 / 数据管理 / 操作日志并入「应用」并排在最前
+if (manageWxml.indexOf('数据与账本') >= 0) err('管理页仍有「数据与账本」分组')
+const appAt = manageWxml.indexOf('section-title">应用')
+if (appAt < 0) err('管理页缺少「应用」分组')
+;['pages/books/books', 'pages/data-management/data-management', 'goOpLog',
+  'pages/settings/settings', 'goGuide'].forEach(function (marker, i, arr) {
+  const at = manageWxml.indexOf(marker)
+  if (at < 0 || at < appAt) {
+    err('管理页「应用」分组缺少入口：' + marker)
+    return
+  }
+  if (i > 0 && at < manageWxml.indexOf(arr[i - 1])) {
+    err('管理页「应用」分组顺序不对：' + marker + ' 应排在 ' + arr[i - 1] + ' 之后')
+  }
+})
+if (/工量本\s*V\d|版本\s*\{\{version\}\}/.test(manageWxml)) {
+  err('管理页底部仍有版本号文案')
+}
+const settingsWxml = fs.readFileSync(path.join(MP, 'pages/settings/settings.wxml'), 'utf8')
+if (/版本\s*\{\{version\}\}|V\d+\.\d+/.test(settingsWxml)) {
+  err('应用设置页仍有版本号展示')
+}
+// 分包 require 主包 op-log：路径必须是 ../../../../utils/op-log（4 级）
+const opLogUsers = ['pages/manage/manage.js', 'pages/data-management/data-management.js',
+  'pages/import-preview/import-preview.js', 'pages/op-log/op-log.js']
+opLogUsers.forEach(function (f) {
+  const src = fs.readFileSync(path.join(MP, f), 'utf8')
+  // 只有真正用到日志的页面才要求路径正确，避免为了过校验而保留无用引用
+  if (!/LOG\.(add|clear|list)\(/.test(src)) return
+  if (src.indexOf("require('../../../../utils/op-log')") < 0) {
+    err(rel(path.join(MP, f)) + ' 引用操作日志路径不对')
+  }
+})
+if (!fs.existsSync(path.join(MP, 'services/demoData.js'))) err('缺少示例数据服务')
+if (!fs.existsSync(path.join(MP, 'pages/guide/guide.js'))) err('缺少使用说明页')
+
+/* ---------------- 6.7 账本状态护栏 ---------------- */
+// 工量本页面只能「补空位」，不许写死 mark('worklog') 之外的账本，
+// 也不许把用户从「我的」直接 switchTab 到简账本的业务 tab（那等于替用户切换）。
+const homeJs = fs.readFileSync(path.join(MP, 'pages/home/home.js'), 'utf8')
+if (homeJs.indexOf("markIfEmpty('worklog')") < 0) err('工量本首页缺少账本状态兜底 markIfEmpty')
+const navJs = fs.readFileSync(path.join(MP, 'utils/moduleNav.js'), 'utf8')
+if (/switchTab\(\{\s*url:\s*['"]\/pages\/(?!profile)/.test(navJs)) {
+  err('moduleNav 仍在 switchTab 到简账本的业务 tab')
+}
+// 分包里任何页面都不许直接改写账本状态为 ledger
+fs.readdirSync(path.join(MP, 'pages')).forEach(function (dir) {
+  const f = path.join(MP, 'pages', dir, dir + '.js')
+  if (!fs.existsSync(f)) return
+  const src = fs.readFileSync(f, 'utf8')
+  if (/app-modes'\)\.mark\('ledger'\)/.test(src)) err(rel(f) + ' 改写了账本状态为 ledger')
+})
+
+/* ---------------- 6.8 统计以人员为主 ---------------- */
+// 工量本是「谁干了多少活」的账本：默认维度必须是员工，标签只作辅助维度。
+const statsJs = fs.readFileSync(path.join(MP, 'pages/statistics/statistics.js'), 'utf8')
+const statsWxml = fs.readFileSync(path.join(MP, 'pages/statistics/statistics.wxml'), 'utf8')
+if (statsJs.indexOf('dimension: statsService.DEFAULT_DIMENSION') < 0) {
+  err('统计页默认维度必须取 statsService.DEFAULT_DIMENSION（员工）')
+}
+if (/dimension:\s*'overview'/.test(statsJs + statsWxml)) {
+  err('统计页仍把综合（标签分布）当默认维度')
+}
+if (statsWxml.indexOf('标签分布') >= 0) {
+  err('统计页仍有「标签分布」标题')
+}
+if (statsWxml.indexOf('{{result.title}}') < 0) {
+  err('统计页分组标题必须跟随当前维度')
+}
+if (statsWxml.indexOf('group-bar') < 0) {
+  err('统计页缺少占比条')
+}
+const statsServiceJs = fs.readFileSync(path.join(MP, 'services/statsService.js'), 'utf8')
+if (!/DIMENSIONS\s*=\s*\[\s*\{\s*key:\s*'employee'/.test(statsServiceJs)) {
+  err('统计维度必须把员工排在第一位')
+}
+if (!/DEFAULT_DIMENSION\s*=\s*'employee'/.test(statsServiceJs)) {
+  err('统计默认维度必须是 employee')
+}
+
+/* ---------------- 6.9 备份 / 占用 / 清除 护栏 ---------------- */
+// 备份默认 Excel，JSON / CSV 只能作为备用入口
+const dmJs = fs.readFileSync(path.join(MP, 'pages/data-management/data-management.js'), 'utf8')
+const dmWxml = fs.readFileSync(path.join(MP, 'pages/data-management/data-management.wxml'), 'utf8')
+;['onBackupAll', 'onBackupJson', 'onRestoreExcel', 'onRestoreJson',
+  'onExportRecordsCsv', 'onStorageInfo', 'onWipeAll', 'wipeStep2', 'wipeStep3', 'doWipe'].forEach(function (fn) {
+  if (dmJs.indexOf(fn) < 0) err('数据管理页缺少 ' + fn + '()')
+})
+if (dmWxml.indexOf('清除本地所有数据') < 0) err('数据管理页缺少「清除本地所有数据」入口')
+if (dmWxml.indexOf('备份为 Excel') < 0) err('数据管理页备份入口应以 Excel 为主')
+if (dmWxml.indexOf('从 Excel 备份恢复') < 0) err('数据管理页恢复入口应以 Excel 为主')
+if (dmWxml.indexOf('本地文件占用') < 0) err('数据管理页缺少本地文件占用入口')
+// 三次确认：三个不同的确认文案都在 JS 里
+;['我已知晓|我已备份', '再确认一次', '最后确认'].forEach(function (word) {
+  const parts = word.split('|')
+  if (!parts.some(function (p) { return dmJs.indexOf(p) >= 0 })) {
+    err('清除数据缺少确认关卡：' + word)
+  }
+})
+// 清除必须真的删目录 + 清缓存，且不做快照
+if (dmJs.indexOf('wipeAll') < 0) err('清除数据未调用 db.wipeAll')
+if (/snapshotBefore[\s\S]{0,40}wipe/.test(dmJs)) err('清除数据不应先做快照')
+
+const backupServiceJs = fs.readFileSync(path.join(MP, 'services/backupService.js'), 'utf8')
+if (backupServiceJs.indexOf('function exportBackupExcel') < 0) err('备份服务缺少 Excel 备份')
+if (!/listBackups[\s\S]{0,400}\.\(json\|xlsx\)/.test(backupServiceJs)) err('备份列表必须同时识别 .json 与 .xlsx')
+if (!fs.existsSync(path.join(MP, 'services/backupExcel.js'))) err('缺少 Excel 备份服务')
+if (!fs.existsSync(path.join(MP, 'services/storageReport.js'))) err('缺少本地占用报表服务')
+
+// 统计导出必须带「记录明细」表
+const exportJs = fs.readFileSync(path.join(MP, 'services/exportService.js'), 'utf8')
+if (!/DETAIL_SHEET\s*=\s*'记录明细'/.test(exportJs)) err('统计导出缺少记录明细表')
+if (!/name:\s*DETAIL_SHEET/.test(exportJs)) err('统计导出未把明细表写进工作簿')
+const statsPageJs = fs.readFileSync(path.join(MP, 'pages/statistics/statistics.js'), 'utf8')
+if (!/statsService\.query\(/.test(statsPageJs)) err('统计页导出未取筛选命中的原始记录')
+
+// 悬浮按钮：带 tab 的页面必须抬到 tab 之上，否则会被遮挡
+const globalWxss = fs.readFileSync(path.join(MP, 'styles/global.wxss'), 'utf8')
+if (globalWxss.indexOf('.fab-above-tabs') < 0) err('全局样式缺少 .fab-above-tabs')
+if (!/\.fab-above-tabs\s*\{[^}]*bottom:\s*calc\(1[0-9]{2}rpx/.test(globalWxss)) {
+  err('.fab-above-tabs 的 bottom 必须让开 112rpx 的 tab 高度')
+}
+;['records', 'statistics'].forEach(function (p) {
+  const wxml = fs.readFileSync(path.join(MP, 'pages', p, p + '.wxml'), 'utf8')
+  if (!/class="fab fab-above-tabs"/.test(wxml)) err('pages/' + p + ' 的悬浮按钮未抬到 tab 之上')
+})
+
+/* ---------------- 6.10 Excel 导入两种落点 护栏 ---------------- */
+// 导入必须能选「添加到当前账本」或「新建账本」，且两种落点的实现都要在
+const importServiceJs = fs.readFileSync(path.join(MP, 'services/importService.js'), 'utf8')
+if (importServiceJs.indexOf('function commitToNewBook') < 0) err('导入服务缺少「新建账本」导入')
+if (!/mode\s*===\s*'newBook'/.test(importServiceJs)) err('导入分析未支持 newBook 模式')
+if (importServiceJs.indexOf('function uniqueBookName') < 0) err('新建账本未处理重名')
+const previewWxml2 = fs.readFileSync(path.join(MP, 'pages/import-preview/import-preview.wxml'), 'utf8')
+const previewJs = fs.readFileSync(path.join(MP, 'pages/import-preview/import-preview.js'), 'utf8')
+if (previewWxml2.indexOf('data-mode="merge"') < 0 || previewWxml2.indexOf('data-mode="newBook"') < 0) {
+  err('导入预览页缺少「添加到当前账本 / 新建账本」选择')
+}
+if (previewWxml2.indexOf('commitLabel') < 0) err('导入预览页按钮未跟随导入方式')
+if (previewJs.indexOf('commitToNewBook') < 0) err('导入预览页未接「新建账本」落点')
+
+/* ---------------- 6.11 操作日志：14 天保留 + 增删改查全覆盖 ---------------- */
+// 保留期改成「最近 14 天」，不再按条数截断；过期条目要从本机存储真正删掉
+const opLogLib = fs.readFileSync(path.join(__dirname, '..', '..', 'utils', 'op-log.js'), 'utf8')
+if (!/RETAIN_DAYS\s*=\s*14\b/.test(opLogLib)) err('操作日志保留期必须为 14 天')
+if (/const MAX\s*=\s*50\b/.test(opLogLib)) err('操作日志不应再按条数截断')
+if (opLogLib.indexOf('function purgeExpired') < 0) err('操作日志缺少 purgeExpired()')
+if (opLogLib.indexOf('writeRaw(key, aliveList)') < 0) err('操作日志读取时未把过期条目写回本地')
+
+// 增删改：数据层每个写操作都要落日志
+const AUDIT_SPOTS = [
+  ['services/recordService.js', ['新增记录', '修改记录', '删除记录', '恢复记录', '彻底删除记录']],
+  ['repositories/employeeRepo.js', ['新增员工', '修改员工', '删除员工']],
+  ['repositories/projectRepo.js', ['新增项目', '修改项目', '删除项目']],
+  ['repositories/unitRepo.js', ['新增单位', '修改单位', '删除单位']],
+  ['repositories/workTypeRepo.js', ['新增标签', '修改标签', '删除标签']]
+]
+AUDIT_SPOTS.forEach(function (pair) {
+  const src = fs.readFileSync(path.join(MP, pair[0]), 'utf8')
+  pair[1].forEach(function (word) {
+    if (src.indexOf(word) < 0) err(pair[0] + ' 未把「' + word + '」写入操作日志')
+  })
+})
+
+// 查：查看详情、关键词搜索
+const detailPageJs = fs.readFileSync(path.join(MP, 'pages/record-detail/record-detail.js'), 'utf8')
+if (detailPageJs.indexOf('查看记录') < 0) err('查看记录详情未写入操作日志')
+const recordsPageJs = fs.readFileSync(path.join(MP, 'pages/records/records.js'), 'utf8')
+if (recordsPageJs.indexOf('查询记录') < 0) err('关键词查询未写入操作日志')
+
 /* ---------------- 输出 ---------------- */
 console.log('检查文件/表达式：' + checks)
 if (warnings.length) {

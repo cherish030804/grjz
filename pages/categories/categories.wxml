@@ -42,7 +42,7 @@
 
 <view class="mask" wx:if="{{sheet}}" bindtap="closeSheet"></view>
 <view class="sheet sheet-form" wx:if="{{sheet}}">
-  <view class="sheet-head"><view class="sheet-title-row"><text class="sheet-title">{{editing ? '编辑分类' : '新增分类'}}</text><note title="预算怎么算">
+  <view class="sheet-head has-cancel"><text class="sheet-cancel" bindtap="closeSheet">取消</text><view class="sheet-title-row"><text class="sheet-title">{{editing ? '编辑分类' : '新增分类'}}</text><note title="预算怎么算">
     <view class="note-para">预算记在月份里，每月 1 号按新月份重新开始。</view>
     <view class="note-para">超支只做提醒，不会阻止你记账。</view>
   </note></view><text class="sheet-action" bindtap="save">保存</text></view>
@@ -67,8 +67,7 @@
       <input class="field-input" type="digit" value="{{form.budget}}" placeholder="0.00" placeholder-style="color:#9ba19c" bindinput="onBudget" adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeightChange" />
     </view>
   </scroll-view>
-  <view class="sheet-foot sheet-foot-actions">
-    <button wx:if="{{editing}}" class="btn-secondary del-btn" bindtap="remove">删除</button>
-    <button class="btn-secondary grow" bindtap="closeSheet">取消</button>
+  <view class="sheet-foot sheet-foot-actions" wx:if="{{editing}}">
+    <button class="btn-secondary del-btn" bindtap="remove">删除</button>
   </view>
 </view>

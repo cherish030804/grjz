@@ -4,6 +4,7 @@ const recordService = require('../../services/recordService')
 const dateUtil = require('../../utils/date')
 const { toScaled, formatScaled } = require('../../utils/decimal')
 const ui = require('../../utils/ui')
+const LOG = require('../../../../utils/op-log')
 
 Page({
   data: {
@@ -78,6 +79,7 @@ Page({
       if (!ok) return
       try {
         const n = recordRepo.purgeAllDeleted(session.getBookId())
+        if (n > 0) LOG.add(LOG.KEY_WORKLOG, '清空回收站', '永久删除 ' + n + ' 条记录')
         ui.toastOk('已删除 ' + n + ' 条')
         self.load()
       } catch (err) {

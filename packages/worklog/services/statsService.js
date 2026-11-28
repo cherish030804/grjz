@@ -51,14 +51,35 @@ function rangeText(from, to) {
   return '截至 ' + to
 }
 
+// 工量本是「谁干了多少活」的账本，统计第一眼就该看到人。
+// 员工放在第一位并作为默认维度；标签只是辅助分类，排在最后。
 const DIMENSIONS = [
-  { key: 'overview', name: '综合' },
   { key: 'employee', name: '员工' },
   { key: 'project', name: '项目' },
-  { key: 'date', name: '日期' },
   { key: 'unit', name: '单位' },
+  { key: 'date', name: '日期' },
   { key: 'workType', name: '标签' }
 ]
+
+const DEFAULT_DIMENSION = 'employee'
+
+// 分组区的标题：明确写出「按什么统计」，避免用户把标签分布误当成主视图
+const DIM_TITLES = {
+  employee: '按员工统计',
+  project: '按项目统计',
+  unit: '按单位统计',
+  date: '按日期统计',
+  workType: '按标签统计'
+}
+
+function dimensionOf(key) {
+  // 'overview' 是旧版「综合 = 标签分布」的维度名，老参数一律归到员工视图
+  if (!key || key === 'overview') return DEFAULT_DIMENSION
+  for (let i = 0; i < DIMENSIONS.length; i++) {
+    if (DIMENSIONS[i].key === key) return key
+  }
+  return DEFAULT_DIMENSION
+}
 
 function keyFnFor(dimension) {
   if (dimension === 'employee') {
@@ -92,7 +113,7 @@ function keyFnFor(dimension) {
   }
 }
 
-function buildGroupView(g, dimension, dp) {
+function buildGroupView(g, dimension, dp, totalCount) {
   const units = g.units.map(function (u) {
     return {
       unitName: u.unitName,
@@ -114,6 +135,13 @@ function buildGroupView(g, dimension, dp) {
   let mainQty = ''
   if (units.length === 1) mainQty = units[0].qtyText + ' ' + units[0].unitName
 
+  // 占比按「记录数」算：条数天然不跨单位，是唯一能安全横比的指标。
+  // 日期维度按天分布，占比没有意义，不展示。
+  const pct = totalCount > 0 ? Math.round((g.count / totalCount) * 100) : 0
+  const showPct = dimension !== 'date'
+  // 极小占比也要留一条能看见的短线，否则条数 > 0 却显示为空
+  const barPct = showPct && g.count > 0 && pct < 2 ? 2 : pct
+
   return {
     key: g.key,
     name: displayName,
@@ -122,8 +150,20 @@ function buildGroupView(g, dimension, dp) {
     units: units,
     multiUnit: units.length > 1,
     mainQty: mainQty,
-    rangeText: range
+    rangeText: range,
+    pct: pct,
+    pctText: pct + '%',
+    barPct: barPct,
+    showPct: showPct
   }
+}
+
+/** 取某组在指定单位下的数量（scaled），没有则 0 */
+function unitQtyOf(g, unitName) {
+  for (let i = 0; i < g.units.length; i++) {
+    if (g.units[i].unitName === unitName) return g.units[i].scaled || 0
+  }
+  return 0
 }
 
 /**
@@ -132,7 +172,7 @@ function buildGroupView(g, dimension, dp) {
  */
 function compute(bookId, options) {
   const opts = options || {}
-  const dimension = opts.dimension || 'overview'
+  const dimension = dimensionOf(opts.dimension)
   const dp = dpOf(bookId)
   const records = query(bookId, opts.filters)
 
@@ -142,6 +182,7 @@ function compute(bookId, options) {
 
   const result = {
     dimension: dimension,
+    title: DIM_TITLES[dimension] || '分组统计',
     totalCount: records.length,
     totalUnits: totalUnits,
     distinctEmployees: aggregate.distinctCount(records, 'employeeId'),
@@ -169,14 +210,6 @@ function compute(bookId, options) {
   result.dataFrom = minDate
   result.dataTo = maxDate
 
-  if (dimension === 'overview') {
-    const typeGroups = aggregate.groupRecords(records, dp, keyFnFor('workType'))
-    result.groups = typeGroups.map(function (g) {
-      return buildGroupView(g, 'workType', dp)
-    })
-    return result
-  }
-
   const grouped = aggregate.groupRecords(records, dp, keyFnFor(dimension))
 
   if (dimension === 'date') {
@@ -185,10 +218,24 @@ function compute(bookId, options) {
     })
   }
 
+  // 「谁干得最多」是工量本最想看的排序：整本账只用一个单位时，
+  // 按该单位数量从大到小排；一旦出现多种单位，数量之间不可比，
+  // 退回按记录条数排（条数天然不跨单位）。
+  const singleUnit = totalUnits.length === 1 ? totalUnits[0].unitName : ''
+  if (singleUnit && (dimension === 'employee' || dimension === 'project' || dimension === 'workType')) {
+    grouped.sort(function (a, b) {
+      const qa = unitQtyOf(a, singleUnit)
+      const qb = unitQtyOf(b, singleUnit)
+      if (qb !== qa) return qb - qa
+      if (b.count !== a.count) return b.count - a.count
+      return a.name < b.name ? -1 : 1
+    })
+  }
+
   const MAX = 300
   result.truncated = grouped.length > MAX
   result.groups = grouped.slice(0, MAX).map(function (g) {
-    return buildGroupView(g, dimension, dp)
+    return buildGroupView(g, dimension, dp, records.length)
   })
   return result
 }
@@ -267,6 +314,9 @@ function groupByDate(records, dp) {
 
 module.exports = {
   DIMENSIONS,
+  DEFAULT_DIMENSION,
+  DIM_TITLES,
+  dimensionOf,
   compute,
   query,
   groupRecords,

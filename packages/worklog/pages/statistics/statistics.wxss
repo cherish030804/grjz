@@ -300,6 +300,35 @@
   margin-left: 16rpx;
 }
 
+/* 占比：条数占比是唯一不跨单位的安全横比口径，用来把「谁占大头」一眼看出来 */
+.group-side {
+  display: flex;
+  align-items: baseline;
+  flex: none;
+}
+
+.group-pct {
+  font-size: 26rpx;
+  font-weight: 600;
+  color: #2f4858;
+  margin-left: 16rpx;
+}
+
+.group-bar {
+  height: 8rpx;
+  border-radius: 8rpx;
+  background: #eef2ef;
+  overflow: hidden;
+  margin-bottom: 18rpx;
+}
+
+.group-bar-in {
+  height: 100%;
+  border-radius: 8rpx;
+  background: #2f4858;
+  min-width: 6rpx;
+}
+
 .group-units {
   display: flex;
   flex-wrap: wrap;

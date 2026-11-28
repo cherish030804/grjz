@@ -1,5 +1,6 @@
 const h = require('./helpers')
 const db = h.db
+const LOG = require('../../../utils/op-log')
 
 const COLL = 'units'
 
@@ -59,6 +60,7 @@ function create(bookId, data) {
   }
   all.push(item)
   db.saveColl(bookId, COLL, all)
+  LOG.add(LOG.KEY_WORKLOG, '新增单位', name)
   return item
 }
 
@@ -80,6 +82,7 @@ function update(bookId, id, patch) {
   if (patch.symbol !== undefined) target.symbol = h.normalizeName(patch.symbol) || target.name
   target.updatedAt = h.now()
   db.saveColl(bookId, COLL, all)
+  LOG.add(LOG.KEY_WORKLOG, '修改单位', target.name)
   return target
 }
 
@@ -90,6 +93,7 @@ function setStatus(bookId, id, status) {
     all[i].status = status
     all[i].updatedAt = h.now()
     db.saveColl(bookId, COLL, all)
+    LOG.add(LOG.KEY_WORKLOG, status === 'archived' ? '停用单位' : '启用单位', all[i].name)
     return all[i]
   }
   throw new Error('单位不存在')
@@ -132,11 +136,15 @@ function remove(bookId, id) {
     throw new Error('该单位已被工作记录使用，只能停用，不能删除')
   }
   const all = db.readColl(bookId, COLL)
+  const target = all.filter(function (u) {
+    return u.id === id
+  })[0]
   const next = all.filter(function (u) {
     return u.id !== id
   })
   if (next.length === all.length) throw new Error('单位不存在')
   db.saveColl(bookId, COLL, next)
+  LOG.add(LOG.KEY_WORKLOG, '删除单位', target ? target.name : '')
   return true
 }
 

@@ -1,5 +1,6 @@
 const h = require('./helpers')
 const db = h.db
+const LOG = require('../../../utils/op-log')
 
 const COLL = 'projects'
 
@@ -56,6 +57,7 @@ function create(bookId, data) {
   }
   all.push(item)
   db.saveColl(bookId, COLL, all)
+  LOG.add(LOG.KEY_WORKLOG, '新增项目', name)
   return item
 }
 
@@ -79,6 +81,7 @@ function update(bookId, id, patch) {
 
   target.updatedAt = h.now()
   db.saveColl(bookId, COLL, all)
+  LOG.add(LOG.KEY_WORKLOG, '修改项目', target.name)
   return target
 }
 
@@ -90,6 +93,7 @@ function setStatus(bookId, id, status) {
     all[i].archivedAt = status === 'archived' ? h.now() : null
     all[i].updatedAt = h.now()
     db.saveColl(bookId, COLL, all)
+    LOG.add(LOG.KEY_WORKLOG, status === 'archived' ? '停用项目' : '启用项目', all[i].name)
     return all[i]
   }
   throw new Error('项目不存在')
@@ -108,11 +112,15 @@ function remove(bookId, id) {
     throw new Error('该项目已有工作记录，只能停用，不能删除')
   }
   const all = db.readColl(bookId, COLL)
+  const target = all.filter(function (p) {
+    return p.id === id
+  })[0]
   const next = all.filter(function (p) {
     return p.id !== id
   })
   if (next.length === all.length) throw new Error('项目不存在')
   db.saveColl(bookId, COLL, next)
+  LOG.add(LOG.KEY_WORKLOG, '删除项目', target ? target.name : '')
   return true
 }
 

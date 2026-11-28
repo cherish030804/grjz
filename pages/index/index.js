@@ -6,6 +6,7 @@ const R = require('../../utils/reorder');
 const RU = require('../../utils/rules');
 const RC = require('../../utils/recurring');
 const BT = require('../../utils/bill-time');
+const M = require('../../utils/app-modes');
 
 // 账户与备注已常驻首屏，底部弹层只保留标签与日期
 // 标签弹层按当前收支类型显示对应的一套，标题也随之变化
@@ -43,6 +44,8 @@ Page(KB.withKeyboard({
   },
 
   onLoad() {
+    // 工量本用户在原生 tabBar 上误触「记账」时回到工量本首页，不接管本页。
+    if (M.leaveForWorklog('/pages/index/index', this)) return;
     require('../../utils/ledgerBoot').ensure();
     this._dragIndex = -1;
     this._dragMoved = false;
@@ -56,6 +59,7 @@ Page(KB.withKeyboard({
   },
 
   onShow() {
+    if (M.leaveForWorklog('/pages/index/index', this)) return;
     this.refresh();
     // 确认框等待用户核对时，不要用编辑/识别草稿覆盖当前表单
     if (this.data.confirmSheet) return;

@@ -31,7 +31,7 @@
 
 <view class="mask" wx:if="{{sheet}}" bindtap="closeSheet"></view>
 <view class="sheet sheet-form" wx:if="{{sheet}}">
-  <view class="sheet-head"><view class="sheet-title-row"><text class="sheet-title">{{editing ? '编辑账户' : '新增账户'}}</text><note title="初始余额怎么填">
+  <view class="sheet-head has-cancel"><text class="sheet-cancel" bindtap="closeSheet">取消</text><view class="sheet-title-row"><text class="sheet-title">{{editing ? '编辑账户' : '新增账户'}}</text><note title="初始余额怎么填">
     <view class="note-para">指账本开始记账之前，这个账户里已有的钱。</view>
     <view class="note-para">之后每笔收支都会自动加减，不用手动改余额。</view>
   </note></view><text class="sheet-action" bindtap="save">保存</text></view>
@@ -45,9 +45,8 @@
     </view>
     <view class="field"><text class="field-label">初始余额（元）</text><input class="field-input" type="digit" value="{{form.initial}}" placeholder="记账前已有的钱" placeholder-style="color:#9ba19c" bindinput="onInitial" adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeightChange" /></view>
   </scroll-view>
-  <view class="sheet-foot sheet-foot-actions">
-    <button wx:if="{{editing}}" class="btn-secondary del-btn" bindtap="remove">删除</button>
-    <button wx:if="{{editing}}" class="btn-secondary def-btn" bindtap="setDefault">设为默认</button>
-    <button class="btn-secondary grow" bindtap="closeSheet">取消</button>
+  <view class="sheet-foot sheet-foot-actions" wx:if="{{editing}}">
+    <button class="btn-secondary del-btn" bindtap="remove">删除</button>
+    <button class="btn-secondary def-btn" bindtap="setDefault">设为默认</button>
   </view>
 </view>

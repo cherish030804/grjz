@@ -1,6 +1,7 @@
 const db = require('../storage/db')
 const session = require('./session')
 const autoBackup = require('./autoBackup')
+const LOG = require('../../../utils/op-log')
 
 let ensured = false
 function ensure() {
@@ -13,6 +14,8 @@ function ensure() {
   try {
     db.bootstrap()
     session.loadCurrent()
+    // 每次启动先把超过 14 天的日志从本机真正删掉，不必等用户打开日志页
+    try { LOG.purgeExpired(LOG.KEY_WORKLOG) } catch (e) {}
     setTimeout(function () {
       try { autoBackup.runDailyIfNeeded() } catch (e) { console.error('[工量本] 自动备份失败', e) }
     }, 1200)

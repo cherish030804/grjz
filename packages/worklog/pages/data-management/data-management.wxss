@@ -119,3 +119,154 @@
   line-height: 1.8;
   padding: 32rpx 8rpx 0;
 }
+
+/* 危险操作：颜色与常规行区分开，避免顺手点 */
+.dm-icon-danger {
+  background: #fdeeeb;
+  color: #cf4327;
+}
+
+.dm-title-danger {
+  color: #cf4327;
+}
+
+/* ---------- 本地文件占用弹层 ---------- */
+.us-root {
+  background: #f6f8f7;
+  border-radius: 16rpx;
+  padding: 20rpx 24rpx;
+  margin-bottom: 24rpx;
+}
+
+.us-root-label {
+  display: block;
+  font-size: 22rpx;
+  color: #9ba19c;
+}
+
+.us-root-path {
+  display: block;
+  font-size: 24rpx;
+  color: #232623;
+  line-height: 1.5;
+  word-break: break-all;
+  margin-top: 6rpx;
+}
+
+.us-root-hint {
+  display: block;
+  font-size: 20rpx;
+  color: #b6bbb7;
+  margin-top: 6rpx;
+}
+
+.us-total {
+  display: flex;
+  align-items: baseline;
+  gap: 16rpx;
+  margin-bottom: 24rpx;
+}
+
+.us-total-num {
+  font-size: 44rpx;
+  font-weight: 600;
+  color: #2f4858;
+}
+
+.us-total-label {
+  font-size: 22rpx;
+  color: #9ba19c;
+}
+
+.us-row {
+  padding: 20rpx 0;
+  border-top: 1rpx solid #eef2ef;
+}
+
+.us-row-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+}
+
+.us-label {
+  font-size: 28rpx;
+  color: #232623;
+}
+
+.us-size {
+  font-size: 26rpx;
+  color: #2f4858;
+  font-weight: 600;
+}
+
+.us-bar {
+  height: 8rpx;
+  border-radius: 8rpx;
+  background: #eef2ef;
+  overflow: hidden;
+  margin: 12rpx 0 10rpx;
+}
+
+.us-bar-in {
+  height: 100%;
+  border-radius: 8rpx;
+  background: #2f4858;
+  min-width: 4rpx;
+}
+
+.us-row-foot {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16rpx;
+}
+
+.us-desc {
+  font-size: 20rpx;
+  color: #9ba19c;
+  flex: 1;
+  min-width: 0;
+}
+
+.us-files {
+  font-size: 20rpx;
+  color: #b6bbb7;
+  flex: none;
+}
+
+.us-path {
+  flex: 1;
+  min-width: 0;
+  font-size: 20rpx;
+  color: #c3c9c4;
+  word-break: break-all;
+}
+
+.us-row-bottom {
+  display: flex;
+  align-items: flex-start;
+  gap: 16rpx;
+  margin-top: 6rpx;
+}
+
+/* 每行右侧的删除入口：红色文字按钮，点一次要过二次确认才会真删 */
+.us-del {
+  flex: none;
+  font-size: 22rpx;
+  font-weight: 600;
+  color: #cf4327;
+  padding: 6rpx 0 6rpx 16rpx;
+  line-height: 1.5;
+}
+
+.us-del:active {
+  opacity: 0.6;
+}
+
+.us-note {
+  font-size: 20rpx;
+  color: #9ba19c;
+  line-height: 1.7;
+  padding: 24rpx 0 8rpx;
+}

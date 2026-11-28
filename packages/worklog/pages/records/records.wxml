@@ -117,7 +117,7 @@
   <view class="loading-line" wx:if="{{hasMore && !loading}}">上滑加载更多</view>
   <view class="loading-line" wx:if="{{items.length > 0 && !hasMore && !loading}}">已经到底了</view>
 
-  <view class="fab" bindtap="onAdd">
+  <view class="fab fab-above-tabs" bindtap="onAdd">
     <text class="fab-plus">+</text>
     <text>新增</text>
   </view>

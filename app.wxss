@@ -189,7 +189,21 @@ input, textarea {
 .sheet-action:active { opacity: 0.55; }
 .sheet-action.is-off { color: var(--muted); }
 .sheet-action.is-danger { color: var(--warn); }
+/* 「取消」与主操作成对放在标题栏两端（左取消 / 右保存）。
+   1.2.4 把主操作从底栏挪到标题栏后，「取消」还留在屏幕最底部的底栏 —— 中间隔着一整屏
+   表单，改一笔要跨屏去点，而且底栏贴着屏幕底部，键盘一弹就被盖住。现在两个动作都在
+   标题栏：永远可点、距离一致、与工量本「取消 + 保存」并排的读法一致。
+   底栏只留给删除 / 设为默认这类次要、破坏性操作。 */
+.sheet-cancel {
+  flex-shrink: 0; font-size: 28rpx; color: var(--muted);
+  padding: 8rpx 24rpx 8rpx 0; line-height: 1.4; background: transparent;
+}
+.sheet-cancel:active { opacity: 0.55; }
+/* 加了「取消」之后，中间的标题要吃掉剩余宽度，否则 space-between 会把标题推到正中 */
+.sheet-head.has-cancel > .sheet-title-row,
+.sheet-head.has-cancel > .sheet-title { flex: 1 1 auto; min-width: 0; }
 /* 底栏并排时「取消」吃掉剩余宽度；单独一行时按钮本身就是整行 */
+.sheet-foot-actions { display: flex; flex-direction: row; align-items: center; gap: 16rpx; }
 .sheet-foot-actions .grow { width: auto; }
 .sheet-body { overflow-y: auto; flex: 1; min-height: 0; }
 .sheet-foot { padding-top: var(--s3); flex-shrink: 0; }

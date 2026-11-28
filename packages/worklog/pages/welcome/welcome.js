@@ -3,6 +3,7 @@ const session = require('../../services/session')
 const backupService = require('../../services/backupService')
 const filePick = require('../../utils/filePick')
 const ui = require('../../utils/ui')
+const LOG = require('../../../../utils/op-log')
 
 Page({
   data: {
@@ -52,6 +53,7 @@ Page({
       const book = db.createBook({ name: name })
       session.refresh()
       session.switchBook(book.id)
+      LOG.add(LOG.KEY_WORKLOG, '新建账本', book.name)
       ui.hideLoading()
       ui.toastOk('创建成功')
       setTimeout(function () {

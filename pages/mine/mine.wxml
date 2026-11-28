@@ -1,117 +1,173 @@
-<!-- 密码圆点由 WebView 自绘（原生输入层在聚焦期间不绘制掩码，见 app.wxss 的 .pwd-box 说明） -->
-<wxs module="pwd">
-function mask(n) {
-  var s = '';
-  n = n || 0;
-  if (n > 32) n = 32;
-  for (var i = 0; i < n; i++) s += '●';
-  return s;
-}
-module.exports = { mask: mask };
-</wxs>
 <scroll-view class="page mine-page" scroll-y enhanced show-scrollbar="{{false}}">
   <view class="wrap">
-    <!-- 顶部身份卡：未登录 / 已登录 / 切换中 三态，点一下即进入对应流程 -->
-    <view class="id-card {{idState}}" bindtap="onIdentityTap">
-      <view class="id-avatar-wrap">
-        <image wx:if="{{idAvatar}}" class="id-avatar" src="{{idAvatar}}" mode="aspectFill"></image>
-        <view wx:else class="id-avatar id-avatar-fallback">分</view>
-      </view>
-      <view class="id-main grow">
-        <view class="id-title-row">
-          <text class="id-name ellipsis">{{idLogged ? idNick : '点击登录'}}</text>
-          <text wx:if="{{idLogged}}" class="id-code">{{idCode}}</text>
+    <!-- 顶部账本卡：与工量本管理页的「当前账本」卡同构，点一下进账户管理 -->
+    <view class="book-card" hover-class="book-card-hover" hover-stay-time="80" bindtap="goAccounts">
+      <view class="book-bar"></view>
+      <view class="book-info">
+        <view class="book-title-row">
+          <text class="book-title">账户合计余额</text>
+          <text class="book-tag">{{accountCount}} 个账户</text>
         </view>
-        <text class="id-sub" wx:if="{{idState === 'switching'}}">正在切换账号 · 请选择要使用的账本</text>
-        <text class="id-sub" wx:elif="{{idLogged}}">本机账号 · 账本仅存这台手机</text>
-        <text class="id-sub" wx:else>未登录 · 当前使用本机账本</text>
+        <text class="book-balance num">{{totalText}}</text>
+        <text class="book-sub">{{billCount}} 笔账单 · 只存在这台手机</text>
       </view>
-      <view class="id-action"><text>{{idLogged ? '切换' : '登录'}}</text><text class="id-arrow">›</text></view>
+      <text class="book-arrow">›</text>
     </view>
 
-    <view class="id-status">
-      <view class="id-status-dot {{idState}}"></view>
-      <text class="id-status-text" wx:if="{{idState === 'switching'}}">切换中 · 各账号账本独立保存，切换不会混在一起</text>
-      <text class="id-status-text" wx:elif="{{idLogged}}">已登录 · 正在使用「{{idNick}}」的账本（{{idBillCount}} 笔）</text>
-      <text class="id-status-text" wx:else>未登录 · 可正常记账，首次登录会把本机账本带入该账号</text>
-    </view>
-
-    <view class="mine-brand">
-      <text class="h2">简易分厘记账</text>
-      <text class="small muted">账本只存在这台手机的微信里，不上传</text>
-    </view>
-
-    <view class="balance-card card">
-      <text class="label">账户合计余额</text>
-      <text class="total num">{{totalText}}</text>
-      <view class="hairline"></view>
-      <view class="row between balance-meta">
-        <text>{{accountCount}} 个账户</text><text>{{billCount}} 笔账单</text>
+    <!-- 身份条：未登录 / 已登录 / 切换中 三态，点一下进入对应流程 -->
+    <view class="id-line {{idState}}" bindtap="onIdentityTap">
+      <image wx:if="{{idAvatar}}" class="id-line-avatar" src="{{idAvatar}}" mode="aspectFill"></image>
+      <view wx:else class="id-line-avatar id-line-fallback">分</view>
+      <view class="id-line-main grow">
+        <view class="id-line-title">
+          <text class="id-line-name ellipsis">{{idLogged ? idNick : '本机账本'}}</text>
+          <text wx:if="{{idLogged}}" class="id-line-code">{{idCode}}</text>
+        </view>
+        <text class="id-line-sub" wx:if="{{idState === 'switching'}}">正在切换账号 · 各账号账本独立保存</text>
+        <text class="id-line-sub" wx:elif="{{idLogged}}">已登录 · 当前账本 {{idBillCount}} 笔</text>
+        <text class="id-line-sub" wx:else>未登录 · 可正常记账，首次登录会把本机账本带入</text>
       </view>
+      <text class="id-line-action">{{idLogged ? '切换' : '登录'}} ›</text>
     </view>
 
-    <view class="section">
-      <text class="section-title">账本设置</text>
-      <view class="menu-card card">
-        <view class="menu-row" bindtap="goAccounts"><text class="menu-glyph">▤</text><text class="menu-text grow">账户管理</text><text class="menu-note">{{accountCount}} 个</text><text class="legend-arrow">›</text></view>
-        <view class="menu-row" bindtap="goCategories"><text class="menu-glyph">◈</text><text class="menu-text grow">分类管理</text><text class="menu-note">{{categoryCount}} 个</text><text class="legend-arrow">›</text></view>
-        <view class="menu-row" bindtap="goTags"><text class="menu-glyph">#</text><text class="menu-text grow">标签管理</text><text class="menu-note">{{tagCountText}}</text><text class="legend-arrow">›</text></view>
-        <view class="menu-row" bindtap="goBudget"><text class="menu-glyph">◔</text><text class="menu-text grow">预算设置</text><text class="menu-note">{{budgetText}}</text><text class="legend-arrow">›</text></view>
-        <view class="menu-row" bindtap="goRules"><text class="menu-glyph">⌘</text><text class="menu-text grow">规则与模板</text><text class="menu-note">自动预填</text><text class="legend-arrow">›</text></view>
-        <view class="menu-row" bindtap="goRecurring"><text class="menu-glyph">↻</text><text class="menu-text grow">周期账单与订阅</text><text class="menu-note">{{dueCount ? dueCount + ' 期待补记' : '固定收支'}}</text><text class="legend-arrow">›</text></view>
-        <view class="menu-row" bindtap="goTransfer"><text class="menu-glyph">⇄</text><text class="menu-text grow">账户间转账</text><text class="menu-note">{{transferCount}} 笔</text><text class="legend-arrow">›</text></view>
-        <view class="menu-row" bindtap="goOcr"><text class="menu-glyph">▣</text><text class="menu-text grow">截图识别</text><text class="menu-note">从支付截图记一笔</text><text class="legend-arrow">›</text></view>
+    <view class="section-head"><text class="section-title">基础资料</text></view>
+
+    <view class="card card-flat">
+      <view class="entry" hover-class="entry-hover" hover-stay-time="80" bindtap="goAccounts">
+        <view class="entry-icon">户</view>
+        <view class="entry-main">
+          <text class="entry-title">账户管理</text>
+          <text class="entry-sub">微信、支付宝、银行卡与现金</text>
+        </view>
+        <text class="entry-count">{{accountCount}}</text>
+        <text class="entry-arrow">›</text>
       </view>
-      <!-- 功能说明：这几个功能藏在二级页，入口旁边直接给出「是什么、怎么用、怎么清理」 -->
-      <view class="menu-foot menu-foot-link" data-key="recurring" bindtap="goGuide">周期账单、订阅、转账、撤销，以及删分类 / 改名后历史账怎么显示？<text class="link-more">查看使用说明 ›</text></view>
-    </view>
 
-    <view class="section">
-      <text class="section-title">识别服务</text>
-      <view class="menu-card card">
-        <view class="menu-row" bindtap="openOcrConfig"><text class="menu-glyph">⌁</text><text class="menu-text grow">OCR 接口</text><text class="menu-note">{{ocrStatus}}</text><text class="legend-arrow">›</text></view>
-        <view class="menu-foot">不配置也能用：把截图里的文字粘贴进识别页，本地解析出金额、商户和时间。</view>
+      <view class="entry" hover-class="entry-hover" hover-stay-time="80" bindtap="goCategories">
+        <view class="entry-icon">类</view>
+        <view class="entry-main">
+          <text class="entry-title">分类管理</text>
+          <text class="entry-sub">支出与收入两套，可排序、可停用</text>
+        </view>
+        <text class="entry-count">{{categoryCount}}</text>
+        <text class="entry-arrow">›</text>
       </view>
-    </view>
 
-    <view class="section">
-      <text class="section-title">备份与恢复</text>
-      <view class="menu-card card">
-        <view class="menu-row" bindtap="openExportExcel"><text class="menu-glyph">↥</text><text class="menu-text grow">导出 Excel</text><text class="menu-note">按时间段</text><text class="legend-arrow">›</text></view>
-        <view class="menu-row" bindtap="importExcel"><text class="menu-glyph">↧</text><text class="menu-text grow">导入 Excel</text><text class="menu-note">选聊天里的文件</text><text class="legend-arrow">›</text></view>
-        <view class="menu-row" bindtap="importExcelText"><text class="menu-glyph">▤</text><text class="menu-text grow">粘贴表格导入</text><text class="menu-note">复制表格区域，电脑端可用</text><text class="legend-arrow">›</text></view>
-        <view class="menu-row" bindtap="exportJson"><text class="menu-glyph">◇</text><text class="menu-text grow">导出 JSON</text><text class="menu-note">复制到剪贴板</text><text class="legend-arrow">›</text></view>
-        <view class="menu-row" bindtap="importJson"><text class="menu-glyph">◆</text><text class="menu-text grow">从 JSON 恢复</text><text class="menu-note">读剪贴板</text><text class="legend-arrow">›</text></view>
+      <view class="entry" hover-class="entry-hover" hover-stay-time="80" bindtap="goTags">
+        <view class="entry-icon">签</view>
+        <view class="entry-main">
+          <text class="entry-title">标签管理</text>
+          <text class="entry-sub">{{tagCountText}}</text>
+        </view>
+        <text class="entry-count">{{tagCount}}</text>
+        <text class="entry-arrow">›</text>
       </view>
-      <view class="menu-foot">换手机时：导出后发到「文件传输助手」，新手机上从聊天里选这个文件导入即可。电脑端打不开文件选择器时，用「粘贴表格导入」：在 Excel / WPS 里复制含表头的数据区域，回来粘贴即可。</view>
-      <view class="menu-foot">每次只备份 / 恢复「当前账号」这一套账本。用了多账号，请逐个切换后分别导出，别以为导一次就全备份了。</view>
-    </view>
 
-    <view class="section">
-      <text class="section-title">数据</text>
-      <view class="menu-card card">
-        <view class="menu-row" bindtap="goHealth"><text class="menu-glyph">◎</text><text class="menu-text grow">数据健康</text><text class="menu-note">{{healthText}}</text><text class="legend-arrow">›</text></view>
-        <view class="menu-row" bindtap="doUndoQuick"><text class="menu-glyph">↶</text><text class="menu-text grow">撤销上一步</text><text class="menu-note">{{undoAvailable ? undoLabel : '暂无可撤销操作'}}</text><text class="legend-arrow">›</text></view>
-        <view class="menu-row" bindtap="loadDemo"><text class="menu-glyph">▷</text><text class="menu-text grow">载入示例账本</text><text class="menu-note">可随时清空</text><text class="legend-arrow">›</text></view>
-        <view class="menu-row" bindtap="openPwdSet"><text class="menu-glyph">⊘</text><text class="menu-text grow">清空保护密码</text><text class="menu-note">{{hasPwd ? '已设置' : '未设置'}}</text><text class="legend-arrow">›</text></view>
-        <view class="menu-row" bindtap="clearAll"><text class="menu-glyph">×</text><text class="menu-text grow warn">清空全部数据</text><text class="menu-note">{{hasPwd ? '需密码' : '需先设密码'}}</text><text class="legend-arrow">›</text></view>
+      <view class="entry" hover-class="entry-hover" hover-stay-time="80" bindtap="goBudget">
+        <view class="entry-icon">预</view>
+        <view class="entry-main">
+          <text class="entry-title">预算设置</text>
+          <text class="entry-sub">{{budgetText}}</text>
+        </view>
+        <text class="entry-arrow">›</text>
       </view>
     </view>
 
-    <view class="section">
-      <text class="section-title">关于</text>
-      <view class="menu-card card">
-        <view class="menu-row" bindtap="goGuide"><text class="menu-glyph">?</text><text class="menu-text grow">使用说明</text><text class="menu-note">周期 / 转账 / 历史名字</text><text class="legend-arrow">›</text></view>
-        <view class="menu-row" bindtap="goAbout"><text class="menu-glyph">·</text><text class="menu-text grow">关于简易分厘记账</text><text class="menu-note">{{versionText}}</text><text class="legend-arrow">›</text></view>
+    <view class="section-head"><text class="section-title">应用</text></view>
+
+    <view class="card card-flat">
+      <view class="entry" hover-class="entry-hover" hover-stay-time="80" bindtap="goDataManagement">
+        <view class="entry-icon">数</view>
+        <view class="entry-main">
+          <text class="entry-title">数据管理</text>
+          <text class="entry-sub">备份恢复 · 导入导出 · 数据健康（{{healthText}}）· 清理</text>
+        </view>
+        <text class="entry-arrow">›</text>
+      </view>
+
+      <view class="entry" hover-class="entry-hover" hover-stay-time="80" bindtap="goOpLog">
+        <view class="entry-icon">志</view>
+        <view class="entry-main">
+          <text class="entry-title">操作日志</text>
+          <text class="entry-sub">最近 14 天的增删改查</text>
+        </view>
+        <text class="entry-arrow">›</text>
+      </view>
+
+      <view class="entry" hover-class="entry-hover" hover-stay-time="80" bindtap="goRules">
+        <view class="entry-icon">规</view>
+        <view class="entry-main">
+          <text class="entry-title">规则与模板</text>
+          <text class="entry-sub">记账时自动预填上次的账户与分类</text>
+        </view>
+        <text class="entry-arrow">›</text>
+      </view>
+
+      <view class="entry" hover-class="entry-hover" hover-stay-time="80" bindtap="goRecurring">
+        <view class="entry-icon">周</view>
+        <view class="entry-main">
+          <text class="entry-title">周期账单与订阅</text>
+          <text class="entry-sub">{{dueCount ? dueCount + ' 期待补记' : '固定收支与订阅提醒'}}</text>
+        </view>
+        <text class="entry-arrow">›</text>
+      </view>
+
+      <view class="entry" hover-class="entry-hover" hover-stay-time="80" bindtap="goTransfer">
+        <view class="entry-icon">转</view>
+        <view class="entry-main">
+          <text class="entry-title">账户间转账</text>
+          <text class="entry-sub">在两个账户之间挪钱，不计收支</text>
+        </view>
+        <text class="entry-count">{{transferCount}}</text>
+        <text class="entry-arrow">›</text>
+      </view>
+
+      <view class="entry" hover-class="entry-hover" hover-stay-time="80" bindtap="goOcr">
+        <view class="entry-icon">识</view>
+        <view class="entry-main">
+          <text class="entry-title">截图识别</text>
+          <text class="entry-sub">从支付截图记一笔</text>
+        </view>
+        <text class="entry-arrow">›</text>
+      </view>
+
+      <view class="entry" hover-class="entry-hover" hover-stay-time="80" bindtap="openOcrConfig">
+        <view class="entry-icon">接</view>
+        <view class="entry-main">
+          <text class="entry-title">OCR 接口</text>
+          <text class="entry-sub">{{ocrStatus}} · 不配置也能粘贴文字本地解析</text>
+        </view>
+        <text class="entry-arrow">›</text>
+      </view>
+
+      <view class="entry" hover-class="entry-hover" hover-stay-time="80" bindtap="goGuide">
+        <view class="entry-icon">用</view>
+        <view class="entry-main">
+          <text class="entry-title">使用说明</text>
+          <text class="entry-sub">用法、注意事项与数据边界</text>
+        </view>
+        <text class="entry-arrow">›</text>
+      </view>
+
+      <view class="entry" hover-class="entry-hover" hover-stay-time="80" bindtap="goAbout">
+        <view class="entry-icon">关</view>
+        <view class="entry-main">
+          <text class="entry-title">关于简易分厘记账</text>
+          <text class="entry-sub">小程序说明与数据边界</text>
+        </view>
+        <text class="entry-arrow">›</text>
       </view>
     </view>
+
+    <view class="foot-note">数据仅保存在本机</view>
+
     <view class="page-tail"></view>
   </view>
 </scroll-view>
 
 <view class="mask" wx:if="{{ocrSheet}}" bindtap="closeOcrConfig"></view>
 <view class="sheet sheet-form" wx:if="{{ocrSheet}}">
-  <view class="sheet-head"><view class="sheet-title-row"><text class="sheet-title">OCR 接口</text><note title="接口怎么接">
+  <view class="sheet-head has-cancel"><text class="sheet-cancel" bindtap="closeOcrConfig">取消</text><view class="sheet-title-row"><text class="sheet-title">OCR 接口</text><note title="接口怎么接">
     <view class="note-para">留空表示不联网识别，截图只在本机解析。</view>
     <view class="note-para">配置后，识别页会把截图以 JSON 的 image 字段（base64）POST 到这个地址，并读取返回里的 text 字段。</view>
     <view class="note-para">接口域名需要先在小程序后台加入 request 合法域名。</view>
@@ -123,300 +179,13 @@ module.exports = { mask: mask };
       <input class="field-input" value="{{ocrEndpoint}}" placeholder="https://…" placeholder-style="color:#9ba19c" bindinput="onEndpointInput" adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeightChange" />
     </view>
   </scroll-view>
-  <view class="sheet-foot"><button class="btn-secondary" bindtap="closeOcrConfig">取消</button></view>
-</view>
-
-<!-- 导出 Excel：时间段 + 组合筛选 -->
-<view class="mask" wx:if="{{exportSheet}}" bindtap="closeExport"></view>
-<view class="sheet sheet-form" wx:if="{{exportSheet}}">
-  <view class="sheet-head"><view class="sheet-title-row"><text class="sheet-title">导出 Excel</text><note title="导出规则">
-    <view class="note-para">条件即时生效，底部笔数同步更新。不同条件之间取交集；同一条件里多选时，命中任一即可。</view>
-    <view class="note-para">本次条件会写进 xlsx 的「说明」页，方便日后追溯。</view>
-    <view class="note-para">表格含日期 / 时间 / 收支 / 金额 / 分类 / 账户 / 标签 / 备注 / 记录ID 九列，另附一页字段说明。</view>
-    <view class="note-para">只导出当前账号的账本；多账号请切换后分别导出。</view>
-  </note></view><button class="sheet-action {{exporting ? 'is-off' : ''}}" bindtap="doExport">{{exporting ? '正在生成…' : '生成文件'}}</button></view>
-  <scroll-view class="sheet-body" scroll-y>
-    <text class="field-label">时间段</text>
-    <view class="range-wrap">
-      <view wx:for="{{exportRanges}}" wx:key="key"
-            class="chip range-chip {{exportRange === item.key ? 'is-on' : ''}}"
-            data-key="{{item.key}}" bindtap="pickExportRange">{{item.label}}</view>
-    </view>
-
-    <view class="export-filter-entry" bindtap="toggleExportFilterPanel">
-      <text class="export-filter-title">筛选条件</text>
-      <text class="export-filter-state">{{exportFilterStateText}}</text>
-      <text class="export-filter-caret">{{exportFilterOpen ? '收起 ↑' : '展开 ↓'}}</text>
-    </view>
-    <view class="export-filter-summary" wx:if="{{exportFilterCount && !exportFilterOpen}}">{{exportFilterSummary}}</view>
-
-    <block wx:if="{{exportFilterOpen}}">
-      <text class="field-label field-gap">收支情况</text>
-      <view class="segment">
-        <view class="segment-item {{exportType === '' ? 'is-on' : ''}}" data-type="" bindtap="switchExportType">全部</view>
-        <view class="segment-item {{exportType === 'expense' ? 'is-on' : ''}}" data-type="expense" bindtap="switchExportType">仅支出</view>
-        <view class="segment-item {{exportType === 'income' ? 'is-on' : ''}}" data-type="income" bindtap="switchExportType">仅收入</view>
-      </view>
-
-      <text class="field-label field-gap">精确起止<text class="field-tip">可选，再收窄范围</text></text>
-      <view class="export-date-row">
-        <picker mode="date" value="{{exportDateFrom}}" data-key="from" bindchange="onExportDate"><view class="export-date-pick num">{{exportDateFrom || '起始日期'}}</view></picker>
-        <text class="export-tilde">至</text>
-        <picker mode="date" value="{{exportDateTo}}" data-key="to" bindchange="onExportDate"><view class="export-date-pick num">{{exportDateTo || '结束日期'}}</view></picker>
-      </view>
-      <view class="export-quick-row" wx:if="{{exportDateFrom || exportDateTo}}"><view class="chip export-quick-chip" bindtap="clearExportDates">清除日期</view></view>
-
-      <text class="field-label field-gap">账户<text class="field-tip">可多选，命中任一即可</text></text>
-      <view class="tag-wrap">
-        <view class="chip tag-chip {{exportAccountIds.length ? '' : 'is-on'}}" data-key="exportAccountIds" bindtap="clearExportIds">不限</view>
-        <view wx:for="{{exportAccountOptions}}" wx:key="id" class="chip tag-chip {{item.selected ? 'is-on' : ''}}" data-id="{{item.id}}" bindtap="toggleExportAccount">{{item.name}}</view>
-      </view>
-
-      <text class="field-label field-gap">分类<text class="field-tip">支出与收入分开选，各自可多选</text></text>
-      <block wx:for="{{exportCategoryGroups}}" wx:for-item="group" wx:key="key">
-        <view class="export-group-head">
-          <text class="export-group-title">{{group.label}}</text>
-          <text class="field-tip">{{group.countText}}</text>
-        </view>
-        <view class="tag-wrap">
-          <view class="chip tag-chip {{group.selectedCount ? '' : 'is-on'}} {{group.disabled ? 'is-disabled' : ''}}"
-                data-key="exportCategoryIds" data-group="{{group.key}}" bindtap="clearExportIds">不限</view>
-          <view wx:for="{{group.options}}" wx:for-item="opt" wx:key="id"
-                class="chip tag-chip {{opt.selected ? 'is-on' : ''}} {{group.disabled ? 'is-disabled' : ''}}"
-                data-id="{{opt.id}}" data-group="{{group.key}}" bindtap="toggleExportCategory">{{opt.name}}</view>
-          <text class="export-group-empty" wx:if="{{!group.options.length}}">这一套还没有分类</text>
-        </view>
-      </block>
-
-      <text class="field-label field-gap">标签<text class="field-tip">支出与收入分开选，各自可多选</text></text>
-      <block wx:for="{{exportTagGroups}}" wx:for-item="group" wx:key="key">
-        <view class="export-group-head">
-          <text class="export-group-title">{{group.label}}</text>
-          <text class="field-tip">{{group.countText}}</text>
-        </view>
-        <view class="tag-wrap">
-          <view class="chip tag-chip {{group.selectedCount ? '' : 'is-on'}} {{group.disabled ? 'is-disabled' : ''}}"
-                data-key="exportTagIds" data-group="{{group.key}}" bindtap="clearExportIds">不限</view>
-          <view wx:for="{{group.options}}" wx:for-item="opt" wx:key="id"
-                class="chip tag-chip {{opt.selected ? 'is-on' : ''}} {{group.disabled ? 'is-disabled' : ''}}"
-                data-id="{{opt.id}}" data-group="{{group.key}}" bindtap="toggleExportTag">#{{opt.name}}</view>
-          <text class="export-group-empty" wx:if="{{!group.options.length}}">这一套还没有标签</text>
-        </view>
-      </block>
-
-      <text class="field-label field-gap">备注包含<text class="field-tip">留空即不限，不区分大小写</text></text>
-      <view class="export-note-box">
-        <text class="export-search-glyph">⌕</text>
-        <input class="export-note-input" value="{{exportNoteKeyword}}" placeholder="输入备注里包含的文字" placeholder-style="color:#9ba19c" bindinput="onExportNote" confirm-type="search" adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeightChange" />
-        <text class="export-note-clear" wx:if="{{exportNoteKeyword}}" bindtap="clearExportNote">×</text>
-      </view>
-
-      <text class="field-label field-gap">金额区间（元）<text class="field-tip">留空不限，填反自动对调</text></text>
-      <view class="export-amount-row">
-        <input class="export-amount-input" type="digit" value="{{exportMinAmount}}" placeholder="最低" placeholder-style="color:#9ba19c" data-key="min" bindinput="onExportAmount" adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeightChange" />
-        <text class="export-tilde">至</text>
-        <input class="export-amount-input" type="digit" value="{{exportMaxAmount}}" placeholder="最高" placeholder-style="color:#9ba19c" data-key="max" bindinput="onExportAmount" adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeightChange" />
-      </view>
-
-      <text class="field-label field-gap">其它</text>
-      <view class="tag-wrap">
-        <view class="chip tag-chip {{exportExcludeTransfer ? 'is-on' : ''}}" bindtap="toggleExcludeTransfer">不含账户间转账</view>
-      </view>
-      <view class="export-reset" wx:if="{{exportCanResetFilters}}" bindtap="resetExportFilters">清空全部筛选</view>
-    </block>
-
-    <view class="export-empty" wx:if="{{exportEmptyHint}}">
-      <text class="small warn">{{exportEmptyHint}}</text>
-      <view class="chip export-all-chip" wx:if="{{exportCanPickAll}}" bindtap="pickExportAll">选全部</view>
-      <view class="chip export-all-chip" wx:if="{{exportCanResetFilters}}" bindtap="resetExportFilters">清空筛选</view>
-    </view>
-  </scroll-view>
-  <view class="sheet-foot">
-    <view class="export-foot-summary">
-      <view class="export-summary">
-        <text class="export-num num">{{exportCount}}</text>
-        <text class="export-unit">笔账单</text>
-        <text class="export-range" wx:if="{{exportRangeText}}">{{exportRangeText}}</text>
-      </view>
-      <text class="export-foot-note" wx:if="{{exportFilterCount}}">{{exportFilterSummary}}</text>
-    </view>
-    <button class="btn-secondary" bindtap="closeExport">取消</button>
-  </view>
-</view>
-
-<!-- 导出完成：两个动作都由按钮点击直接触发，微信分享接口不能放在异步回调里 -->
-<view class="mask" wx:if="{{exportDone}}" bindtap="closeExportDone"></view>
-<view class="sheet" wx:if="{{exportDone}}">
-  <view class="sheet-head"><view class="sheet-title-row"><text class="sheet-title">Excel 已生成</text><note title="文件保存在哪">
-    <view class="note-para">发到「文件传输助手」，换手机后从聊天里选这个文件导入即可。</view>
-    <view class="note-para">没发送成功也没关系，文件已生成在本机，可以点「本机打开」后用右上角「···」转发。</view>
-  </note></view><text class="sheet-close" bindtap="closeExportDone">完成</text></view>
-  <scroll-view class="sheet-body" scroll-y>
-    <view class="export-file ellipsis">{{exportFileName}}</view>
-    <view class="export-summary">
-      <text class="export-num num">{{exportDoneCount}}</text>
-      <text class="export-unit">笔账单</text>
-    </view>
-    <view class="export-done-filter" wx:if="{{exportDoneFilter}}">导出条件：{{exportDoneFilter}}</view>
-    <view class="import-line warn" wx:if="{{exportDoneRefText}}">{{exportDoneRefText}}</view>
-    <view class="import-line" wx:if="{{exportDoneCheckText}}">{{exportDoneCheckText}}</view>
-  </scroll-view>
-  <view class="sheet-foot">
-    <button class="btn-primary" bindtap="shareExportFile">发送到聊天</button>
-    <button class="btn-secondary export-open" bindtap="previewExportFile">本机打开</button>
-  </view>
-</view>
-
-<!-- 导入 Excel：先看预览再落库 -->
-<view class="mask" wx:if="{{importSheet}}" bindtap="closeImport"></view>
-<view class="sheet" wx:if="{{importSheet}}">
-  <view class="sheet-head"><view class="sheet-title-row"><text class="sheet-title">导入预览</text><note title="导入规则与格式">
-    <view class="note-para">导入是追加写入，不会覆盖现有账单，只会写进当前账号的账本。</view>
-    <view class="note-para">默认按「记录ID」/ 交易单号精确跳过；内容相同的按本机已有条数逐笔抵扣，同日多笔相同消费不会被误吞。</view>
-    <view class="note-para">日期 / 时间会统一转成账单格式：表格里的「2026-11-14 + 09:51」存成「2026-11-14 09:51:00」，界面显示「09:51」，导出时仍写「09:51」。斜杠 / 中文日期、8 位连写、Excel 日期序列号与时间小数、10.00、纯整点 10、09时51分、上午下午等都能识别，建议统一写成 10:00。看不懂的日期整行列为无效；时间留空或看不懂会暂按 12:00 补，并在上方列出行号。</view>
-    <view class="note-para">微信 / 支付宝导出的账单通常是加密压缩包，部分 CSV 为 GBK 编码。请先解压，用 Excel / WPS 另存为 .xlsx（UTF-8）再选进来；简易分厘记账不内置解密与 GBK 码表。</view>
-    <view class="note-para">若「导入 Excel」点开后没有文件选择器（部分电脑端环境如此），改用「粘贴表格导入」：复制含表头的数据区域即可。</view>
-  </note></view><text class="sheet-close" bindtap="closeImport">取消</text></view>
-  <scroll-view class="sheet-body" scroll-y>
-    <view class="import-file ellipsis">{{importName}}</view>
-    <view class="import-wizard">
-      <view class="row between"><text class="small">识别为「{{importSource}}」</text><text class="tiny muted">列映射向导</text></view>
-      <text class="tiny muted">{{importHeader}}</text>
-      <view class="import-map">{{importMapping}}</view>
-      <view class="import-line" wx:if="{{importSkipped}}">{{importSkipped}}</view>
-      <view class="import-line warn" wx:if="{{importRefund}}">{{importRefund}}</view>
-    </view>
-    <view class="import-stats">
-      <view class="import-stat"><text class="import-num num">{{importValid}}</text><text class="import-key">可导入</text></view>
-      <view class="import-stat"><text class="import-num num">{{importDup}}</text><text class="import-key">重复跳过</text></view>
-      <view class="import-stat"><text class="import-num num">{{importInvalid}}</text><text class="import-key">无效行</text></view>
-    </view>
-    <view class="import-line" wx:if="{{importRange}}">日期范围 {{importRange}}</view>
-    <view class="import-line" wx:if="{{importNewText}}">将新建 {{importNewText}}</view>
-    <view class="import-line" wx:if="{{importDefaultText}}">{{importDefaultText}}</view>
-    <view class="import-line warn" wx:if="{{importReviewText}}">{{importReviewText}}</view>
-    <view class="import-line warn" wx:if="{{importBadText}}">{{importBadText}}</view>
-    <view class="import-line warn" wx:if="{{importTimeText}}">{{importTimeText}}</view>
-    <view class="import-line warn" wx:if="{{importTimeSuspectText}}">{{importTimeSuspectText}}</view>
-    <view class="import-line" wx:if="{{importZeroText}}">{{importZeroText}}</view>
-
-    <view class="import-dup-mode">
-      <text class="small">重复处理</text>
-      <view class="segment">
-        <view class="segment-item {{importDupMode === 'smart' ? 'is-on' : ''}}" data-mode="smart" bindtap="setImportDupMode">智能去重</view>
-        <view class="segment-item {{importDupMode === 'id' ? 'is-on' : ''}}" data-mode="id" bindtap="setImportDupMode">仅按ID</view>
-        <view class="segment-item {{importDupMode === 'off' ? 'is-on' : ''}}" data-mode="off" bindtap="setImportDupMode">全部导入</view>
-      </view>
-      <text class="tiny muted">{{importDupMode === 'smart' ? '按记录ID / 交易单号精确跳过；内容相同的按本机已有条数逐笔抵扣，多出来的仍导入' : (importDupMode === 'id' ? '只跳过记录ID / 交易单号已存在的行，内容相同的一律当新记录' : '关闭去重，文件里每一行都写成新账单，可能产生重复')}}</text>
-    </view>
-    <view class="import-line" wx:if="{{importDupReasonText}}">{{importDupReasonText}}</view>
-    <view class="import-line" wx:if="{{importPossibleText}}">{{importPossibleText}}</view>
-    <view class="import-line warn" wx:if="{{importConflictText}}">{{importConflictText}}</view>
-    <view class="import-dup-toggle" wx:if="{{importDupRowCount}}" bindtap="toggleImportDupRows">{{importDupOpen ? '收起' : '查看'}}重复明细（{{importDupRowCount}} 笔）</view>
-    <view class="import-dup-list" wx:if="{{importDupOpen}}">
-      <view class="import-dup-row" wx:for="{{importDupRows}}" wx:key="*this">{{item}}</view>
-      <view class="tiny muted" wx:if="{{importDupRowCount > importDupRows.length}}">仅显示前 {{importDupRows.length}} 笔</view>
-    </view>
-
-  </scroll-view>
-  <view class="sheet-foot">
-    <button class="btn-primary" bindtap="doImport">{{importValid ? '导入 ' + importValid + ' 笔' : (importDup ? '全部已存在 · 查看原因' : '没有可导入的记录')}}</button>
-  </view>
-</view>
-<!-- 设置 / 修改清空密码 -->
-<view class="mask" wx:if="{{pwdSetSheet}}" bindtap="closePwdSet"></view>
-<view class="sheet sheet-form" wx:if="{{pwdSetSheet}}">
-  <view class="sheet-head"><view class="sheet-title-row"><text class="sheet-title">{{pwdMode === 'change' ? '修改清空密码' : '设置清空密码'}}</text><note title="密码怎么存、忘了怎么办">
-    <view class="note-para">设置后，只有输入正确密码才能执行「清空全部数据」。</view>
-    <view class="note-para">密码只保存在本机，以哈希形式存储，不会写入 JSON 备份，也不会上传。</view>
-    <view class="note-para">忘记密码时：先导出 JSON 备份，再到微信「设置 → 通用 → 存储空间」清理本小程序后重新进入。本机没有找回密码的入口。</view>
-  </note></view><text class="sheet-action" bindtap="savePwd">{{pwdMode === 'change' ? '保存修改' : '设置密码'}}</text></view>
-  <scroll-view class="sheet-body" scroll-y>
-    <block wx:if="{{pwdMode === 'change'}}">
-      <view class="field">
-        <view class="field-label-row">
-          <text class="field-label">原密码</text>
-          <text class="field-hint" wx:if="{{pwdOldLen}}">已输入 {{pwdOldLen}} 位</text>
-        </view>
-        <view class="pwd-box">
-          <view class="pwd-view {{pwdFocus === 'old' ? 'is-focus' : ''}}">
-            <view class="pwd-caret" wx:if="{{pwdFocus === 'old' && !pwdOldLen}}"></view>
-            <text class="pwd-dots" wx:if="{{pwdOldLen}}">{{pwd.mask(pwdOldLen)}}</text>
-            <text class="pwd-ph" wx:else>请输入原密码</text>
-            <view class="pwd-caret after" wx:if="{{pwdFocus === 'old' && pwdOldLen}}"></view>
-          </view>
-          <input class="pwd-native" password="{{false}}" value="{{pwdOld}}" data-field="old" bindinput="onPwdOld" bindfocus="onPwdFocus" bindblur="onPwdBlur" maxlength="32" adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeightChange" />
-        </view>
-      </view>
-    </block>
-    <view class="field">
-      <view class="field-label-row">
-        <text class="field-label">新密码（4–32 位）</text>
-        <text class="field-hint" wx:if="{{pwdNewLen}}">已输入 {{pwdNewLen}} 位</text>
-      </view>
-      <view class="pwd-box">
-        <view class="pwd-view {{pwdFocus === 'new' ? 'is-focus' : ''}}">
-          <view class="pwd-caret" wx:if="{{pwdFocus === 'new' && !pwdNewLen}}"></view>
-          <text class="pwd-dots" wx:if="{{pwdNewLen}}">{{pwd.mask(pwdNewLen)}}</text>
-          <text class="pwd-ph" wx:else>请输入新密码</text>
-          <view class="pwd-caret after" wx:if="{{pwdFocus === 'new' && pwdNewLen}}"></view>
-        </view>
-        <input class="pwd-native" password="{{false}}" value="{{pwdNew}}" data-field="new" bindinput="onPwdNew" bindfocus="onPwdFocus" bindblur="onPwdBlur" maxlength="32" adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeightChange" />
-      </view>
-    </view>
-    <view class="field">
-      <view class="field-label-row">
-        <text class="field-label">确认新密码</text>
-        <text class="field-hint" wx:if="{{pwdConfirmLen}}">已输入 {{pwdConfirmLen}} 位</text>
-      </view>
-      <view class="pwd-box">
-        <view class="pwd-view {{pwdFocus === 'confirm' ? 'is-focus' : ''}}">
-          <view class="pwd-caret" wx:if="{{pwdFocus === 'confirm' && !pwdConfirmLen}}"></view>
-          <text class="pwd-dots" wx:if="{{pwdConfirmLen}}">{{pwd.mask(pwdConfirmLen)}}</text>
-          <text class="pwd-ph" wx:else>再输入一次</text>
-          <view class="pwd-caret after" wx:if="{{pwdFocus === 'confirm' && pwdConfirmLen}}"></view>
-        </view>
-        <input class="pwd-native" password="{{false}}" value="{{pwdConfirm}}" data-field="confirm" bindinput="onPwdConfirm" bindfocus="onPwdFocus" bindblur="onPwdBlur" maxlength="32" bindconfirm="savePwd" adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeightChange" />
-      </view>
-    </view>
-    <view class="form-error" wx:if="{{pwdSetError}}">{{pwdSetError}}</view>
-  </scroll-view>
-  <view class="sheet-foot">
-    <button class="btn-secondary grow" bindtap="closePwdSet">取消</button>
-    <button wx:if="{{pwdMode === 'change'}}" class="btn-secondary pwd-remove" bindtap="removePwd">关闭密码保护（需输入原密码）</button>
-  </view>
-</view>
-
-<!-- 清空前校验密码 -->
-<view class="mask" wx:if="{{pwdSheet}}" bindtap="closePwdSheet"></view>
-<view class="sheet sheet-form" wx:if="{{pwdSheet}}">
-  <view class="sheet-head"><text class="sheet-title">验证清空密码</text><text class="sheet-action is-danger" bindtap="submitPwd">验证并继续</text></view>
-  <scroll-view class="sheet-body" scroll-y>
-    <view class="field">
-      <view class="field-label-row">
-        <text class="field-label">输入清空密码</text>
-        <text class="field-hint" wx:if="{{pwdLen}}">已输入 {{pwdLen}} 位</text>
-      </view>
-      <view class="pwd-box">
-        <view class="pwd-view {{pwdFocus === 'input' ? 'is-focus' : ''}}">
-          <view class="pwd-caret" wx:if="{{pwdFocus === 'input' && !pwdLen}}"></view>
-          <text class="pwd-dots" wx:if="{{pwdLen}}">{{pwd.mask(pwdLen)}}</text>
-          <text class="pwd-ph" wx:else>请输入密码</text>
-          <view class="pwd-caret after" wx:if="{{pwdFocus === 'input' && pwdLen}}"></view>
-        </view>
-        <input class="pwd-native" password="{{false}}" value="{{pwdInput}}" data-field="input" bindinput="onPwdInput" bindfocus="onPwdFocus" bindblur="onPwdBlur" maxlength="32" confirm-type="done" bindconfirm="submitPwd" adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeightChange" />
-      </view>
-    </view>
-    <view class="form-error" wx:if="{{pwdError}}">{{pwdError}}</view>
-    <view class="sheet-note">验证通过后还有一次确认；清空会重置账单、分类、标签、账户与预算，密码保留。</view>
-  </scroll-view>
-  <view class="sheet-foot"><button class="btn-secondary" bindtap="closePwdSheet">取消</button></view>
 </view>
 
 <!-- 微信授权登录 / 编辑本机资料：只取微信前端提供的头像与昵称，全部写入本机 -->
 <view class="mask" wx:if="{{loginSheet}}" bindtap="closeLogin"></view>
 <view class="sheet sheet-form" wx:if="{{loginSheet}}">
-  <view class="sheet-head">
+  <view class="sheet-head has-cancel">
+    <text class="sheet-cancel" bindtap="closeLogin">取消</text>
     <view class="sheet-title-row"><text class="sheet-title">{{loginMode === 'edit' ? '编辑本机资料' : '微信授权登录'}}</text><note title="登录做了什么">
       <view class="note-para">头像与昵称由微信在前端提供，只把这两项和随机生成的账号标识保存在这台手机里。</view>
       <view class="note-para">不调用微信登录接口、不获取 openid、不上传服务器或云端。</view>
@@ -441,9 +210,6 @@ module.exports = { mask: mask };
     </view>
     <view class="form-error" wx:if="{{draftError}}">{{draftError}}</view>
   </scroll-view>
-  <view class="sheet-foot">
-    <button class="btn-secondary" bindtap="closeLogin">取消</button>
-  </view>
 </view>
 
 <!-- 账号切换：列出本机账本 + 所有本机账号，点一行即换入对应账本 -->

@@ -70,23 +70,19 @@
 .detail-foot .btn-primary.is-disabled { opacity: 0.42; box-shadow: none; }
 
 /* ---- 就地编辑弹层 ----
-   数字键盘放在弹层内部，不依赖系统键盘，也不占首页的自绘键盘。 */
+   金额直接输入（系统数字键盘），表单因此只剩一屏高，取消 / 保存并排在标题栏两端。 */
 .edit-amount { padding: 8rpx 0 20rpx; }
 .edit-type { width: 260rpx; }
-.edit-amount-line { display: flex; flex-direction: row; align-items: baseline; padding: 18rpx 0 16rpx; }
+.edit-amount-line { display: flex; flex-direction: row; align-items: center; padding: 18rpx 0 16rpx; }
 .edit-cny { font-size: 30rpx; color: var(--muted); margin-right: 10rpx; }
-.edit-num { font-size: 64rpx; font-weight: 600; letter-spacing: -1rpx; line-height: 1.1; }
-.edit-num.is-zero { color: var(--faint); }
-.edit-keys { display: flex; flex-direction: row; flex-wrap: wrap; }
-/* 每行 3 个，减去两个间隙；88rpx 高度满足触摸区 */
-.edit-key {
-  width: calc((100% - 24rpx) / 3); margin-right: 12rpx; margin-bottom: 12rpx;
-  height: 88rpx; display: flex; align-items: center; justify-content: center;
-  background: var(--surface); border-radius: var(--r-md); font-size: 32rpx; color: var(--ink);
+/* 金额输入框：安卓原生输入层遇到「大字号 + line-height」会把文字画到框外，
+   所以这里只给字号不给行高，高度靠 height 撑住（app.wxss 的 input 约定）。 */
+.edit-amount-input {
+  flex: 1; min-width: 0; height: 88rpx;
+  font-size: 44rpx; font-weight: 600;
+  color: var(--ink);
 }
-.edit-key:nth-child(3n) { margin-right: 0; }
-.edit-key:active { background: var(--tap); }
-.edit-key.is-fn { background: var(--bg); border: 1rpx solid var(--line); color: var(--muted); }
+.edit-unit { flex: 0 0 auto; font-size: 26rpx; color: var(--muted); margin-left: 8rpx; }
 .edit-time-row { display: flex; flex-direction: row; }
 .edit-time-row .custom-pick { margin-right: 16rpx; }
 .edit-error { margin-top: 20rpx; font-size: 24rpx; color: var(--warn); line-height: 1.6; }

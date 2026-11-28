@@ -26,6 +26,11 @@ global.wx = {
   switchTab() {},
   stopPullDownRefresh() {},
   showToast() {},
+  showLoading() {},
+  hideLoading() {},
+  showActionSheet(o) {
+    if (o && o.fail) o.fail({ errMsg: 'cancelled' })
+  },
   showModal(o) {
     if (o && o.complete) o.complete({ confirm: true })
   }
@@ -172,6 +177,21 @@ stat.onLoad()
 stat.onShow()
 
 ok(stat.data.result.totalCount === 4, '默认统计到 4 条', stat.data.result.totalCount)
+
+// 统计以人员为主：默认落在员工维度，标签只作为可选维度排在最后
+ok(stat.data.dimension === 'employee', '统计页默认维度是员工', stat.data.dimension)
+ok(stat.data.dimensions[0].key === 'employee', '维度栏第一项是员工', stat.data.dimensions[0])
+ok(stat.data.dimensions[stat.data.dimensions.length - 1].key === 'workType', '标签排在维度最后')
+ok(stat.data.result.title === '按员工统计', '分组标题写明按员工', stat.data.result.title)
+ok(stat.data.result.groups.length === 3, '默认按 3 个人分组', stat.data.result.groups.length)
+const topGroup = stat.data.result.groups[0]
+ok(topGroup.showPct === true && topGroup.pctText === topGroup.pct + '%', '分组带占比', topGroup.pctText)
+const pctTotal = stat.data.result.groups.reduce(function (s, g) { return s + g.pct }, 0)
+ok(pctTotal >= 99 && pctTotal <= 101, '占比合计约 100%', pctTotal)
+// 旧「综合」维度归一到员工，避免老链接打开成标签分布
+stat.onDimension({ currentTarget: { dataset: { key: 'overview' } } })
+ok(stat.data.dimension === 'employee', '旧综合维度归一到员工', stat.data.dimension)
+stat.onDimension({ currentTarget: { dataset: { key: 'employee' } } })
 
 // 选中张三 + 李四
 stat.openSheet({ currentTarget: { dataset: { type: 'employee' } } })
@@ -369,21 +389,36 @@ rec.onSearch()
 ok(rec.data.total === 1, '记录页关键词也能搜标签名', rec.data.total)
 rec.resetFilter()
 
-console.log('\n## 统计导出：条件说明与合计行')
+console.log('\n## 统计导出：汇总 + 明细 + 条件说明')
 const exportService = require(path.join(MP, 'services/exportService'))
 const importService = require(path.join(MP, 'services/importService'))
 const fsu = require(path.join(MP, 'storage/fsutil'))
 stat.resetFilter()
 stat.setData({ keyword: '工地' })
 stat.onKeywordConfirm()
-const exported = exportService.exportStatistics(stat.data.result, stat.currentFilters(), stat.data.filterText)
+const exportRecords = stat.data.result.totalCount
+const exported = exportService.exportStatistics(
+  stat.data.result, stat.currentFilters(), stat.data.filterText,
+  require(path.join(MP, 'services/statsService')).query(session.getBookId(), stat.currentFilters()))
 ok(/\.xlsx$/.test(exported.fileName), '统计导出为 Excel 文件', exported.fileName)
 
 const exBytes = fsu.readBinary(exported.filePath)
-const detailSheet = importService.readTable(exBytes, { sheetName: '统计明细' })
-const detailText = detailSheet.rows.map(function (r) { return r.join(' | ') }).join('\n')
-ok(detailText.indexOf('统计维度') >= 0, '导出文件包含表头')
-ok(detailText.indexOf('合计') >= 0, '导出文件包含合计行')
+const sumSheet = importService.readTable(exBytes, { sheetName: '统计结果' })
+const sumText = sumSheet.rows.map(function (r) { return r.join(' | ') }).join('\n')
+ok(sumText.indexOf('统计维度') >= 0, '导出文件包含统计表头')
+ok(sumText.indexOf('合计') >= 0, '导出文件包含合计行')
+ok(sumSheet.rows[0].indexOf('占比') >= 0, '统计表带占比列')
+
+// 明细表：条数与命中记录一致，顺序与记录页一致（日期/时间倒序）
+const detailSheet = importService.readTable(exBytes, { sheetName: '记录明细' })
+ok(detailSheet.rows[0].indexOf('记录ID') >= 0, '明细表带记录ID')
+ok(detailSheet.rows.length - 1 === exportRecords, '明细条数等于筛选命中条数',
+  detailSheet.rows.length - 1 + '/' + exportRecords)
+const detailIds = detailSheet.rows.slice(1).map(function (r) { return r[9] })
+const expectIds = require(path.join(MP, 'services/statsService'))
+  .query(session.getBookId(), stat.currentFilters()).map(function (r) { return r.id })
+ok(detailIds.join(',') === expectIds.join(','), '明细顺序与记录顺序一致')
+ok(String(detailSheet.rows[1][0]) === '1', '明细首行序号为 1', detailSheet.rows[1][0])
 
 const infoSheet = importService.readTable(exBytes, { sheetName: '筛选说明' })
 const infoMap = {}
@@ -393,7 +428,92 @@ for (let i = 1; i < infoSheet.rows.length; i++) {
 ok((infoMap['筛选条件'] || '').indexOf('工地') >= 0, '导出文件写明筛选条件', infoMap['筛选条件'])
 ok(infoMap['覆盖天数'] !== undefined, '导出文件包含覆盖天数')
 ok(infoMap['记录条数'] !== undefined, '导出文件包含记录条数')
-ok((infoMap['说明'] || '').indexOf('不会相加') > 0, '导出文件说明不同单位不相加')
+ok(String(infoMap['明细条数']) === String(exportRecords), '说明里写明明细条数', infoMap['明细条数'])
+ok((infoMap['注意事项'] || '').indexOf('不会相加') > 0, '导出文件说明不同单位不相加')
+
+console.log('\n## Excel 导入：合并进当前账本 / 新建账本')
+const importStore = require(path.join(MP, 'services/importStore'))
+const previewCfg = loadPage('pages/import-preview/import-preview.js')
+
+const impTable = [
+  ['记录ID', '工作日期', '员工姓名', '项目名称', '工作数量', '单位'],
+  ['', '2026-11-20', '导入甲', '导入项目', 6, '件'],
+  ['', '2026-11-21', '导入甲', '导入项目', 4, '件']
+]
+importStore.setImport({
+  fileName: '导入测试.xlsx',
+  sizeText: '1 KB',
+  sheetName: '工作记录',
+  table: impTable,
+  headers: impTable[0],
+  mapping: importService.autoMap(impTable[0])
+})
+
+const prev = instantiate(previewCfg)
+prev.onLoad({})
+ok(prev.data.mode === 'merge', '预览页默认「添加到当前账本」', prev.data.mode)
+ok(prev.data.commitLabel === '确认导入', '合并模式按钮文案正确', prev.data.commitLabel)
+ok(prev.data.stats.ok === 2, '合并模式识别 2 条新增', prev.data.stats.ok)
+ok(prev.analysis.mode === 'merge', '分析结果标记 merge', prev.analysis.mode)
+
+prev.onMode({ currentTarget: { dataset: { mode: 'newBook' } } })
+ok(prev.data.mode === 'newBook', '可切换到「新建账本」', prev.data.mode)
+ok(prev.data.commitLabel === '新建账本并导入', '新建模式按钮文案正确', prev.data.commitLabel)
+ok(prev.analysis.mode === 'newBook', '分析结果标记 newBook', prev.analysis.mode)
+ok(prev.data.stats.overwrite === 0, '新建账本模式下没有覆盖', prev.data.stats.overwrite)
+ok(prev.data.newBookName.indexOf('导入测试') === 0, '新账本名默认取文件名', prev.data.newBookName)
+ok(prev.data.noticeText.indexOf('不会覆盖') >= 0 || prev.data.modeNote.indexOf('一条都不会改动') >= 0,
+  '新建模式文案说明不动当前账本')
+
+const beforeCount = recordRepo.countActive(book.id)
+const beforeBooks = db.listBooks({ includeArchived: true }).length
+prev.doCommit()
+
+const booksAfter = db.listBooks({ includeArchived: true })
+ok(booksAfter.length === beforeBooks + 1, '新建了 1 个账本', booksAfter.length)
+const imported = booksAfter.filter(function (b) {
+  return b.name.indexOf('导入测试') === 0
+})[0]
+ok(!!imported, '新账本名称取文件名', booksAfter.map(function (b) { return b.name }))
+ok(recordRepo.countActive(imported.id) === 2, '新账本写入 2 条记录', recordRepo.countActive(imported.id))
+ok(recordRepo.countActive(book.id) === beforeCount, '当前账本记录数一条未变', recordRepo.countActive(book.id))
+ok(employeeRepo.list(imported.id, { status: 'active' }).some(function (e) { return e.name === '导入甲' }),
+  '员工在新账本里重建')
+ok(projectRepo.list(imported.id, { status: 'active' }).some(function (p) { return p.name === '导入项目' }),
+  '项目在新账本里重建')
+ok(session.getBookId() === book.id, '导入后不会自动切走当前账本')
+ok(importService.uniqueBookName(imported.name) === imported.name + '（2）', '同名账本自动加序号',
+  importService.uniqueBookName(imported.name))
+
+console.log('\n## 操作日志：查看记录 / 查询记录')
+const LOG = require(path.join(__dirname, '..', '..', 'utils', 'op-log'))
+function lastAction() {
+  const l = LOG.list(LOG.KEY_WORKLOG)
+  return l.length ? l[0].action : ''
+}
+function countAction(name) {
+  return LOG.list(LOG.KEY_WORKLOG).filter(function (x) { return x.action === name }).length
+}
+
+const anyRec = recordRepo.queryAll(book.id, {})[0]
+const detailCfg = loadPage('pages/record-detail/record-detail.js')
+const detail = instantiate(detailCfg)
+detail.onLoad({ id: anyRec.id })
+detail.onShow()
+ok(lastAction() === '查看记录', '打开记录详情写入「查看记录」', lastAction())
+ok(detail.data.r && detail.data.r.id === anyRec.id, '详情页读到对应记录')
+
+const viewedBefore = countAction('查看记录')
+detail.onShow()
+ok(countAction('查看记录') === viewedBefore, '同一详情页重复 onShow 不重复记日志',
+  countAction('查看记录') + '/' + viewedBefore)
+
+rec.setData({ keyword: '夜班' })
+rec.onSearch()
+ok(lastAction() === '查询记录', '关键词搜索写入「查询记录」', lastAction())
+ok(LOG.list(LOG.KEY_WORKLOG)[0].detail.indexOf('夜班') >= 0, '查询日志带上关键词',
+  LOG.list(LOG.KEY_WORKLOG)[0].detail)
+rec.resetFilter()
 
 console.log('\n## 数据层：公司级多选条件')
 const q = recordRepo.queryAll(book.id, { employeeIds: [empB.id, empC.id] })

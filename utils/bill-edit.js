@@ -73,19 +73,19 @@ function formOf(bill, ctx) {
   };
 }
 
-/** 数字键盘按下：限 2 位小数、最多 9 位，与首页记账同一套规则 */
-function pressKey(amountStr, key) {
-  let s = String(amountStr || '');
-  if (key === '⌫') return s.slice(0, -1);
-  if (key === '.') {
-    if (s.indexOf('.') >= 0) return s;
-    return (s || '0') + '.';
-  }
-  if (!/^\d$/.test(key)) return s;
-  if (s === '0') return key;
-  if (s.indexOf('.') >= 0 && s.split('.')[1].length >= 2) return s;
-  if (s.replace('.', '').length >= 9) return s;
-  return s + key;
+/**
+ * 金额输入框的清洗：编辑面板用系统数字键盘直接改金额，输入过程中要一边挡掉
+ * 非法字符（第二个小数点、三位小数、超过 9 位整数），否则用户能打出保存时才报错的串。
+ * 规则与首页记账键盘一致：9 位整数 + 2 位小数。
+ */
+function cleanAmount(input) {
+  let s = String(input == null ? '' : input).replace(/[^\d.]/g, '');
+  const dot = s.indexOf('.');
+  if (dot >= 0) s = s.slice(0, dot + 1) + s.slice(dot + 1).replace(/\./g, '');
+  const parts = s.split('.');
+  const int = parts[0].slice(0, 9);
+  if (parts.length < 2) return int;
+  return int + '.' + parts[1].slice(0, 2);
 }
 
 /**
@@ -116,4 +116,4 @@ function buildPatch(form) {
   };
 }
 
-module.exports = { formOf, pressKey, buildPatch };
+module.exports = { formOf, cleanAmount, buildPatch };

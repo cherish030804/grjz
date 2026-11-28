@@ -8,6 +8,7 @@ const aggregate = require('./aggregate')
 const dateUtil = require('../utils/date')
 const { validateQuantity, toScaled, formatScaled, fromScaled } = require('../utils/decimal')
 const { uid } = require('../utils/id')
+const LOG = require('../../../utils/op-log')
 
 function bookSettings(bookId) {
   const book = require('../storage/db').getBook(bookId)
@@ -16,6 +17,21 @@ function bookSettings(bookId) {
     decimalPlaces: typeof s.decimalPlaces === 'number' ? s.decimalPlaces : 2,
     allowDecimalQuantity: s.allowDecimalQuantity !== false
   }
+}
+
+function briefQty(bookId, v) {
+  const dp = bookSettings(bookId).decimalPlaces
+  return formatScaled(toScaled(v, dp), dp)
+}
+
+/** 日志里的一句话摘要：2026-11-28 09:00 · 张三 · 工地施工 · 8件 */
+function brief(bookId, r) {
+  if (!r) return ''
+  const when = (r.workDate || '') + (r.workTime ? (' ' + r.workTime) : '')
+  const head = [when, r.employeeName, r.projectName].filter(function (s) {
+    return !!s
+  }).join(' · ')
+  return head + ' · ' + briefQty(bookId, r.quantity) + (r.unitName || '')
 }
 
 function normalizeTime(t) {
@@ -105,7 +121,9 @@ function create(bookId, input) {
     deletedAt: null,
     version: 1
   }, data)
-  return recordRepo.insert(bookId, record)
+  const saved = recordRepo.insert(bookId, record)
+  LOG.add(LOG.KEY_WORKLOG, '新增记录', brief(bookId, saved))
+  return saved
 }
 
 function update(bookId, id, input) {
@@ -116,19 +134,37 @@ function update(bookId, id, input) {
     updatedAt: Date.now(),
     version: (existing.version || 1) + 1
   })
-  return recordRepo.replace(bookId, next)
+  const saved = recordRepo.replace(bookId, next)
+
+  // 日志里带上最关键的改动，翻日志时不用再点进记录
+  let detail = brief(bookId, saved)
+  if (String(existing.quantity) !== String(saved.quantity)) {
+    detail += '（数量 ' + briefQty(bookId, existing.quantity) + '→' + briefQty(bookId, saved.quantity) + '）'
+  } else if (existing.workDate !== saved.workDate) {
+    detail += '（日期 ' + existing.workDate + '→' + saved.workDate + '）'
+  }
+  LOG.add(LOG.KEY_WORKLOG, '修改记录', detail)
+  return saved
 }
 
 function softDelete(bookId, id) {
-  return recordRepo.softDelete(bookId, id)
+  const before = recordRepo.getById(bookId, id)
+  const out = recordRepo.softDelete(bookId, id)
+  LOG.add(LOG.KEY_WORKLOG, '删除记录', brief(bookId, before || out))
+  return out
 }
 
 function restore(bookId, id) {
-  return recordRepo.restore(bookId, id)
+  const out = recordRepo.restore(bookId, id)
+  LOG.add(LOG.KEY_WORKLOG, '恢复记录', brief(bookId, out))
+  return out
 }
 
 function purge(bookId, id) {
-  return recordRepo.purge(bookId, id)
+  const before = recordRepo.getById(bookId, id)
+  const out = recordRepo.purge(bookId, id)
+  LOG.add(LOG.KEY_WORKLOG, '彻底删除记录', brief(bookId, before))
+  return out
 }
 
 /** 首页今日概况 */
@@ -183,5 +219,6 @@ module.exports = {
   todayOverview,
   recent,
   detailView,
-  bookSettings
+  bookSettings,
+  brief
 }

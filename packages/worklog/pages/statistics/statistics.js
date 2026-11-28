@@ -9,6 +9,7 @@ const dateUtil = require('../../utils/date')
 const { toScaled, formatScaled } = require('../../utils/decimal')
 const fileExport = require('../../utils/fileExport')
 const ui = require('../../utils/ui')
+const LOG = require('../../../../utils/op-log')
 
 const NONE_KEY = '__none__'
 const FILTER_TITLES = {
@@ -33,7 +34,8 @@ const SCOPE_ITEMS = [
 Page({
   data: {
     dimensions: statsService.DIMENSIONS,
-    dimension: 'overview',
+    // 工量本统计以人员为主：默认就是员工视图，标签只是可选维度
+    dimension: statsService.DEFAULT_DIMENSION,
     dateKey: 'month',
     dateFrom: '',
     dateTo: '',
@@ -50,6 +52,8 @@ Page({
     filterText: '',
     filterMeta: '',
     result: {
+      dimension: 'employee',
+      title: '按员工统计',
       totalCount: 0,
       totalUnits: [],
       distinctEmployees: 0,
@@ -253,7 +257,7 @@ Page({
 
   onDimension(e) {
     const key = e.currentTarget.dataset.key
-    this.setData({ dimension: key }, () => {
+    this.setData({ dimension: statsService.dimensionOf(key) }, () => {
       this.compute()
     })
   },
@@ -437,7 +441,7 @@ Page({
     const key = e.currentTarget.dataset.key
     const name = e.currentTarget.dataset.name || ''
     const dim = this.data.dimension
-    const groupDim = dim === 'overview' ? 'workType' : dim
+    const groupDim = dim
     const bookId = session.getBookId()
 
     try {
@@ -496,7 +500,13 @@ Page({
       return
     }
     try {
-      const res = exportService.exportStatistics(this.data.result, this.currentFilters(), this.data.filterText)
+      const bookId = session.getBookId()
+      const filters = this.currentFilters()
+      // 导出同一份筛选条件下的原始记录：顺序与记录页一致，汇总与明细能对上
+      const records = statsService.query(bookId, filters)
+      const res = exportService.exportStatistics(this.data.result, filters, this.data.filterText, records)
+      LOG.add(LOG.KEY_WORKLOG, '导出统计 Excel',
+        '汇总 ' + this.data.result.groups.length + ' 组、明细 ' + records.length + ' 条')
       fileExport.deliver(res.filePath, res.fileName, function () {})
     } catch (e) {
       ui.handleError(e)

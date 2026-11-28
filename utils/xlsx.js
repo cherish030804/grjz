@@ -323,6 +323,21 @@ function readXlsx(input, opts) {
   return { name: target.name, sheets: list, rows: parseSheet(xml, shared), date1904: date1904 };
 }
 
+// 一次读完所有工作表。完整备份有 8 页，逐页调 readXlsx 会把 zip 解开 8 次，
+// 几百条账单的文件会明显卡顿；这里复用同一份 files / shared 只解一次。
+function readAllSheets(input) {
+  const files = readZip(input);
+  const shared = parseSharedStrings(readText(files, 'xl/sharedStrings.xml'));
+  const list = sheetList(files);
+  if (!list.length) throw new Error('Excel 里没有工作表');
+  const wb = readText(files, 'xl/workbook.xml');
+  const date1904 = /<workbookPr\b[^>]*\bdate1904\s*=\s*["'](?:1|true)["']/i.test(wb);
+  return list.map(function (s) {
+    const xml = readText(files, s.path);
+    return { name: s.name, rows: xml ? parseSheet(xml, shared) : [] };
+  });
+}
+
 module.exports = {
-  buildXlsx, readXlsx, colName, colIndex, escapeXml, unescapeXml,
+  buildXlsx, readXlsx, readAllSheets, colName, colIndex, escapeXml, unescapeXml,
 };

@@ -7,6 +7,7 @@ const workTypeRepo = require('../../repositories/workTypeRepo')
 const dateUtil = require('../../utils/date')
 const { toScaled, formatScaled } = require('../../utils/decimal')
 const ui = require('../../utils/ui')
+const LOG = require('../../../../utils/op-log')
 
 const PAGE_SIZE = 30
 const NONE_KEY = '__none__'
@@ -228,6 +229,9 @@ Page({
   onSearch() {
     this.reload()
     this.updateFilterCount()
+    // 主动查询才记日志（翻页、切 tab 不记），避免日志被浏览动作灌满
+    const kw = String(this.data.keyword || '').trim()
+    if (kw) LOG.add(LOG.KEY_WORKLOG, '查询记录', '关键词「' + kw + '」· 命中 ' + this.data.total + ' 条')
   },
 
   onClearKeyword() {

@@ -50,7 +50,8 @@
 
 <view class="mask" wx:if="{{showEditor}}" bindtap="closeEditor"></view>
 <view class="sheet sheet-form" wx:if="{{showEditor}}">
-  <view class="sheet-head">
+  <view class="sheet-head has-cancel">
+    <text class="sheet-cancel" bindtap="closeEditor">取消</text>
     <view class="sheet-title-row">
       <text class="sheet-title">记一笔转账</text>
       <note title="保存后会发生什么">
@@ -90,5 +91,4 @@
     </view>
     <view class="form-error" wx:if="{{formError}}">{{formError}}</view>
   </scroll-view>
-  <view class="sheet-foot"><button class="btn-secondary" bindtap="closeEditor">取消</button></view>
 </view>

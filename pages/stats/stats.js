@@ -4,6 +4,7 @@ const A = require('../../utils/analytics');
 const DEMO = require('../../utils/demo');
 const INS = require('../../utils/insight');
 const T = require('../../utils/transfer');
+const M = require('../../utils/app-modes');
 
 // 同一色系的深浅，不引入第二套强调色
 const COLORS = ['#2f4858', '#3d5a6c', '#536e7d', '#6d7f8b', '#8496a1', '#4f6675', '#e8eef2', '#dce3e8', '#9BA19C', '#C9CEC9'];
@@ -29,6 +30,7 @@ Page({
   },
 
   onLoad() {
+    if (M.leaveForWorklog('/pages/stats/stats', this)) return;
     const info = wx.getSystemInfoSync();
     this._dpr = info.pixelRatio || 2;
     this.setData({
@@ -39,8 +41,8 @@ Page({
     this.refresh();
   },
   onShow() {
-    // 同「账单 / 管理」页：直接进入本 tab 也要标清当前应用，避免「我的」页状态错位。
-    require('../../utils/app-modes').mark('ledger');
+    // 工量本用户在原生 tabBar 上误触「统计」时回到工量本的「统计」，不接管本页。
+    if (M.leaveForWorklog('/pages/stats/stats', this)) return;
     if (this.data.anchor) this.refresh();
   },
 

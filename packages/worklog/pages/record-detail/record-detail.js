@@ -1,6 +1,7 @@
 const session = require('../../services/session')
 const recordService = require('../../services/recordService')
 const ui = require('../../utils/ui')
+const LOG = require('../../../../utils/op-log')
 
 Page({
   data: {
@@ -32,6 +33,11 @@ Page({
       }
       if (r.deletedAt) {
         ui.toast('该记录在回收站中')
+      }
+      // 「查」也进日志：每次打开详情记一条，避免从编辑页返回时重复记录
+      if (!this.__logged) {
+        this.__logged = true
+        LOG.add(LOG.KEY_WORKLOG, '查看记录', recordService.brief(bookId, r))
       }
       this.setData({ r: r })
     } catch (e) {

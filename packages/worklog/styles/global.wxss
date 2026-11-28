@@ -24,6 +24,16 @@ view, text, input, textarea, picker, scroll-view {
   padding-bottom: 180rpx;
 }
 
+/* 有底部模块 tab 的页面：内容要让开 112rpx 的 tab 高度 */
+.page.has-module-tabs {
+  padding-bottom: calc(152rpx + env(safe-area-inset-bottom));
+}
+
+/* 既有 tab 又有悬浮按钮：再让出按钮的位置（写在后面，覆盖上一条） */
+.page-with-fab.has-module-tabs {
+  padding-bottom: calc(268rpx + env(safe-area-inset-bottom));
+}
+
 .row {
   display: flex;
   align-items: center;
@@ -399,28 +409,35 @@ view, text, input, textarea, picker, scroll-view {
 }
 
 /* ---------- 悬浮按钮 ---------- */
+/* 悬浮按钮：默认贴底部安全区；带模块 tab 的页面用 .fab-above-tabs 抬到 tab 之上。
+   尺寸按「能点得到、又不压住列表」取 84rpx 高，比原来的 96rpx 收了一圈。 */
 .fab {
   position: fixed;
-  right: 36rpx;
-  bottom: 56rpx;
-  height: 96rpx;
-  padding: 0 40rpx;
-  border-radius: 48rpx;
+  right: 32rpx;
+  bottom: calc(40rpx + env(safe-area-inset-bottom));
+  height: 84rpx;
+  padding: 0 34rpx;
+  border-radius: 42rpx;
   background: #2f4858;
   color: #ffffff;
-  font-size: 30rpx;
+  font-size: 28rpx;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 10rpx 28rpx rgba(47, 72, 88, 0.32);
+  box-shadow: 0 8rpx 22rpx rgba(47, 72, 88, 0.28);
   z-index: 20;
 }
 
+/* 底部 tab 是 112rpx + 安全区，再留 24rpx 间距，按钮才不会被盖住 */
+.fab-above-tabs {
+  bottom: calc(136rpx + env(safe-area-inset-bottom));
+}
+
 .fab-plus {
-  font-size: 36rpx;
-  margin-right: 10rpx;
+  font-size: 32rpx;
+  margin-right: 8rpx;
   line-height: 1;
-  margin-top: -4rpx;
+  margin-top: -3rpx;
 }
 
 /* ---------- 弹层 ---------- */

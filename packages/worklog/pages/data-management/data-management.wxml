@@ -1,12 +1,28 @@
 <view class="page">
   <view class="card hero">
     <view class="hero-title">数据备份</view>
-    <view class="hero-sub">最近备份：{{lastBackupText}}</view>
+    <view class="hero-sub">最近备份：{{lastBackupText}} · 默认 Excel</view>
     <view class="hero-actions">
-      <button class="btn btn-primary" bindtap="onBackupAll">全部数据备份</button>
+      <button class="btn btn-primary" bindtap="onBackupAll">备份为 Excel</button>
       <button class="btn btn-ghost" bindtap="onBackupCurrent">仅当前账本</button>
     </view>
-    <view class="hero-note">备份文件先保存在本机，需要「发送给好友」或「保存到手机」后才能长期留存。本地自动备份不能替代主动导出。</view>
+    <view class="hero-note">Excel 备份是一册多表工作簿（账本 / 员工 / 项目 / 单位 / 标签 / 工作记录），能直接用 Excel 打开核对，也能再导入回来。备份先存在本机，需要「发送给好友」或「保存到手机」后才能长期留存。</view>
+  </view>
+
+  <view class="section-head">
+    <text class="section-title">备用格式</text>
+    <text class="section-action">字段最全</text>
+  </view>
+
+  <view class="card card-flat">
+    <view class="dm-row" bindtap="onBackupJson">
+      <view class="dm-icon">全</view>
+      <view class="dm-main">
+        <text class="dm-title">JSON 完整备份</text>
+        <text class="dm-sub">全部账本 + 全部字段，一个不丢，体积更小；换机搬运更稳</text>
+      </view>
+      <text class="dm-arrow">›</text>
+    </view>
   </view>
 
   <view class="section-head">
@@ -19,7 +35,7 @@
       <view class="dm-icon">备</view>
       <view class="dm-main">
         <text class="dm-title dm-name">{{item.name}}</text>
-        <text class="dm-sub">{{item.sizeText}}</text>
+        <text class="dm-sub">{{item.sizeText}} · {{item.format === 'xlsx' ? 'Excel' : 'JSON'}}</text>
       </view>
       <text class="dm-arrow">›</text>
     </view>
@@ -30,14 +46,23 @@
 
   <view class="section-head">
     <text class="section-title">恢复数据</text>
+    <text class="section-action">恢复为新账本</text>
   </view>
 
   <view class="card card-flat">
-    <view class="dm-row" bindtap="onRestore">
-      <view class="dm-icon">恢</view>
+    <view class="dm-row" bindtap="onRestoreExcel">
+      <view class="dm-icon">表</view>
+      <view class="dm-main">
+        <text class="dm-title">从 Excel 备份恢复</text>
+        <text class="dm-sub">选 .xlsx 备份文件，校验后恢复为新账本，不覆盖现有数据</text>
+      </view>
+      <text class="dm-arrow">›</text>
+    </view>
+    <view class="dm-row" bindtap="onRestoreJson">
+      <view class="dm-icon">文</view>
       <view class="dm-main">
         <text class="dm-title">从 JSON 备份恢复</text>
-        <text class="dm-sub">校验文件后恢复为新账本，不覆盖现有数据</text>
+        <text class="dm-sub">备用格式，字段最全；同样校验后恢复为新账本</text>
       </view>
       <text class="dm-arrow">›</text>
     </view>
@@ -73,6 +98,14 @@
       </view>
       <text class="dm-arrow">›</text>
     </view>
+    <view class="dm-row" bindtap="onExportRecordsCsv">
+      <view class="dm-icon">逗</view>
+      <view class="dm-main">
+        <text class="dm-title">导出工作记录 CSV</text>
+        <text class="dm-sub">备用格式，纯文本，Excel 打不开时用；不含关联表</text>
+      </view>
+      <text class="dm-arrow">›</text>
+    </view>
   </view>
 
   <view class="section-head">
@@ -84,7 +117,7 @@
       <view class="dm-icon">入</view>
       <view class="dm-main">
         <text class="dm-title">Excel 导入工作记录</text>
-        <text class="dm-sub">记录ID 相同的覆盖原记录，其余新增</text>
+        <text class="dm-sub">合并进当前账本（按记录ID覆盖），或按表格另建一个账本</text>
       </view>
       <text class="dm-arrow">›</text>
     </view>
@@ -95,6 +128,14 @@
   </view>
 
   <view class="card card-flat">
+    <view class="dm-row" bindtap="onLoadDemo">
+      <view class="dm-icon">示</view>
+      <view class="dm-main">
+        <text class="dm-title">载入示例数据</text>
+        <text class="dm-sub">二次确认后写入一套演示记录，仅影响当前账本</text>
+      </view>
+      <text class="dm-arrow">›</text>
+    </view>
     <view class="dm-row" bindtap="onRecycleBin">
       <view class="dm-icon">回</view>
       <view class="dm-main">
@@ -107,7 +148,15 @@
       <view class="dm-icon">存</view>
       <view class="dm-main">
         <text class="dm-title">本地文件占用</text>
-        <text class="dm-sub">备份与导出文件的空间使用情况</text>
+        <text class="dm-sub">全部数据的存放位置与占用大小</text>
+      </view>
+      <text class="dm-arrow">›</text>
+    </view>
+    <view class="dm-row" bindtap="onWipeAll">
+      <view class="dm-icon dm-icon-danger">清</view>
+      <view class="dm-main">
+        <text class="dm-title dm-title-danger">清除本地所有数据</text>
+        <text class="dm-sub">账本、记录、备份与导出文件全部删除，需多次确认</text>
       </view>
       <text class="dm-arrow">›</text>
     </view>
@@ -118,4 +167,49 @@
   </view>
 
   <view class="safe-bottom"></view>
+
+  <view class="mask" wx:if="{{usageSheet}}" bindtap="closeUsage"></view>
+  <view class="sheet" wx:if="{{usageSheet}}">
+    <view class="sheet-head">
+      <text class="sheet-title">本地文件占用</text>
+      <text class="sheet-close" bindtap="closeUsage">×</text>
+    </view>
+
+    <scroll-view class="sheet-body" scroll-y>
+      <view class="us-root">
+        <text class="us-root-label">存放位置</text>
+        <text class="us-root-path">{{usage.rootPath}}</text>
+        <text class="us-root-hint">本机小程序沙箱目录，不上传服务器</text>
+      </view>
+
+      <view class="us-total">
+        <text class="us-total-num num">{{usage.totalText}}</text>
+        <text class="us-total-label">{{usage.totalFiles}} 个文件 · {{usage.bookCount}} 个账本 · {{usage.recordCount}} 条记录</text>
+      </view>
+
+      <view class="us-row" wx:for="{{usage.groups}}" wx:key="key">
+        <view class="us-row-head">
+          <text class="us-label">{{item.label}}</text>
+          <text class="us-size num">{{item.sizeText}}</text>
+        </view>
+        <view class="us-bar">
+          <view class="us-bar-in" style="width:{{item.share}}%"></view>
+        </view>
+        <view class="us-row-foot">
+          <text class="us-desc">{{item.desc}}</text>
+          <text class="us-files">{{item.filesText}} · {{item.shareText}}</text>
+        </view>
+        <view class="us-row-bottom">
+          <text class="us-path">{{item.pathText}}</text>
+          <text class="us-del" wx:if="{{item.deletable}}" data-key="{{item.key}}" bindtap="onDeleteUsage">{{item.delText}}</text>
+        </view>
+      </view>
+
+      <view class="us-note">日志、备份、导出、导入报告与临时文件都能就地删除；「账本数据」不在这里删，要彻底清空请用「清除本地所有数据」。</view>
+    </scroll-view>
+
+    <view class="sheet-foot">
+      <button class="btn btn-ghost" bindtap="closeUsage">关闭</button>
+    </view>
+  </view>
 </view>

@@ -1,7 +1,20 @@
 <view class="page import-page" wx:if="{{ready}}">
   <view class="card file-card">
     <view class="file-name ellipsis">{{fileName}}</view>
-    <view class="file-sub">{{sizeText}}<text wx:if="{{sheetName}}"> · 工作表「{{sheetName}}」</text> · 导入到「{{bookName}}」</view>
+    <view class="file-sub">{{sizeText}}<text wx:if="{{sheetName}}"> · 工作表「{{sheetName}}」</text> · <text wx:if="{{mode === 'newBook'}}">将新建账本「{{newBookName}}」</text><text wx:else>导入到「{{bookName}}」</text></view>
+  </view>
+
+  <view class="section-head">
+    <text class="section-title">导入方式</text>
+    <text class="section-action">{{mode === 'newBook' ? '不动当前账本' : '合并进当前账本'}}</text>
+  </view>
+
+  <view class="card">
+    <view class="chips">
+      <view class="chip {{mode === 'merge' ? 'chip-active' : ''}}" data-mode="merge" bindtap="onMode">添加到当前账本</view>
+      <view class="chip {{mode === 'newBook' ? 'chip-active' : ''}}" data-mode="newBook" bindtap="onMode">新建账本</view>
+    </view>
+    <view class="strategy-note">{{modeNote}}</view>
   </view>
 
   <view class="stat-grid">
@@ -25,7 +38,7 @@
 
   <view class="card notice-card" wx:if="{{!hasRecordId}}">
     <view class="notice-title">这张表没有「记录ID」列</view>
-    <view class="notice-text">导入时会按内容判重：与账本中已有记录完全相同的行会被跳过，其余都作为新记录写入，不会覆盖任何已有记录。如果要覆盖，请使用「导出工作记录 Excel」得到文件，并保留第一列「记录ID」。</view>
+    <view class="notice-text">{{noticeText}}</view>
   </view>
 
   <view class="card" wx:if="{{newNames.length > 0}}">
@@ -44,7 +57,7 @@
       <view class="chip {{strategy === 'skip' ? 'chip-active' : ''}}" data-strategy="skip" bindtap="onStrategy">跳过重复</view>
       <view class="chip {{strategy === 'keep' ? 'chip-active' : ''}}" data-strategy="keep" bindtap="onStrategy">全部保留</view>
     </view>
-    <view class="strategy-note">带「记录ID」且与账本中已有记录一致的行会直接覆盖原记录，不受这里影响。只有没填记录ID、且日期/时间/员工/项目/数量/单位/标签/备注完全一致的行，才算疑似重复。也可以在下方逐条勾选。</view>
+    <view class="strategy-note">{{dupNote}}</view>
   </view>
 
   <view class="section-head">
@@ -99,7 +112,7 @@
   <view class="import-foot">
     <button class="btn btn-ghost" bindtap="toggleMapping">字段映射</button>
     <button class="btn btn-primary" bindtap="onCommit" disabled="{{committing}}">
-      {{committing ? '正在导入…' : '确认导入'}}
+      {{committing ? '正在导入…' : commitLabel}}
     </button>
   </view>
 </view>

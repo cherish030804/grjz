@@ -434,6 +434,29 @@ function deleteBook(bookId) {
   return true
 }
 
+/** 清空内存缓存：删除目录后必须调用，否则页面还会读到旧数据 */
+function resetCache() {
+  cache.manifest = null
+  cache.settings = null
+  cache.books = null
+  cache.colls = {}
+  cache.versions = {}
+}
+
+/**
+ * 清除本应用在本机的全部数据：账本数据、备份、导出、导入报告、临时文件。
+ * 调用方必须已完成多重确认；这里刻意不做任何快照——留快照就等于没清干净。
+ * 返回被清掉的文件数与字节数，用于给用户一个明确的结果。
+ */
+function wipeAll(measure) {
+  const before = measure ? measure() : null
+  fsu.removeDir(paths.ROOT)
+  resetCache()
+  // 重新建空目录结构，避免下一次写入时到处 mkdir
+  ensureStructure()
+  return before || { files: 0, size: 0 }
+}
+
 /* ------------------------------------------------------------------ */
 /* 按账本隔离的集合                                                    */
 /* ------------------------------------------------------------------ */
@@ -521,6 +544,8 @@ module.exports = {
   archiveBook,
   restoreBook,
   deleteBook,
+  resetCache,
+  wipeAll,
   readColl,
   saveColl,
   ensureBookDir,

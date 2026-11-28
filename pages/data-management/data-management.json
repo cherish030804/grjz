@@ -1,0 +1,9 @@
+{
+  "navigationBarTitleText": "数据管理",
+  "navigationBarBackgroundColor": "#ffffff",
+  "navigationBarTextStyle": "black",
+  "backgroundColor": "#ffffff",
+  "usingComponents": {
+    "note": "/components/note/note"
+  }
+}

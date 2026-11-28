@@ -54,6 +54,18 @@ const RECORD_HELP = [
   ['注意事项', '不同单位的数量不会相加，导出与统计都按单位分别汇总。']
 ]
 
+/**
+ * 数量单元格：统一成数字。
+ * 账本里正常是数字，但历史导入 / 示例数据可能存成字符串 '12'，
+ * 直接按数字写会把它们当成空值导出成空白列。
+ */
+function qtyCell(v) {
+  if (typeof v === 'number') return isFinite(v) ? v : ''
+  if (v === null || v === undefined || v === '') return ''
+  const n = Number(String(v).trim())
+  return isFinite(n) ? n : ''
+}
+
 function recordRows(records) {
   const rows = [RECORD_HEADER]
   for (let i = 0; i < records.length; i++) {
@@ -64,7 +76,7 @@ function recordRows(records) {
       r.workTime || '',
       r.employeeName || '',
       r.projectName || '',
-      typeof r.quantity === 'number' && isFinite(r.quantity) ? r.quantity : '',
+      qtyCell(r.quantity),
       r.unitName || '',
       r.workTypeName || '',
       r.remark || ''
@@ -145,7 +157,6 @@ function exportProjects(bookId, tag) {
 /* ------------------------------------------------------------------ */
 
 const DIM_LABEL = {
-  overview: '标签',
   employee: '员工',
   project: '项目',
   date: '日期',
@@ -153,16 +164,55 @@ const DIM_LABEL = {
   workType: '标签'
 }
 
-function exportStatistics(result, filters, filterText) {
+/* 明细表：把筛选命中的记录按记录页同样的顺序摊平，方便对着汇总数字核对每一笔 */
+const DETAIL_SHEET = '记录明细'
+const DETAIL_HEADER = [
+  '序号', '工作日期', '工作时间', '员工姓名', '项目名称',
+  '工作数量', '单位', '标签', '备注', '记录ID'
+]
+const DETAIL_WIDTHS = [8, 12, 10, 12, 20, 10, 8, 12, 26, 30]
+
+function detailRows(records) {
+  const rows = [DETAIL_HEADER]
+  const list = records || []
+  for (let i = 0; i < list.length; i++) {
+    const r = list[i]
+    rows.push([
+      i + 1,
+      r.workDate || '',
+      r.workTime || '',
+      r.employeeName || '',
+      r.projectName || '',
+      qtyCell(r.quantity),
+      r.unitName || '',
+      r.workTypeName || '',
+      r.remark || '',
+      r.id || ''
+    ])
+  }
+  return rows
+}
+
+/**
+ * 统计导出：一张工作簿里同时给出「汇总」与「明细」
+ * @param {object} result statsService.compute 的结果
+ * @param {object} filters 当前筛选条件
+ * @param {string} filterText 筛选说明文案
+ * @param {Array} records 筛选命中的原始记录（顺序与记录页一致）
+ */
+function exportStatistics(result, filters, filterText, records) {
   const dim = DIM_LABEL[result.dimension] || '分类'
-  const rows = [['统计维度', '分类', '记录数', '单位', '数量', '日期范围']]
+  const rows = [['统计维度', '分类', '记录数', '占比', '单位', '数量', '日期范围']]
   const groups = result.groups || []
 
   for (let i = 0; i < groups.length; i++) {
     const g = groups[i]
     const units = g.units && g.units.length ? g.units : [{ unitName: '', qtyText: '' }]
     for (let j = 0; j < units.length; j++) {
-      rows.push([dim, g.name, g.count, units[j].unitName, units[j].qtyText, g.rangeText])
+      rows.push([
+        dim, g.name, g.count, g.showPct ? g.pctText : '',
+        units[j].unitName, units[j].qtyText, g.rangeText
+      ])
     }
   }
 
@@ -173,7 +223,7 @@ function exportStatistics(result, filters, filterText) {
     : ''
   if (totalUnits.length) {
     for (let k = 0; k < totalUnits.length; k++) {
-      rows.push(['合计', '全部', result.totalCount, totalUnits[k].unitName, totalUnits[k].qtyText, totalRange])
+      rows.push(['合计', '全部', result.totalCount, '100%', totalUnits[k].unitName, totalUnits[k].qtyText, totalRange])
     }
   }
 
@@ -181,31 +231,73 @@ function exportStatistics(result, filters, filterText) {
     ? (filters.dateFrom || '不限') + ' 至 ' + (filters.dateTo || '不限')
     : '全部数据')
 
+  const detail = records || []
   const info = [
     ['项目', '内容'],
     ['统计维度', dim],
     ['筛选条件', condText],
     ['记录条数', String(result.totalCount)],
+    ['明细条数', String(detail.length)],
     ['覆盖天数', String(result.activeDays || 0)],
     ['员工数', String(result.distinctEmployees || 0)],
     ['项目数', String(result.distinctProjects || 0)],
     ['单位数', String(result.distinctUnits || 0)],
     ['导出时间', dateUtil.nowStamp()],
-    ['说明', '不同单位的数量不会相加，因此合计行按单位分行列出。']
+    ['表格说明', '「统计结果」是按当前维度的汇总；「记录明细」是这些数字对应的原始记录，顺序与记录页一致。'],
+    ['注意事项', '不同单位的数量不会相加，因此合计行按单位分行列出。']
   ]
 
   const bytes = buildXlsx([
-    { name: '统计明细', rows: rows, headerRows: 1, colWidths: [12, 26, 10, 10, 14, 22] },
+    { name: '统计结果', rows: rows, headerRows: 1, colWidths: [12, 26, 10, 10, 10, 14, 22] },
+    { name: DETAIL_SHEET, rows: detailRows(detail), headerRows: 1, colWidths: DETAIL_WIDTHS },
     { name: '筛选说明', rows: info, headerRows: 1, colWidths: [14, 70] }
   ])
   return writeExportFile('statistics-' + dateUtil.fileStamp() + '.xlsx', bytes)
 }
 
+/* ------------------------------------------------------------------ */
+/* CSV（备用格式）                                                     */
+/* ------------------------------------------------------------------ */
+
+function csvCell(v) {
+  const s = String(v === undefined || v === null ? '' : v)
+  if (/[",\r\n]/.test(s)) return '"' + s.replace(/"/g, '""') + '"'
+  return s
+}
+
+/** 二维数组 -> CSV 文本（带 BOM，Excel 打开中文不乱码） */
+function toCsv(rows) {
+  const lines = []
+  for (let i = 0; i < rows.length; i++) {
+    const cells = []
+    for (let j = 0; j < rows[i].length; j++) cells.push(csvCell(rows[i][j]))
+    lines.push(cells.join(','))
+  }
+  return '\ufeff' + lines.join('\r\n')
+}
+
+/**
+ * 工作记录 CSV：给「Excel 打不开 / 只想导一份纯文本」的场景兜底。
+ * 只导出记录本身，不含关联表，因此不能替代备份。
+ */
+function exportRecordsCsv(bookId, records, tag) {
+  const text = toCsv(recordRows(records))
+  const name = 'work-records-' + (tag || dateUtil.fileStamp()) + '.csv'
+  const filePath = paths.exportFile(name)
+  fsu.writeText(filePath, text)
+  return { fileName: name, filePath: filePath, size: fsu.fileSize(filePath) }
+}
+
 module.exports = {
   RECORD_SHEET,
   RECORD_HEADER,
+  DETAIL_SHEET,
+  DETAIL_HEADER,
   recordRows,
+  detailRows,
+  toCsv,
   exportRecords,
+  exportRecordsCsv,
   exportEmployees,
   exportProjects,
   exportStatistics

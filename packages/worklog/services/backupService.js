@@ -4,6 +4,7 @@ const fsu = require('../storage/fsutil')
 const schema = require('../storage/schema')
 const dateUtil = require('../utils/date')
 const { uid } = require('../utils/id')
+const backupExcel = require('./backupExcel')
 
 function deepCopy(o) {
   return JSON.parse(JSON.stringify(o))
@@ -71,6 +72,36 @@ function buildBackup(scope, bookId) {
   return out
 }
 
+/**
+ * 默认备份格式：Excel 工作簿。
+ * 用户手里能直接打开核对，恢复时也走同一套校验，比 JSON 更不容易「备份了却打不开」。
+ */
+function exportBackupExcel(scope, bookId) {
+  const backup = buildBackup(scope, bookId)
+  const bytes = backupExcel.toBytes(backup)
+  const fileName = 'gongliangben-backup-' + dateUtil.fileStamp() + '.xlsx'
+  const filePath = paths.backupFile(fileName)
+
+  fsu.writeBinary(filePath, bytes)
+
+  // 写回校验：能重新解析出账本才算备份成功
+  const check = backupExcel.fromWorkbook(fsu.readBinary(filePath))
+  if (!check.books || !check.books.length) {
+    throw new Error('备份文件写入校验失败')
+  }
+
+  db.updateSettings({ lastBackupAt: Date.now() })
+
+  return {
+    fileName: fileName,
+    filePath: filePath,
+    size: fsu.fileSize(filePath),
+    counts: summaryOf(backup),
+    format: 'xlsx'
+  }
+}
+
+/** JSON 完整备份：字段一个不丢，作为备用格式保留 */
 function exportBackup(scope, bookId) {
   const backup = buildBackup(scope, bookId)
   const fileName = 'gongliangben-backup-' + dateUtil.fileStamp() + '.json'
@@ -89,7 +120,8 @@ function exportBackup(scope, bookId) {
     fileName: fileName,
     filePath: filePath,
     size: fsu.fileSize(filePath),
-    counts: summaryOf(backup)
+    counts: summaryOf(backup),
+    format: 'json'
   }
 }
 
@@ -117,7 +149,7 @@ function prune(prefix, keep) {
 
 function listBackups() {
   const files = fsu.listFilesWithStat(paths.backupsDir).filter(function (f) {
-    return f.isFile && /\.json$/.test(f.name)
+    return f.isFile && /\.(json|xlsx)$/i.test(f.name)
   })
   files.sort(function (a, b) {
     return a.name < b.name ? 1 : -1
@@ -127,9 +159,46 @@ function listBackups() {
       name: f.name,
       path: f.path,
       size: f.size,
-      sizeText: fsu.sizeText(f.size)
+      sizeText: fsu.sizeText(f.size),
+      format: /\.xlsx$/i.test(f.name) ? 'xlsx' : 'json'
     }
   })
+}
+
+/**
+ * 读一个备份文件（本地备份列表 / 手动选择文件都走这里）
+ * @param {string} filePath 本地路径
+ * @param {string} name 文件名，用于判断格式
+ */
+function readBackupAt(filePath, name) {
+  const fileName = name || filePath || ''
+  if (/\.xlsx$/i.test(fileName)) {
+    return backupExcel.fromWorkbook(fsu.readBinary(filePath))
+  }
+  return fsu.readJSONOr(filePath, null)
+}
+
+/**
+ * 把用户选中的文件解析成备份对象
+ * @param {object} file { name, text, bytes }
+ * @returns {{ backup: object, format: string }}
+ */
+function parseBackupFile(file) {
+  const name = String((file && file.name) || '')
+  if (/\.xlsx$/i.test(name)) {
+    if (!file.bytes) throw new Error('文件内容为空，请重新选择')
+    return { backup: backupExcel.fromWorkbook(file.bytes), format: 'xlsx' }
+  }
+  if (/\.json$/i.test(name) || /\.txt$/i.test(name)) {
+    let obj
+    try {
+      obj = JSON.parse(file.text)
+    } catch (e) {
+      throw new Error('文件不是有效的 JSON 备份')
+    }
+    return { backup: obj, format: 'json' }
+  }
+  throw new Error('只支持 .xlsx 或 .json 备份文件')
 }
 
 /* ------------------------------------------------------------------ */
@@ -570,8 +639,11 @@ function restoreBackup(backup, options) {
 module.exports = {
   buildBackup,
   exportBackup,
+  exportBackupExcel,
   createSnapshot,
   listBackups,
+  readBackupAt,
+  parseBackupFile,
   validateBackup,
   restoreBackup,
   summaryOf

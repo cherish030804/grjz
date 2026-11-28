@@ -6,6 +6,11 @@
  *   2. 表里带「记录ID」但账本中不存在 → 作为新记录写入，并沿用该 ID；
  *   3. 记录ID 为空 → 按内容判重，内容相同视为重复，避免重复导入；
  *   4. 日期/员工/项目/数量/单位缺失或非法 → 该行标为错误，不写入。
+ *
+ * 两种落点（mode）：
+ *   merge   添加到当前账本：按上面 1—4 的规则合并，已有 ID 覆盖、没有的新增；
+ *   newBook 新建账本：按表格数据另建一个账本，当前账本一条都不动。
+ *           此时不与当前账本比对（全部按新增处理），基础资料在新账本里重建。
  */
 
 const employeeRepo = require('../repositories/employeeRepo')
@@ -186,8 +191,11 @@ function rowIsBlank(cells, mapping) {
  * @param {string} bookId
  * @param {Array<Array>} table 整张表（第 0 行为表头）
  * @param {object} mapping { fieldKey: columnIndex }
+ * @param {object} [opts] { mode: 'merge' | 'newBook' }
  */
-function analyze(bookId, table, mapping) {
+function analyze(bookId, table, mapping, opts) {
+  const mode = (opts && opts.mode) === 'newBook' ? 'newBook' : 'merge'
+  const isNewBook = mode === 'newBook'
   const settings = settingsOf(bookId)
   const header = table[0] || []
   const body = table.slice(1)
@@ -206,8 +214,9 @@ function analyze(bookId, table, mapping) {
   const typeByName = {}
   for (let i = 0; i < types.length; i++) typeByName[normHeader(types[i].name)] = types[i]
 
-  // 按 ID 索引全部记录（含回收站），用于覆盖判断
-  const allRecords = recordRepo.listAll(bookId)
+  // 按 ID 索引全部记录（含回收站），用于覆盖判断。
+  // 新建账本时不与当前账本比对：账本是空的，所有行都是新增。
+  const allRecords = isNewBook ? [] : recordRepo.listAll(bookId)
   const byId = {}
   const existingKeys = {}
   for (let i = 0; i < allRecords.length; i++) {
@@ -299,11 +308,11 @@ function analyze(bookId, table, mapping) {
 
     const typeName = String(cell('work_type') || '').trim()
 
-    /* 实体匹配 */
-    const employee = empName ? empByName[normHeader(empName)] : null
-    const project = projName ? projByName[normHeader(projName)] : null
-    const unit = unitName ? unitByName[normHeader(unitName)] : null
-    const workType = typeName ? typeByName[normHeader(typeName)] : null
+    /* 实体匹配（新建账本时一律视为新资料，由 commit 在新账本里重建） */
+    const employee = (!isNewBook && empName) ? empByName[normHeader(empName)] : null
+    const project = (!isNewBook && projName) ? projByName[normHeader(projName)] : null
+    const unit = (!isNewBook && unitName) ? unitByName[normHeader(unitName)] : null
+    const workType = (!isNewBook && typeName) ? typeByName[normHeader(typeName)] : null
 
     if (empName && !employee) {
       newEmployees[empName] = true
@@ -398,6 +407,7 @@ function analyze(bookId, table, mapping) {
   return {
     header: header,
     mapping: mapping,
+    mode: mode,
     total: total,
     blankRows: blankCount,
     rows: rows,
@@ -567,6 +577,60 @@ function commit(bookId, analysis) {
 }
 
 /* ------------------------------------------------------------------ */
+/* 新建账本导入                                                        */
+/* ------------------------------------------------------------------ */
+
+/** 同名账本自动加序号，避免出现两个一模一样的名字 */
+function uniqueBookName(name) {
+  const base = String(name || '').trim() || '导入的账本'
+  const exists = db.listBooks({ includeArchived: true })
+  const taken = {}
+  for (let i = 0; i < exists.length; i++) taken[exists[i].name] = true
+  if (!taken[base]) return base
+  let n = 2
+  while (taken[base + '（' + n + '）']) n++
+  return base + '（' + n + '）'
+}
+
+/**
+ * 按表格数据新建一个账本并写入，当前账本一条都不动。
+ * analysis 必须是 mode='newBook' 的分析结果：基础资料 id 为空，由 commit 在新账本里重建。
+ *
+ * @param {object} analysis
+ * @param {object} opts { name, fileName, settings }
+ * @returns {{book: object, result: object}}
+ */
+function commitToNewBook(analysis, opts) {
+  const o = opts || {}
+  if (!analysis || analysis.mode !== 'newBook') {
+    throw new Error('导入方式已变更，请重新校验后再试')
+  }
+  const included = analysis.rows.filter(function (r) {
+    return r.include && r.status !== 'error'
+  })
+  if (included.length === 0) throw new Error('没有需要导入的数据')
+
+  const book = db.createBook({
+    name: uniqueBookName(o.name),
+    description: '从 Excel「' + (o.fileName || '未命名文件') + '」导入',
+    settings: o.settings || null
+  })
+
+  try {
+    const result = commit(book.id, analysis)
+    return { book: book, result: result }
+  } catch (e) {
+    // 写入失败就把刚建的账本删掉，不留下空壳账本
+    try {
+      db.deleteBook(book.id)
+    } catch (e2) {
+      // 删除失败不影响向上抛原始错误
+    }
+    throw e
+  }
+}
+
+/* ------------------------------------------------------------------ */
 /* 报告                                                                */
 /* ------------------------------------------------------------------ */
 
@@ -621,6 +685,8 @@ module.exports = {
   autoMap,
   analyze,
   commit,
+  commitToNewBook,
+  uniqueBookName,
   buildReport,
   readTable: xlsxReader.readTable
 }

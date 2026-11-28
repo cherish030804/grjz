@@ -2,6 +2,7 @@ const session = require('../../services/session')
 const db = require('../../storage/db')
 const schema = require('../../storage/schema')
 const ui = require('../../utils/ui')
+const LOG = require('../../../../utils/op-log')
 
 Page({
   data: {
@@ -75,6 +76,7 @@ Page({
           color: this.data.color
         })
         session.refresh()
+        LOG.add(LOG.KEY_WORKLOG, '修改账本信息', name)
       } else {
         const book = db.createBook({
           name: name,
@@ -82,6 +84,7 @@ Page({
           color: this.data.color
         })
         session.switchBook(book.id)
+        LOG.add(LOG.KEY_WORKLOG, '新建账本', book.name)
       }
       ui.toastOk('已保存')
       setTimeout(function () {

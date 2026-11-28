@@ -18,5 +18,5 @@
 .fab:active { transform: scale(0.985); opacity: 0.9; }
 .page-tail { height: calc(180rpx + env(safe-area-inset-bottom)); }
 .sheet-foot-actions { display: flex; flex-direction: row; align-items: center; }
-.del-btn { width: 140rpx; color: var(--warn); border-color: var(--warn); margin-right: 12rpx; }
+.del-btn { flex: 1 1 0; width: auto; color: var(--warn); border-color: var(--warn); }
 .sheet-foot-actions .btn-primary { width: auto; }

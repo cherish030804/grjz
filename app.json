@@ -17,7 +17,9 @@
     "pages/rules/rules",
     "pages/recurring/recurring",
     "pages/transfer/transfer",
-    "pages/guide/guide"
+    "pages/guide/guide",
+    "pages/op-log/op-log",
+    "pages/data-management/data-management"
   ],
   "window": {
     "navigationBarTitleText": "简易分厘记账",
@@ -90,7 +92,9 @@
         "pages/data-management/data-management",
         "pages/import-preview/import-preview",
         "pages/settings/settings",
-        "pages/recycle-bin/recycle-bin"
+        "pages/recycle-bin/recycle-bin",
+        "pages/op-log/op-log",
+        "pages/guide/guide"
       ]
     }
   ]

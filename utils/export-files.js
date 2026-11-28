@@ -4,10 +4,16 @@
 // OCR 截图等文件，误删会让「撤销上一步」失效。
 const H = require('./health');
 
-// 与 pages/mine/mine.js（分厘账单_*.xlsx）、pages/health/health.js（分厘账本_*.txt）保持一致。
+// 与 pages/data-management（分厘账单_*.xlsx / 分厘备份_*）、pages/health（分厘账本_*.txt）
+// 保持一致。分厘备份_ 是完整备份（Excel / JSON），同样由本小程序生成，可一起清理。
 const PATTERNS = [
   { prefix: '分厘账单_', suffix: '.xlsx', kind: 'Excel 账单' },
+  // 「导出为 CSV」生成的是 分厘账单_全部_yyyyMMdd.csv：漏了这一条，它既不会出现在
+  // 占用面板里，也永远清不掉（只能靠清除全部数据，而那边也按同一份白名单删）。
+  { prefix: '分厘账单_', suffix: '.csv', kind: 'CSV 账单' },
   { prefix: '分厘账本_', suffix: '.txt', kind: '纯文本账本' },
+  { prefix: '分厘备份_', suffix: '.xlsx', kind: 'Excel 完整备份' },
+  { prefix: '分厘备份_', suffix: '.json', kind: 'JSON 完整备份' },
 ];
 
 function kindOf(name) {

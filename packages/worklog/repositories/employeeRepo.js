@@ -1,5 +1,6 @@
 const h = require('./helpers')
 const db = h.db
+const LOG = require('../../../utils/op-log')
 
 const COLL = 'employees'
 
@@ -58,6 +59,7 @@ function create(bookId, data) {
   }
   all.push(item)
   db.saveColl(bookId, COLL, all)
+  LOG.add(LOG.KEY_WORKLOG, '新增员工', name)
   return item
 }
 
@@ -81,6 +83,7 @@ function update(bookId, id, patch) {
 
   target.updatedAt = h.now()
   db.saveColl(bookId, COLL, all)
+  LOG.add(LOG.KEY_WORKLOG, '修改员工', target.name)
   return target
 }
 
@@ -92,6 +95,7 @@ function setStatus(bookId, id, status) {
     all[i].archivedAt = status === 'archived' ? h.now() : null
     all[i].updatedAt = h.now()
     db.saveColl(bookId, COLL, all)
+    LOG.add(LOG.KEY_WORKLOG, status === 'archived' ? '停用员工' : '启用员工', all[i].name)
     return all[i]
   }
   throw new Error('员工不存在')
@@ -110,11 +114,15 @@ function remove(bookId, id) {
     throw new Error('该员工已有工作记录，只能停用，不能删除')
   }
   const all = db.readColl(bookId, COLL)
+  const target = all.filter(function (e) {
+    return e.id === id
+  })[0]
   const next = all.filter(function (e) {
     return e.id !== id
   })
   if (next.length === all.length) throw new Error('员工不存在')
   db.saveColl(bookId, COLL, next)
+  LOG.add(LOG.KEY_WORKLOG, '删除员工', target ? target.name : '')
   return true
 }
 

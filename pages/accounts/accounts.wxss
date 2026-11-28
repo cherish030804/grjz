@@ -13,6 +13,6 @@
 .page-tail { height: calc(180rpx + env(safe-area-inset-bottom)); }
 .picker-face { display: flex; align-items: center; }
 .sheet-foot-actions { display: flex; flex-direction: row; align-items: center; }
-.del-btn { width: 140rpx; color: var(--warn); border-color: var(--warn); margin-right: 12rpx; }
-.def-btn { width: 180rpx; margin-right: 12rpx; }
+.del-btn { flex: 1 1 0; width: auto; color: var(--warn); border-color: var(--warn); }
+.def-btn { flex: 1 1 0; width: auto; margin-right: 0; }
 .sheet-foot-actions .btn-primary { width: auto; }

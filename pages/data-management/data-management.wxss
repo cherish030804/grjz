@@ -1,0 +1,187 @@
+/* 数据管理页：版式对齐工量本 packages/worklog/pages/data-management，
+   只把配色换成简账本的变量，结构（hero + section-head + card-flat + dm-row）保持一致。 */
+
+.dm-page .wrap { padding-bottom: calc(40rpx + env(safe-area-inset-bottom)); }
+.safe-bottom { height: calc(40rpx + env(safe-area-inset-bottom)); }
+
+/* 分组标题在页面里要自己撑开上下间距（app.wxss 只给了 margin-bottom） */
+.dm-page .section-head { margin: 40rpx 0 20rpx; }
+.section-action { font-size: 24rpx; color: var(--muted); padding-left: 16rpx; }
+.card-flat { padding: 8rpx var(--s3); }
+.btn-ghost { background: transparent; color: var(--ink); border: 1rpx solid var(--line-strong); border-radius: var(--r-sm); }
+
+.hero {
+  margin-top: var(--s3);
+  background: var(--deep);
+  color: #ffffff;
+  border-color: transparent;
+  box-shadow: 0 10rpx 30rpx rgba(47, 72, 88, 0.2);
+}
+.hero-title { font-size: 32rpx; font-weight: 600; }
+.hero-sub { font-size: 24rpx; color: rgba(255, 255, 255, 0.7); margin-top: 8rpx; }
+.hero-actions { display: flex; gap: 16rpx; margin-top: 28rpx; }
+/* 全局 .btn-primary / .btn-secondary 是 width:100% 的单列按钮，并排时必须收回 flex-basis */
+.hero-actions .btn,
+.hero-actions button { flex: 1 1 0; width: auto; height: 80rpx; font-size: 28rpx; }
+.hero-actions .btn-primary { background: #ffffff; color: var(--deep); }
+.hero-actions .btn-ghost {
+  background: rgba(255, 255, 255, 0.12);
+  border: 1rpx solid rgba(255, 255, 255, 0.3);
+  color: #ffffff;
+  border-radius: var(--r-btn);
+  display: flex; align-items: center; justify-content: center;
+  font-weight: 600;
+}
+.hero-note { font-size: 20rpx; color: rgba(255, 255, 255, 0.6); line-height: 1.7; margin-top: 24rpx; }
+
+/* ---------- 行式入口 ---------- */
+.dm-row {
+  display: flex;
+  align-items: center;
+  padding: 24rpx 0;
+  border-bottom: 1rpx solid var(--line-soft);
+}
+.dm-row:last-child { border-bottom: none; }
+.dm-row:active { opacity: 0.66; }
+
+.dm-icon {
+  width: 64rpx; height: 64rpx; flex: none;
+  border-radius: 18rpx;
+  background: var(--surface);
+  color: var(--deep);
+  font-size: 24rpx;
+  display: flex; align-items: center; justify-content: center;
+  margin-right: 20rpx;
+}
+.dm-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.dm-title { font-size: 28rpx; color: var(--ink); }
+.dm-name { font-size: 24rpx; color: var(--deep); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.dm-sub { font-size: 20rpx; color: var(--muted); margin-top: 6rpx; line-height: 1.5; }
+.dm-arrow { font-size: 32rpx; color: var(--faint); margin-left: 12rpx; flex: none; }
+.dm-empty { font-size: 24rpx; color: var(--muted); display: block; text-align: center; padding: 8rpx 0; }
+.dm-note { font-size: 20rpx; color: var(--faint); line-height: 1.8; padding: 32rpx 8rpx 0; }
+
+/* 危险操作：颜色与常规行区分开，避免顺手点 */
+.dm-icon-danger { background: #fdeeeb; color: #cf4327; }
+.dm-title-danger { color: #cf4327; }
+
+/* ---------- 导出账单：时间段 chip + 笔数摘要 ---------- */
+.range-wrap { display: flex; flex-direction: row; flex-wrap: wrap; }
+.range-chip { margin: 0 16rpx 16rpx 0; min-height: 64rpx; padding: 0 26rpx; font-size: 26rpx; }
+.export-summary { display: flex; flex-direction: row; align-items: baseline; padding: 10rpx 0 6rpx; }
+.export-num { font-size: 52rpx; font-weight: 600; }
+.export-unit { font-size: 24rpx; color: var(--muted); margin-left: 10rpx; }
+.export-range { font-size: 24rpx; color: var(--faint); margin-left: auto; }
+/* 0 笔时给明路，不再留一个点了没反应的灰按钮 */
+.export-empty { margin-top: 16rpx; padding: 20rpx; background: var(--surface); border-radius: var(--r-sm); }
+.export-all-chip { display: inline-flex; min-height: 72rpx; margin: 16rpx 16rpx 0 0; }
+.export-file { font-size: 24rpx; color: var(--muted); margin-bottom: 12rpx; }
+.export-open { margin-top: 16rpx; }
+
+.field-gap { margin-top: 36rpx; }
+.field-tip { font-size: 24rpx; color: var(--faint); margin-left: 12rpx; }
+.export-group-head { display: flex; flex-direction: row; align-items: baseline; margin: 24rpx 0 12rpx; }
+.export-group-title { font-size: 24rpx; font-weight: 600; color: var(--muted); }
+.export-group-empty { font-size: 24rpx; color: var(--faint); }
+.tag-chip.is-disabled { opacity: 0.38; }
+.export-filter-entry {
+  display: flex; flex-direction: row; align-items: center;
+  min-height: 96rpx; margin-top: 24rpx; padding: 0 20rpx;
+  background: var(--surface); border-radius: var(--r-sm);
+}
+.export-filter-entry:active { opacity: 0.7; }
+.export-filter-title { font-size: 28rpx; font-weight: 600; flex-shrink: 0; }
+.export-filter-state { flex: 1; min-width: 0; margin-left: 16rpx; font-size: 24rpx; color: var(--muted); }
+.export-filter-caret { flex-shrink: 0; margin-left: 12rpx; font-size: 24rpx; color: var(--accent-deep); }
+.export-filter-summary { margin-top: 12rpx; font-size: 24rpx; color: var(--muted); line-height: 1.6; }
+.export-date-row, .export-amount-row { display: flex; flex-direction: row; align-items: center; margin-top: 16rpx; }
+.export-date-pick { padding: 14rpx 18rpx; background: var(--surface); border-radius: var(--r-sm); font-size: 26rpx; }
+.export-tilde { margin: 0 16rpx; color: var(--muted); font-size: 24rpx; }
+.export-quick-row { margin-top: 16rpx; }
+.export-quick-chip { font-size: 24rpx; }
+.export-note-box {
+  height: 72rpx; margin-top: 16rpx; padding: 0 16rpx;
+  background: var(--surface); border-radius: var(--r-sm);
+  display: flex; flex-direction: row; align-items: center;
+}
+.export-search-glyph { font-size: 30rpx; color: var(--faint); margin-right: 12rpx; }
+.export-note-input { flex: 1; min-width: 0; height: 72rpx; font-size: 24rpx; }
+.export-note-clear { color: var(--faint); font-size: 32rpx; padding-left: 12rpx; }
+.export-amount-input {
+  flex: 1; min-width: 0; height: 72rpx; padding: 0 16rpx;
+  background: var(--surface); border-radius: var(--r-sm); font-size: 24rpx;
+}
+.export-reset {
+  display: flex; align-items: center; justify-content: center;
+  min-height: 80rpx; margin-top: 24rpx;
+  border: 1rpx solid var(--line-strong); border-radius: var(--r-sm);
+  color: var(--muted); font-size: 26rpx;
+}
+.export-reset:active { opacity: 0.7; }
+.export-foot-summary { margin-bottom: 8rpx; }
+.export-foot-note { display: block; font-size: 24rpx; color: var(--muted); line-height: 1.6; }
+.export-done-filter {
+  margin-top: 16rpx; padding: 16rpx; border-radius: var(--r-sm);
+  background: var(--surface); font-size: 24rpx; color: var(--muted); line-height: 1.6;
+}
+
+/* ---------- 导入预览 ---------- */
+.import-file { font-size: 24rpx; color: var(--muted); margin-bottom: 20rpx; }
+.import-stats { display: flex; flex-direction: row; background: var(--surface); border-radius: var(--r-sm); padding: 22rpx 0; }
+.import-stat { flex: 1; display: flex; flex-direction: column; align-items: center; }
+.import-num { font-size: 40rpx; font-weight: 600; }
+.import-key { font-size: 24rpx; color: var(--muted); margin-top: 6rpx; }
+.import-line { font-size: 24rpx; color: var(--muted); margin-top: 16rpx; }
+.import-line.warn { color: var(--warn); }
+/* 导入方式：合并 / 新建账本，选中后整段文案跟着换，落点必须一眼看清 */
+.import-mode { margin-top: 16rpx; }
+.import-mode-note { display: block; margin-top: 12rpx; line-height: 1.6; }
+.import-book { margin-top: 20rpx; }
+.import-book-input {
+  height: 80rpx; margin-top: 12rpx; padding: 0 20rpx;
+  background: var(--surface); border-radius: var(--r-sm); font-size: 26rpx;
+}
+.import-target {
+  margin-top: 20rpx; padding: 16rpx; border-radius: var(--r-sm);
+  background: var(--surface-3); color: var(--deep); font-weight: 500;
+}
+.import-dup-mode { margin-top: 20rpx; padding: var(--s2); background: var(--surface-3); border: 1rpx solid var(--line-soft); border-radius: var(--r-sm); }
+.import-dup-mode > .small { display: block; margin-bottom: 10rpx; }
+.import-dup-mode .segment { margin-bottom: 10rpx; }
+.import-dup-mode .tiny { display: block; line-height: 1.6; }
+.import-dup-toggle { margin-top: 18rpx; min-height: 72rpx; display: flex; align-items: center; font-size: 24rpx; font-weight: 600; color: var(--accent-deep); }
+.import-dup-toggle:active { opacity: 0.72; }
+.import-dup-list { margin-top: 8rpx; padding: 12rpx 16rpx; background: var(--surface-3); border-radius: var(--r-sm); }
+.import-dup-row { font-size: 24rpx; color: var(--muted); line-height: 1.8; word-break: break-all; }
+.import-commit { margin: var(--s4) 0 var(--s5); }
+
+/* 中文账单列映射预览向导 */
+.import-wizard { background: var(--surface-3); border: 1rpx solid var(--line-soft); border-radius: var(--r-sm); padding: var(--s2); margin: var(--s2) 0 var(--s3); }
+.import-map { font-size: 24rpx; color: var(--deep); line-height: 1.7; margin-top: 8rpx; word-break: break-all; }
+
+/* ---------- 本地文件占用弹层 ---------- */
+.us-root { background: var(--surface); border-radius: 16rpx; padding: 20rpx 24rpx; margin-bottom: 24rpx; }
+.us-root-label { display: block; font-size: 22rpx; color: var(--muted); }
+.us-root-path { display: block; font-size: 24rpx; color: var(--ink); line-height: 1.5; word-break: break-all; margin-top: 6rpx; }
+.us-root-hint { display: block; font-size: 20rpx; color: var(--faint); margin-top: 6rpx; }
+.us-total { display: flex; align-items: baseline; gap: 16rpx; margin-bottom: 24rpx; }
+.us-total-num { font-size: 44rpx; font-weight: 600; color: var(--deep); }
+.us-total-label { font-size: 22rpx; color: var(--muted); }
+.us-row { padding: 20rpx 0; border-top: 1rpx solid var(--line-soft); }
+.us-row-head { display: flex; align-items: baseline; justify-content: space-between; }
+.us-label { font-size: 28rpx; color: var(--ink); }
+.us-size { font-size: 26rpx; color: var(--deep); font-weight: 600; }
+.us-bar { height: 8rpx; border-radius: 8rpx; background: var(--line-soft); overflow: hidden; margin: 12rpx 0 10rpx; }
+.us-bar-in { height: 100%; border-radius: 8rpx; background: var(--deep); min-width: 4rpx; }
+.us-row-foot { display: flex; align-items: baseline; justify-content: space-between; gap: 16rpx; }
+.us-desc { font-size: 20rpx; color: var(--muted); flex: 1; min-width: 0; }
+.us-files { font-size: 20rpx; color: var(--faint); flex: none; }
+.us-path { flex: 1; min-width: 0; font-size: 20rpx; color: var(--faint); word-break: break-all; }
+.us-row-bottom { display: flex; align-items: flex-start; gap: 16rpx; margin-top: 6rpx; }
+/* 每行右侧的删除入口：红色文字按钮，点一次要过二次确认才会真删 */
+.us-del {
+  flex: none; font-size: 22rpx; font-weight: 600; color: #CF4327;
+  padding: 6rpx 0 6rpx 16rpx; line-height: 1.5;
+}
+.us-del:active { opacity: 0.6; }
+.us-note { font-size: 20rpx; color: var(--muted); line-height: 1.7; padding: 24rpx 0 8rpx; }

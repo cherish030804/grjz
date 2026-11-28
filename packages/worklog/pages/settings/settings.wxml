@@ -108,7 +108,7 @@
     <view class="dm-row" bindtap="onAbout">
       <view class="dm-main">
         <text class="dm-title">关于工量本</text>
-        <text class="dm-sub">版本 {{version}} · 本地存储 · 无云端依赖</text>
+        <text class="dm-sub">本地存储 · 无云端依赖</text>
       </view>
       <text class="dm-arrow">›</text>
     </view>

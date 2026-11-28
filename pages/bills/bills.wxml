@@ -190,7 +190,7 @@
       <text class="field-label field-gap">备注<text class="field-tip">留空即不限</text></text>
       <view class="search-box note-box">
         <text class="search-glyph">⌕</text>
-        <input class="search-input" value="{{noteKeyword}}" placeholder="备注包含…" placeholder-style="color:#9ba19c" bindinput="onNoteKeyword" confirm-type="search" adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeightChange" />
+        <input class="search-input" value="{{noteKeyword}}" placeholder="备注包含…" placeholder-style="color:#9ba19c" bindinput="onNoteKeyword" bindconfirm="onSearchConfirm" confirm-type="search" adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeightChange" />
         <text class="search-clear" wx:if="{{noteKeyword}}" bindtap="clearNoteKeyword">×</text>
       </view>
     </scroll-view>
@@ -200,12 +200,15 @@
   <!-- 就地编辑：不跳首页，独立表单，改完只动这一笔 -->
   <view class="mask" wx:if="{{editSheet}}" bindtap="closeEdit"></view>
   <view class="sheet sheet-form edit-sheet" wx:if="{{editSheet}}">
-    <view class="sheet-head">
+    <!-- 取消 / 保存并排在标题栏两端：原来「保存」在右上、「取消」孤零零落在屏幕最底部，
+         手动改一笔要跨整屏去点，两个动作放在一起才顺手 -->
+    <view class="sheet-head has-cancel">
+      <text class="sheet-cancel" bindtap="closeEdit">取消</text>
       <view class="sheet-title-row">
         <text class="sheet-title">编辑这笔账单</text>
         <note title="这次修改会影响什么">
           <view class="note-para">只改这一笔，不会影响记账页正在填的内容。</view>
-          <view class="note-para">保存后可以在「管理 → 撤销上一步」还原。</view>
+          <view class="note-para">保存后可以在「管理 → 数据管理 → 撤销上一步」还原。</view>
         </note>
       </view>
       <text class="sheet-action" bindtap="saveEdit">保存</text>
@@ -216,16 +219,27 @@
           <view class="segment-item {{edit.type === 'expense' ? 'is-on' : ''}}" data-type="expense" bindtap="editSwitchType">支出</view>
           <view class="segment-item {{edit.type === 'income' ? 'is-on' : ''}}" data-type="income" bindtap="editSwitchType">收入</view>
         </view>
+        <!-- 金额改成直接输入：点一下就能用系统数字键盘改，不再需要一块占半屏的自绘键盘 -->
         <view class="edit-amount-line">
           <text class="edit-cny">¥</text>
-          <text class="edit-num num {{edit.amountStr ? '' : 'is-zero'}}">{{edit.amountStr || '0'}}</text>
+          <input class="edit-amount-input num" type="digit" value="{{edit.amountStr}}" placeholder="0.00"
+                 placeholder-style="color:#c8ccc7" maxlength="12" bindinput="editOnAmount"
+                 adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeightChange" />
+          <text class="edit-unit">元</text>
         </view>
-        <view class="edit-keys">
-          <view wx:for="{{keys}}" wx:key="*this" class="edit-key {{item === '⌫' ? 'is-fn' : ''}}" data-key="{{item}}" bindtap="editPressKey">{{item}}</view>
-        </view>
+        <view class="edit-error" wx:if="{{edit.error}}">{{edit.error}}</view>
       </view>
 
-      <text class="field-label">分类</text>
+      <!-- 备注紧跟在金额后面：弹层是全屏面板，键盘弹起会盖住下半屏，
+           原来备注在表单最底部，一点就看不到自己打的字（列表内容又不够高，滚不上来） -->
+      <text class="field-label">备注<text class="field-tip">可留空</text></text>
+      <view class="search-box note-box">
+        <input class="search-input" value="{{edit.note}}" placeholder="写点什么，方便以后找" placeholder-style="color:#9ba19c" maxlength="60"
+               bindinput="editOnNote" adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeightChange" />
+        <text class="search-clear" wx:if="{{edit.note}}" bindtap="editClearNote">×</text>
+      </view>
+
+      <text class="field-label field-gap">分类</text>
       <view class="tag-wrap">
         <view wx:for="{{edit.categories}}" wx:key="id" class="chip tag-chip {{item.selected ? 'is-on' : ''}}" data-id="{{item.id}}" bindtap="editChooseCategory">{{item.name}}</view>
       </view>
@@ -251,18 +265,8 @@
         </picker>
       </view>
 
-      <text class="field-label field-gap">备注</text>
-      <view class="search-box note-box">
-        <input class="search-input" value="{{edit.note}}" placeholder="写点什么，方便以后找" placeholder-style="color:#9ba19c" maxlength="60"
-               bindinput="editOnNote" adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeightChange" />
-        <text class="search-clear" wx:if="{{edit.note}}" bindtap="editClearNote">×</text>
-      </view>
 
-      <view class="edit-error" wx:if="{{edit.error}}">{{edit.error}}</view>
     </scroll-view>
-    <view class="sheet-foot">
-      <button class="btn-secondary" bindtap="closeEdit">取消</button>
-    </view>
   </view>
 
   <!-- 保存前的二次确认 -->

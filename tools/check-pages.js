@@ -111,6 +111,14 @@ names.forEach(function (n) {
   roots.forEach(function (s, k) {
     const until = k + 1 < roots.length ? roots[k + 1].start : w.length;
     const segment = w.slice(s.end, until);
+    // 「取消」与主操作必须待在一起：主操作在标题栏时，取消也要在标题栏。
+    // 曾经是「保存」在右上、「取消」孤零零留在屏幕最底部，中间隔着一整屏表单，
+    // 手动改一笔要跨屏去点，而且底栏贴屏幕底部，键盘一弹就被盖住。
+    const footIdx = segment.indexOf('class="sheet-foot');
+    if (segment.indexOf('sheet-action') >= 0 && footIdx >= 0 &&
+      segment.slice(footIdx).indexOf('>取消<') >= 0) {
+      console.log(n, '主操作在标题栏时「取消」不能单独留在底栏', s.cls); bad++;
+    }
     if (!/<(?:input|textarea)\b/.test(segment)) return;
     if (s.cls.split(/\s+/).indexOf('sheet-form') < 0) {
       console.log(n, '含输入框的弹层缺少 sheet-form（位置会随键盘变化）', s.cls); bad++;
@@ -118,11 +126,14 @@ names.forEach(function (n) {
     if (/style="/.test(s.attrs)) {
       console.log(n, '含输入框的弹层根节点不许绑 style', s.attrs.slice(0, 60)); bad++;
     }
-    // 1.2.4：主操作必须在标题栏。底栏在屏幕最底部，键盘一弹就被盖住，
-    // 用户得先用键盘工具条收起键盘才点得到「保存」。
+    // 1.2.4：主操作默认放标题栏。底栏在屏幕最底部，键盘一弹就被盖住。
+    // 例外：显式标了 .sheet-commit-foot 的弹层把主按钮放底栏（用户要求拇指够得着），
+    // 这类弹层必须同时保留标题栏的 × 作为出口，且输入框都在提交栏上方。
     const footAt = segment.indexOf('class="sheet-foot');
     if (footAt >= 0 && segment.slice(footAt).indexOf('btn-primary') >= 0) {
-      console.log(n, '表单弹层的主按钮不能留在底栏（键盘会盖住）', s.cls); bad++;
+      if (s.cls.split(/\s+/).indexOf('sheet-commit-foot') < 0) {
+        console.log(n, '表单弹层的主按钮不能留在底栏（键盘会盖住）', s.cls); bad++;
+      }
     }
     if (segment.indexOf('sheet-action') < 0 && segment.indexOf('sheet-close') < 0) {
       console.log(n, '表单弹层标题栏缺少主操作 / 关闭入口', s.cls); bad++;
@@ -248,6 +259,162 @@ const appJs = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
 ['store.init()', 'identity.init()'].forEach(function (call) {
   if (appJs.indexOf(call) < 0) { console.log('app.js 缺少启动初始化 ' + call); bad++; }
 });
+
+// 1.3 功能护栏：密码整体移除；示例数据需二次确认；操作日志页已注册；账本内部无版本。
+const storeJs = fs.readFileSync(path.join(root, 'utils/store.js'), 'utf8');
+if (/clear_password_hash|hasClearPassword|verifyClearPassword|setClearPassword/.test(storeJs)) {
+  console.log('utils/store.js 仍有密码功能残留'); bad++;
+}
+const mineJs2 = fs.readFileSync(path.join(root, 'pages', 'mine', 'mine.js'), 'utf8');
+const mineWxml2 = fs.readFileSync(path.join(root, 'pages', 'mine', 'mine.wxml'), 'utf8');
+if (/pwdSheet|openPwdSet|submitPwd|密码/.test(mineJs2 + mineWxml2)) {
+  console.log('简账本管理页仍有密码功能残留'); bad++;
+}
+// 数据管理已独立成二级页（pages/data-management）：管理页只留入口，
+// 「载入示例数据」「导入导出」「清除本地所有数据」都在那一页里。
+const dmJs = fs.readFileSync(path.join(root, 'pages', 'data-management', 'data-management.js'), 'utf8');
+const dmWxml = fs.readFileSync(path.join(root, 'pages', 'data-management', 'data-management.wxml'), 'utf8');
+if (mineWxml2.indexOf('goOpLog') < 0 || mineWxml2.indexOf('goDataManagement') < 0) {
+  console.log('简账本管理页缺少操作日志 / 数据管理入口'); bad++;
+}
+if (dmWxml.indexOf('onLoadDemo') < 0) {
+  console.log('数据管理页缺少载入示例数据入口'); bad++;
+}
+if (dmJs.indexOf('wipeStep2') < 0 || dmJs.indexOf('wipeStep3') < 0) {
+  console.log('清除本地所有数据未走三道确认'); bad++;
+}
+// 本地文件占用：日志 / 备份 / 导出要能就地删，删前必须二次确认，删后要刷新占用
+[['pages/data-management/data-management', 'log'], ['packages/worklog/pages/data-management/data-management', 'log']].forEach(function (pair) {
+  const base = path.join(root, pair[0]);
+  const js = fs.readFileSync(base + '.js', 'utf8');
+  const wxml = fs.readFileSync(base + '.wxml', 'utf8');
+  ['onDeleteUsage', 'deleteUsageGroup', 'refreshUsage'].forEach(function (fn) {
+    if (js.indexOf(fn) < 0) { console.log(pair[0] + ' 占用面板缺少 ' + fn); bad++; }
+  });
+  if (wxml.indexOf('onDeleteUsage') < 0) { console.log(pair[0] + ' 占用面板没有删除入口'); bad++; }
+  if (!/showModal\([\s\S]{0,600}?deleteUsageGroup\(/.test(js)) {
+    console.log(pair[0] + ' 删除占用文件没有二次确认'); bad++;
+  }
+});
+const srPath = path.join(root, 'packages/worklog/services/storageReport.js');
+const sr = fs.readFileSync(srPath, 'utf8');
+['reportWithLog', 'purge'].forEach(function (fn) {
+  if (sr.indexOf('function ' + fn) < 0) { console.log('工量本占用报表缺少 ' + fn + '()'); bad++; }
+});
+if (!/key === 'data'\) return[\s\S]{0,80}PROTECTED/.test(sr)) {
+  console.log('storageReport.purge 必须拒绝删除账本数据'); bad++;
+}
+// 导出白名单要覆盖页面真正会生成的文件名，漏一个那种文件就永远清不掉
+const efSrc = fs.readFileSync(path.join(root, 'utils/export-files.js'), 'utf8');
+['.xlsx', '.csv', '.txt', '.json'].forEach(function (suffix) {
+  if (efSrc.indexOf("suffix: '" + suffix + "'") < 0) { console.log('导出文件白名单缺少 ' + suffix); bad++; }
+});
+// 数据管理页的分区必须与工量本对齐：备份（默认 Excel）→ 本地备份文件 → 恢复 → 导出 → 导入 → 其他
+['onBackupExcel', 'onBackupJson', 'onRestoreExcel', 'onRestoreJson',
+  'openExportExcel', 'onExportCsv', 'onImportExcel', 'importExcelText'].forEach(function (fn) {
+  if (dmWxml.indexOf(fn) < 0) { console.log('数据管理页缺少入口：' + fn); bad++; }
+});
+// 导入必须能选「添加进当前账本 / 新建账本」，且落点提示随选择变化
+if ((dmWxml.match(/data-mode="(?:merge|newBook)"/g) || []).length < 2) {
+  console.log('导入预览缺少「添加 / 新建账本」选择'); bad++;
+}
+if (dmJs.indexOf('commitNewBook') < 0 || dmJs.indexOf('commitMerge') < 0) {
+  console.log('导入缺少合并 / 新建账本两条落点'); bad++;
+}
+// 管理页不得再自己扛导出导入：那些弹层与处理器已迁到数据管理页
+['openDataSheet', 'openExportExcel', 'importExcel', 'clearAll', 'loadDemo'].forEach(function (fn) {
+  if (typeof mineJs2 === 'string' && mineJs2.indexOf(fn + '(') >= 0) {
+    console.log('简账本管理页仍保留数据处理器：' + fn); bad++;
+  }
+});
+if (mineWxml2.indexOf('exportSheet') >= 0 || mineWxml2.indexOf('importSheet') >= 0) {
+  console.log('简账本管理页仍保留导出 / 导入弹层'); bad++;
+}
+// 完整备份模块：文件名前缀与 store 的 JSON 备份必须同源
+const lbPath = path.join(root, 'utils/ledger-backup.js');
+if (!fs.existsSync(lbPath)) {
+  console.log('缺少 utils/ledger-backup.js（完整备份模块）'); bad++;
+} else {
+  const lb = fs.readFileSync(lbPath, 'utf8');
+  if (!/const PREFIX = '分厘备份_'/.test(lb)) { console.log('备份文件前缀不是 分厘备份_'); bad++; }
+  ['buildWorkbook', 'parseWorkbook', 'buildJson', 'parseJson', 'validate', 'apply'].forEach(function (fn) {
+    if (lb.indexOf('function ' + fn) < 0) { console.log('备份模块缺少 ' + fn); bad++; }
+  });
+  if (lb.indexOf('S.importAll') < 0) { console.log('恢复没有复用 store.importAll（会写出第二套写入逻辑）'); bad++; }
+}
+if (mineWxml2.indexOf('{{versionText}}') >= 0 || /utils\/version/.test(mineJs2)) {
+  console.log('简账本管理页不应展示版本'); bad++;
+}
+// 两个操作日志页都要存在并注册
+['pages/op-log/op-log', 'packages/worklog/pages/op-log/op-log'].forEach(function (p) {
+  if (!fs.existsSync(path.join(root, p + '.js'))) { console.log('缺少操作日志页：' + p); bad++; }
+});
+// 两本账本的日志页必须同构：hero 卡 + 「共 N 条 · 只保留最近 14 天」+ 行式日志卡。
+// 只改一边就会长歪，所以这里按同一份清单逐项卡。
+['pages/op-log/op-log', 'packages/worklog/pages/op-log/op-log'].forEach(function (p) {
+  const wxml = fs.readFileSync(path.join(root, p + '.wxml'), 'utf8');
+  ['card hero', 'hero-title', 'hero-sub', 'hero-note', 'log-row', 'log-dot', 'log-main',
+    'log-action', 'log-detail', 'card-flat'].forEach(function (needle) {
+    if (wxml.indexOf(needle) < 0) { console.log(p + ' 版式与工量本日志页不一致，缺少 ' + needle); bad++; }
+  });
+  if (wxml.indexOf('只保留最近 {{days}} 天') < 0) { console.log(p + ' 缺少「只保留最近 N 天」统计口径'); bad++; }
+  if (wxml.indexOf('{{countText}}') < 0) { console.log(p + ' 缺少「共 N 条」计数'); bad++; }
+  if (wxml.indexOf('清空日志') < 0) { console.log(p + ' 缺少清空日志入口'); bad++; }
+  if (/op-head|op-toolbar|op-card/.test(wxml)) { console.log(p + ' 仍是旧版式（op-head / op-toolbar / op-card）'); bad++; }
+  const wxss = fs.readFileSync(path.join(root, p + '.wxss'), 'utf8');
+  ['hero-title', 'hero-sub', 'hero-note', 'log-row', 'log-dot', 'log-main', 'log-action', 'log-detail'].forEach(function (cls) {
+    if (wxss.indexOf('.' + cls) < 0) { console.log(p + '.wxss 缺少 .' + cls); bad++; }
+  });
+  // 工量本页原先照抄了数据管理页的 wxml 却没带样式，hero 标题/说明退化成正文大小
+  if (p.indexOf('packages/worklog') === 0 && wxss.indexOf('@import "../../styles/global.wxss"') < 0) {
+    console.log(p + '.wxss 没有引入包内 global.wxss（.btn / .card-flat 会缺样式）'); bad++;
+  }
+});
+// 简账本的写入口必须在数据层收口落日志（页面各写各的必然漏）
+[['logOp', '日志写入'], ['billBrief', '账单摘要'], ['billDiff', '账单差异'],
+  ['logListDiff', '列表型数据差异'], ['entityDetail', '基础资料摘要']].forEach(function (pair) {
+  if (storeJs.indexOf('function ' + pair[0]) < 0) { console.log('store 缺少 ' + pair[0] + '()（' + pair[1] + '）'); bad++; }
+});
+['记一笔账单', '批量写入账单', '记一笔账户间转账', '删除一笔转账', '补记周期账单',
+  '修改账单', '删除账单', '批量修复失效引用', '调整预算', '调整分类顺序', '撤销上一步'].forEach(function (action) {
+  if (storeJs.indexOf("logOp('" + action + "'") < 0) { console.log('store 写入口漏记日志：' + action); bad++; }
+});
+// 日志失败绝不影响业务写入：logOp 必须自己吞掉异常
+if (!/function logOp\(action, detail\) \{\s*try \{[\s\S]{0,160}catch \(e\) \{\}/.test(storeJs)) {
+  console.log('logOp 没有 try/catch，日志写失败会拖垮记账'); bad++;
+}
+const opLogJs = fs.readFileSync(path.join(root, 'utils/op-log.js'), 'utf8');
+if (!/const RETAIN_DAYS\s*=\s*14\b/.test(opLogJs)) { console.log('操作日志保留期不是 14 天'); bad++; }
+if (/const MAX\s*=\s*50\b/.test(opLogJs)) { console.log('操作日志不应再按 50 条截断'); bad++; }
+if (opLogJs.indexOf('purgeExpired') < 0) { console.log('操作日志缺少本地过期清理'); bad++; }
+if (!/wx\.setStorageSync\(key, JSON\.stringify\(aliveList\)\)|writeRaw\(key, aliveList\)/.test(opLogJs)) {
+  console.log('操作日志读取时未把过期条目写回本地'); bad++;
+}
+
+// 1.4 账本状态护栏：主包 tab 页只能「补空位」，不能覆盖用户的主动选择。
+// 曾经 mine / bills / stats 的 onShow 无条件 mark('ledger')，工量本用户从「我的」
+// 顺手点了底下的原生 tabBar 就被悄悄切成简账本——用户没切换，就不该被切换。
+const modeJs = fs.readFileSync(path.join(root, 'utils/app-modes.js'), 'utf8');
+['markIfEmpty', 'leaveForWorklog', 'guessByPath'].forEach(function (fn) {
+  if (modeJs.indexOf('function ' + fn) < 0) { console.log('app-modes 缺少 ' + fn + '()'); bad++; }
+});
+if (!/if \(now\) return now;/.test(modeJs)) { console.log('markIfEmpty 必须只在空位时写入'); bad++; }
+if (appJs.indexOf('guessByPath') < 0) { console.log('app.js 缺少冷启动账本判定'); bad++; }
+
+const LEDGER_TABS = ['index', 'bills', 'stats', 'mine'];
+LEDGER_TABS.forEach(function (name) {
+  const src = fs.readFileSync(path.join(root, 'pages', name, name + '.js'), 'utf8');
+  // 只允许 markIfEmpty，绝不允许无条件 mark('ledger')
+  if (/app-modes'\)\.mark\('ledger'\)/.test(src)) {
+    console.log('pages/' + name + ' 仍在无条件 mark(\'ledger\')'); bad++;
+  }
+  if (src.indexOf("leaveForWorklog('/pages/" + name + "/" + name + "'") < 0) {
+    console.log('pages/' + name + ' 缺少工量本接管守卫 leaveForWorklog'); bad++;
+  }
+});
+// 记账页的 boot 同样只能补空位
+const bootJs = fs.readFileSync(path.join(root, 'utils/ledgerBoot.js'), 'utf8');
+if (/M\.mark\('ledger'\)/.test(bootJs)) { console.log('ledgerBoot 仍在无条件 mark(\'ledger\')'); bad++; }
 
 console.log(bad ? 'VALIDATION FAIL' : 'VALIDATION OK');
 process.exit(bad ? 1 : 0);

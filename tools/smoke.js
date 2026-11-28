@@ -10,9 +10,13 @@ let lastPage = null;
 let kbHandler = null;
 let chosenFile = null;
 let clipboard = '';
+// 需要「点确认才继续」的流程（导入二次确认、三道确认清空）用 withConfirm 包一层，
+// 默认仍是 confirm:false —— 大多数用例靠这一点验证「不确认就不动数据」。
+let autoConfirm = false;
 const shared = [];
 const opened = [];
 const navs = [];
+const relaunches = [];
 const modals = [];
 const toasts = [];
 
@@ -32,8 +36,9 @@ global.wx = {
   removeStorageSync: (k) => { delete mem[k]; },
   getSystemInfoSync: () => ({ windowWidth: 375, windowHeight: 700, pixelRatio: 2 }),
   showToast: (o) => { toasts.push(o); }, showLoading: () => {}, hideLoading: () => {},
-  showModal: (o) => { modals.push(o); if (o.success) o.success({ confirm: false }); },
+  showModal: (o) => { modals.push(o); if (o.success) o.success({ confirm: autoConfirm }); },
   switchTab: () => {}, navigateTo: (o) => { navs.push(o && o.url); }, setNavigationBarTitle: () => {},
+  reLaunch: (o) => { relaunches.push(o && o.url); },
   setClipboardData: (o) => { if (o.success) o.success(); },
   getClipboardData: (o) => { if (o.success) o.success({ data: clipboard }); },
   createSelectorQuery: () => {
@@ -63,6 +68,8 @@ global.wx = {
     },
   }),
   chooseMessageFile: (o) => { chosenFile ? o.success && o.success({ tempFiles: [chosenFile] }) : o.fail && o.fail({ errMsg: 'cancel' }); },
+  showActionSheet: (o) => { if (o.success) o.success({ tapIndex: 0 }); },
+  getStorageInfoSync: () => ({ keys: Object.keys(mem), currentSize: 0, limitSize: 10240 }),
   shareFileMessage: (o) => { shared.push(o.fileName); if (o.success) o.success(); },
   openDocument: (o) => { opened.push(o.filePath); if (o.success) o.success(); },
   request: () => {},
@@ -109,6 +116,12 @@ function mount(name, options) {
   return page;
 }
 const evt = (ds) => ({ currentTarget: { dataset: ds || {} }, detail: { value: '' }, touches: [{ clientX: 0, clientY: 0 }] });
+// 让接下来的 showModal 全部按「用户点了确认」走；用完必须复位，
+// 否则后面验证「不确认就不写库」的用例会失效。
+const withConfirm = (fn) => {
+  autoConfirm = true;
+  try { return fn(); } finally { autoConfirm = false; }
+};
 // 分类 / 标签按支出、收入分组后的扁平视图，仅供断言取值
 const flatOptions = (groups) => (groups || []).reduce((out, g) => out.concat(g.options || []), []);
 const groupOf = (groups, key) => (groups || []).find((g) => g.key === key);
@@ -324,26 +337,29 @@ step('1.5: in-place bill edit sheet + index form reset', () => {
   p.editBill({ currentTarget: { dataset: { id: bill.id } } });
   if (!p.data.editSheet || p.data.edit.amountStr !== '25.00') throw new Error('edit sheet not prefilled');
   if ((p.data.edit.categories || []).length === 0 || (p.data.edit.accounts || []).length === 0) throw new Error('edit options empty');
-  p.editPressKey({ currentTarget: { dataset: { key: '⌫' } } });
-  p.editPressKey({ currentTarget: { dataset: { key: '⌫' } } });
-  p.editPressKey({ currentTarget: { dataset: { key: '⌫' } } });
-  if (p.data.edit.amountStr !== '25') throw new Error('backspace broken: ' + p.data.edit.amountStr);
-  p.editPressKey({ currentTarget: { dataset: { key: '.' } } });
-  p.editPressKey({ currentTarget: { dataset: { key: '5' } } });
-  p.editPressKey({ currentTarget: { dataset: { key: '0' } } }); // 第三位小数应被拒
-  if (p.data.edit.amountStr !== '25.50') throw new Error('keypad decimal guard broken: ' + p.data.edit.amountStr);
+  // 金额直接输入：清洗规则与首页键盘一致（9 位整数 + 2 位小数）
+  const typeAmount = (v) => p.editOnAmount({ detail: { value: v } });
+  typeAmount('25.5');
+  if (p.data.edit.amountStr !== '25.5') throw new Error('amount input broken: ' + p.data.edit.amountStr);
+  typeAmount('25.505');
+  if (p.data.edit.amountStr !== '25.50') throw new Error('third decimal not blocked: ' + p.data.edit.amountStr);
+  typeAmount('12.3.4');
+  if (p.data.edit.amountStr !== '12.34') throw new Error('second dot not dropped: ' + p.data.edit.amountStr);
+  typeAmount('12a3元');
+  if (p.data.edit.amountStr !== '123') throw new Error('non-digit not stripped: ' + p.data.edit.amountStr);
+  typeAmount('1234567890');
+  if (p.data.edit.amountStr !== '123456789') throw new Error('9-digit cap broken: ' + p.data.edit.amountStr);
   p.editOnNote({ detail: { value: '改过的备注' } });
   p.editChooseAccount({ currentTarget: { dataset: { id: accs[(accs.length > 1 ? 1 : 0)].id } } });
   if (!p.data.edit.accounts.some(function (a) { return a.selected; })) throw new Error('account select broken');
 
   // 空金额不允许保存，且不进入确认层
-  while (p.data.edit.amountStr) p.editPressKey({ currentTarget: { dataset: { key: '⌫' } } });
+  typeAmount('');
   if (p.data.edit.amountStr !== '') throw new Error('amount not cleared');
   p.saveEdit();
   if (p.data.editConfirm || !p.data.edit.error) throw new Error('empty amount should be blocked');
 
-  p.editPressKey({ currentTarget: { dataset: { key: '3' } } });
-  p.editPressKey({ currentTarget: { dataset: { key: '0' } } });
+  typeAmount('30');
   p.saveEdit();
   if (!p.data.editConfirm) throw new Error('edit confirm not shown');
   if (S.getBills().find(function (b) { return b.id === bill.id; }).amount !== 2500) throw new Error('bill written before confirm');
@@ -594,8 +610,16 @@ step('mine data actions', () => {
   p.openOcrConfig.call(p);
   p.onEndpointInput.call(p, { detail: { value: '' } });
   p.saveOcrConfig.call(p);
-  p.exportJson.call(p);
-  p.importJson.call(p);
+  // 数据管理已独立成二级页：管理页只负责跳转，不再自己跑导出 / 导入
+  if (typeof p.openDataSheet === 'function') throw new Error('mine 仍保留数据管理弹层');
+  if (typeof p.exportJson === 'function' || typeof p.importJson === 'function') {
+    throw new Error('mine 仍保留 JSON 导出 / 恢复（应迁到 data-management）');
+  }
+  const before = navs.length;
+  p.goDataManagement.call(p);
+  if (navs.length !== before + 1 || navs[navs.length - 1] !== '/pages/data-management/data-management') {
+    throw new Error('数据管理入口没跳到新页面：' + navs[navs.length - 1]);
+  }
   console.log(' ok mine total', p.data.totalText);
 });
 step('accounts CRUD', () => {
@@ -935,9 +959,12 @@ step('static guard: fixed sheet + native input keyboard layout', () => {
       if (!/<(?:input|textarea)\b/.test(segment)) return;
       if (s.cls.split(/\s+/).indexOf('sheet-form') < 0) throw new Error(d + ' sheet with inputs must be .sheet-form');
       if (/style=/.test(s.attrs)) throw new Error(d + ' form sheet must not bind style (it would reflow after focus)');
-      // 1.2.4：主操作必须在标题栏。底栏贴着屏幕底部，键盘一弹就被盖住，保存点不到。
+      // 1.2.4：主操作默认放标题栏。底栏贴着屏幕底部，键盘一弹就被盖住，保存点不到。
+      // 例外：显式标了 .sheet-commit-foot 的弹层把主按钮放底栏（拇指够得着），
+      // 但必须同时保留标题栏出口（下面那条 sheet-action / sheet-close 断言仍然生效）。
       const footAt = segment.indexOf('class="sheet-foot');
-      if (footAt >= 0 && segment.slice(footAt).indexOf('btn-primary') >= 0) {
+      if (footAt >= 0 && segment.slice(footAt).indexOf('btn-primary') >= 0 &&
+        s.cls.split(/\s+/).indexOf('sheet-commit-foot') < 0) {
         throw new Error(d + ' primary action must sit in the sheet header, not the footer');
       }
       if (segment.indexOf('sheet-action') < 0 && segment.indexOf('sheet-close') < 0) {
@@ -1071,67 +1098,55 @@ step('categories: drag reorder + restore smart order', () => {
   console.log(' ok categories drag', total, 'rows + restore auto');
 });
 
-step('mine password dots are self-drawn', () => {
+step('mine 密码功能已移除：无密码入口、示例与清空都在数据管理页且需确认', () => {
   const p = pages.mine;
   const wxml = fs.readFileSync(path.join(root, 'pages', 'mine', 'mine.wxml'), 'utf8');
-  if (/password="\{\{true\}\}"/.test(wxml)) throw new Error('native password mask is back (invisible while focused)');
-  const natives = wxml.match(/<input[^>]*pwd-native[^>]*>/g) || [];
-  if (natives.length !== 4) throw new Error('expected 4 self-drawn password inputs, got ' + natives.length);
-  natives.forEach((tag) => {
-    if (!/password="\{\{false\}\}"/.test(tag)) throw new Error('self-drawn password input must disable native mask');
-    if (tag.indexOf('data-field="') < 0) throw new Error('self-drawn password input missing data-field');
+  if (/pwd-native|pwdSheet|密码/.test(wxml)) throw new Error('mine.wxml 仍有密码入口');
+  ['openPwdSet', 'savePwd', 'submitPwd', 'onPwdInput', 'onPwdNew', 'onPwdConfirm'].forEach(function (fn) {
+    if (typeof p[fn] === 'function') throw new Error('mine 仍保留密码处理器：' + fn);
   });
-  // 圆点个数只依赖 value 长度：聚焦/失焦不能改变它（原生掩码曾经失焦才出现）
-  p.openPwdSet.call(p);
-  if (p.data.pwdFocus !== '') throw new Error('pwdFocus must reset when the sheet opens');
-  p.onPwdFocus.call(p, { currentTarget: { dataset: { field: 'new' } } });
-  if (p.data.pwdFocus !== 'new') throw new Error('pwdFocus not set on focus');
-  p.onPwdNew.call(p, { detail: { value: 'abcd' } });
-  if (p.data.pwdNewLen !== 4) throw new Error('dot count not tracked while typing');
-  p.onPwdBlur.call(p);
-  if (p.data.pwdFocus !== '') throw new Error('pwdFocus not cleared on blur');
-  if (p.data.pwdNewLen !== 4) throw new Error('dot count lost on blur');
-  p.closePwdSet.call(p);
-  if (p.data.pwdFocus !== '') throw new Error('pwdFocus not cleared on close');
-  console.log(' ok 4 self-drawn password inputs, dots follow value length');
+  if (typeof S.hasClearPassword === 'function') throw new Error('store 仍导出密码函数');
+  // 载入示例：showModal 桩默认 confirm:false，取消时不应改动数据
+  const dm = mount('data-management');
+  const before = S.getBills().length;
+  dm.onLoadDemo.call(dm);
+  if (S.getBills().length !== before) throw new Error('loadDemo 未经确认就写入');
+  // 清空全部数据：改成三道确认，只点一次不应动手
+  dm.onWipeAll.call(dm);
+  if (S.getBills().length !== before) throw new Error('清空第一道确认就动了数据');
+  // 三道都点确认后才真正清空
+  withConfirm(() => dm.onWipeAll.call(dm));
+  if (S.getBills().length !== 0) throw new Error('三道确认后 clear-all 未重置账单');
+  // 载入示例 / JSON 恢复后账本仍可用
+  S.applySeed(DEMO.buildDemo());
+  const res = S.importAll(S.exportAll());
+  if (!res.ok || !S.getBills().length) throw new Error('移除密码后 seed/import 失效');
+  console.log(' ok 无密码入口，示例二次确认，清空三道确认，seed/import 正常', S.getBills().length);
 });
 
-step('mine clear-password guard', () => {
-  const p = pages.mine;
-  // 未设置密码：不允许直接进入清空流程
-  p.clearAll.call(p);
-  if (p.data.pwdSheet) throw new Error('clearAll opened verify sheet without a password');
-  p.openPwdSet.call(p);
-  if (p.data.pwdMode !== 'set') throw new Error('pwdMode should be set');
-  p.onPwdNew.call(p, { detail: { value: 'a1b2c3' } });
-  p.onPwdConfirm.call(p, { detail: { value: 'a1b2c3' } });
-  p.savePwd.call(p);
-  if (!S.hasClearPassword()) throw new Error('password not saved');
-  p.clearAll.call(p);
-  if (!p.data.pwdSheet) throw new Error('verify sheet not opened');
-  const before = S.getBills().length;
-  p.onPwdInput.call(p, { detail: { value: 'wrong-password' } });
-  p.submitPwd.call(p);
-  if (!p.data.pwdSheet || !p.data.pwdError) throw new Error('wrong password was accepted');
-  if (S.getBills().length !== before) throw new Error('wrong password changed data');
-  p.onPwdInput.call(p, { detail: { value: 'a1b2c3' } });
-  p.submitPwd.call(p); // showModal 桩返回 confirm:false，不应真正清空
-  if (S.getBills().length !== before) throw new Error('cancelled confirm still cleared data');
-  S.applySeed(DEMO.buildDemo());
-  S.importAll(S.exportAll());
-  if (!S.hasClearPassword()) throw new Error('password lost after seed/import');
-  console.log(' ok password guard, bills kept', S.getBills().length);
-});
-step('mine clear-all with correct password', () => {
-  const p = pages.mine;
-  p.clearAll.call(p);
-  p.onPwdInput.call(p, { detail: { value: 'a1b2c3' } });
-  const origModal = wx.showModal;
-  wx.showModal = (o) => { if (o.success) o.success({ confirm: true }); };
-  try { p.submitPwd.call(p); } finally { wx.showModal = origModal; }
-  if (S.getBills().length !== 0) throw new Error('clear-all did not reset bills');
-  if (!S.hasClearPassword()) throw new Error('clear-all removed the password');
-  console.log(' ok clear-all executed, password retained');
+step('操作日志：保留 14 天、不封顶、时间格式化、双账本隔离', () => {
+  const LOG = require(path.join(root, 'utils/op-log'));
+  const KEY = '__smoke__opLog';
+  const DAY = 24 * 60 * 60 * 1000;
+  LOG.clear(KEY);
+  for (let i = 0; i < 80; i++) LOG.add(KEY, '操作' + i, '详情' + i);
+  const list = LOG.list(KEY);
+  if (list.length !== 80) throw new Error('操作日志不应再按条数截断，实际 ' + list.length);
+  if (list[0].action !== '操作79') throw new Error('最新一条应排在最前');
+  if (!/^\d{4}-\d{2}-\d{2} \d{2}:\d{2}$/.test(list[0].timeText)) throw new Error('日志时间格式不对');
+  if (LOG.KEY_LEDGER === LOG.KEY_WORKLOG) throw new Error('两本账本日志 key 必须隔离');
+
+  // 过期日志要连本地存储一起清掉，而不只是列表里过滤
+  wx.setStorageSync(KEY, JSON.stringify([
+    { at: Date.now() - (LOG.RETAIN_DAYS + 1) * DAY, action: '过期', detail: '' },
+    { at: Date.now() - (LOG.RETAIN_DAYS - 1) * DAY, action: '保留', detail: '' },
+  ]));
+  const kept = LOG.list(KEY);
+  if (kept.length !== 1 || kept[0].action !== '保留') throw new Error('14 天保留期过滤不对：' + kept.length);
+  if (JSON.parse(wx.getStorageSync(KEY)).length !== 1) throw new Error('过期日志没有从本地存储删除');
+
+  LOG.clear(KEY);
+  console.log(' ok 日志保留 14 天、不封顶、过期自动删除、双账本隔离');
 });
 
 step('tags: 旧版无 type 数据迁移（按账单引用拆分）', () => {
@@ -1264,7 +1279,7 @@ step('excel: 三页日期列都是文本 + 已被改成序列号的历史文件�
 
 step('excel: 导出按时间段筛选并写出 .xlsx', () => {
   S.applySeed(DEMO.buildDemo());
-  const m = mount('mine');
+  const m = mount('data-management');
   m.openExportExcel.call(m);
   if (!m.data.exportSheet) throw new Error('export sheet not opened');
   // 默认是近 3 个月，先确认它和「全部」不一致，再切回全部
@@ -1305,7 +1320,7 @@ step('excel: 0 笔不静默 + 分享留在 tap 手势内 + 失败有反馈', () 
   const oldBills = seed.bills.map((b) => Object.assign({}, b, { date: '2020-01-01' }));
   S.applySeed(Object.assign({}, seed, { bills: oldBills }));
 
-  const m = mount('mine');
+  const m = mount('data-management');
   let before = modals.length;
   m.openExportExcel.call(m);
   if (m.data.exportRange !== 'all') throw new Error('0 笔时没有自动回退到「全部」');
@@ -1319,30 +1334,30 @@ step('excel: 0 笔不静默 + 分享留在 tap 手势内 + 失败有反馈', () 
   if (modals.length !== before + 1) throw new Error('0 笔时仍然静默返回');
   if (!/账单/.test(String(modals[modals.length - 1].title))
       || !/放宽/.test(String(modals[modals.length - 1].content))) throw new Error('0 笔提示文案不对');
-  if (m.data.exportDone) throw new Error('0 笔却生成了文件');
+  if (m.data.doneSheet) throw new Error('0 笔却生成了文件');
 
   m.pickExportAll.call(m);
   if (m.data.exportRange !== 'all' || m.data.exportCount !== oldBills.length) throw new Error('「选全部」没生效');
   before = modals.length;
   const sharedBefore = shared.length;
   m.doExport.call(m);
-  if (!m.data.exportDone || !m.data.exportFilePath || m.data.exportSheet) throw new Error('成功后没进结果弹层');
+  if (!m.data.doneSheet || !m.data.donePath || m.data.exportSheet) throw new Error('成功后没进结果弹层');
   // 关键回归点：生成文件这一步绝不能再弹 wx.showModal 来承接分享（异步回调会丢手势）
   if (modals.length !== before) throw new Error('doExport 仍在用 showModal 承接导出后动作');
   if (shared.length !== sharedBefore) throw new Error('分享 API 仍在 doExport 内被间接调用');
 
-  m.shareExportFile.call(m);
+  m.shareDoneFile.call(m);
   if (shared.length !== sharedBefore + 1) throw new Error('点「发送到聊天」没有触发分享');
-  if (m.data.exportDone) throw new Error('分享成功后结果弹层没关');
+  if (m.data.doneSheet) throw new Error('分享成功后结果弹层没关');
 
   const openedBefore = opened.length;
   m.doExport.call(m);
-  m.previewExportFile.call(m);
+  m.openDoneFile.call(m);
   if (opened.length !== openedBefore + 1) throw new Error('点「本机打开」没有触发 openDocument');
 
   // 空账本：也要给明路，不能只剩一个点了没反应的按钮
   S.applySeed(Object.assign({}, seed, { bills: [] }));
-  const empty = mount('mine');
+  const empty = mount('data-management');
   before = modals.length;
   empty.openExportExcel.call(empty);
   if (!/还没有账单/.test(empty.data.exportEmptyHint)) throw new Error('空账本提示不对');
@@ -1353,7 +1368,7 @@ step('excel: 0 笔不静默 + 分享留在 tap 手势内 + 失败有反馈', () 
   S.applySeed(seed);
   const savedBase = global.wx.env.USER_DATA_PATH;
   global.wx.env.USER_DATA_PATH = '';
-  const failPage = mount('mine');
+  const failPage = mount('data-management');
   before = modals.length;
   failPage.openExportExcel.call(failPage);
   failPage.doExport.call(failPage);
@@ -1361,14 +1376,14 @@ step('excel: 0 笔不静默 + 分享留在 tap 手势内 + 失败有反馈', () 
   if (modals.length !== before + 1 || !/导出失败/.test(String(modals[modals.length - 1].title))) {
     throw new Error('写文件失败没有明确反馈');
   }
-  if (failPage.data.exporting || failPage.data.exportDone) throw new Error('失败后状态没复位');
+  if (failPage.data.exporting || failPage.data.doneSheet) throw new Error('失败后状态没复位');
 
   // 静态护栏：防止以后又退回「按钮禁用 + 静默 return + modal 回调里分享」
-  const js = fs.readFileSync(path.join(root, 'pages/mine/mine.js'), 'utf8');
-  const wxml = fs.readFileSync(path.join(root, 'pages/mine/mine.wxml'), 'utf8');
+  const js = fs.readFileSync(path.join(root, 'pages/data-management/data-management.js'), 'utf8');
+  const wxml = fs.readFileSync(path.join(root, 'pages/data-management/data-management.wxml'), 'utf8');
   if (/disabled="\{\{exporting \|\| !exportCount\}\}"/.test(wxml)) throw new Error('生成文件按钮又被 0 笔禁用了');
   if (/if \(this\.data\.exporting \|\| !this\.data\.exportCount\)/.test(js)) throw new Error('doExport 又出现静默 return');
-  const doBlock = js.slice(js.indexOf('doExport() {'), js.indexOf('closeExportDone() {'));
+  const doBlock = js.slice(js.indexOf('doExport() {'), js.indexOf('closeDone() {'));
   if (/shareFileMessage|cancelText/.test(doBlock)) throw new Error('分享又在 doExport / modal 回调里了');
 
   S.applySeed(DEMO.buildDemo());
@@ -1420,7 +1435,7 @@ step('excel: 组合筛选计数与 xlsx 内容一致 + 切账号清空条件', (
     return Object.assign({}, b, { date: '2026-11-10', note: i % 2 ? '午餐AA' : '咖啡BB' });
   });
   S.applySeed(Object.assign({}, seed, { bills: bills }));
-  const m = mount('mine');
+  const m = mount('data-management');
   m.openExportExcel.call(m);
   m.toggleExportFilterPanel.call(m);
   if (!m.data.exportFilterOpen) throw new Error('筛选面板没展开');
@@ -1460,15 +1475,15 @@ step('excel: 组合筛选计数与 xlsx 内容一致 + 切账号清空条件', (
   if (!expect) throw new Error('备注「咖啡」没筛出数据');
   const before = modals.length;
   m.doExport.call(m);
-  if (modals.length !== before || !m.data.exportDone) throw new Error('筛选后导出失败');
-  if (m.data.exportDoneCount !== expect) throw new Error('结果弹层笔数与预览不一致');
-  if (!/备注含/.test(m.data.exportDoneFilter) || !/备注含/.test(String(m.data.exportFilterText))) {
+  if (modals.length !== before || !m.data.doneSheet) throw new Error('筛选后导出失败');
+  if (m.data.doneCount !== expect) throw new Error('结果弹层笔数与预览不一致');
+  if (!/备注含/.test(m.data.doneFilter) || !/备注含/.test(String(m.data.exportFilterText))) {
     throw new Error('导出条件文案缺失');
   }
-  const book = XLSX.readXlsx(disk[m.data.exportFilePath]);
+  const book = XLSX.readXlsx(disk[m.data.donePath]);
   if (book.rows.length !== expect + 1) throw new Error('xlsx 行数与筛选笔数不一致');
   if (!book.rows.slice(1).every((r) => String(r[7]).indexOf('咖啡') >= 0)) throw new Error('xlsx 里有不符合条件的行');
-  const intro = XLSX.readXlsx(disk[m.data.exportFilePath], { index: 1 }).rows;
+  const intro = XLSX.readXlsx(disk[m.data.donePath], { index: 1 }).rows;
   if (!intro.some((r) => r[0] === '本次导出条件' && /备注含/.test(String(r[1])))) throw new Error('说明页没写筛选条件');
 
   m.onAccountSwitch.call(m);
@@ -1490,7 +1505,7 @@ step('excel: 分类/标签按收支分开管理，切收支自动清理另一套
   S.addCategory({ name: '测试收入分类', type: 'income', icon: '收' });
   S.addTag({ name: '测试收入标签', type: 'income' });
 
-  const m = mount('mine');
+  const m = mount('data-management');
   m.openExportExcel.call(m);
   const groups = m.data.exportCategoryGroups;
   const tg = m.data.exportTagGroups;
@@ -1586,7 +1601,7 @@ step('import: 失败路径都有反馈 + 粘贴导入兜底通道可用', () => 
     categories: clone(S.getCategories()), tags: clone(S.getTags()),
     accounts: clone(S.getAccounts()), rules: clone(S.getRules()),
   };
-  const m = mount('mine');
+  const m = mount('data-management');
   const savedChoose = global.wx.chooseMessageFile;
 
   // 1) API 不存在：旧代码会直接抛 TypeError，页面「点了没反应」
@@ -1628,25 +1643,25 @@ step('import: 失败路径都有反馈 + 粘贴导入兜底通道可用', () => 
   chosenFile = null;
 
   // 7) 0 笔可导入时按钮不再禁用，点「导入」要弹出明确结论与出路
-  const empty = mount('mine');
+  const empty = mount('data-management');
   const n0 = modals.length;
   empty.doImport.call(empty);
   if (modals.length !== n0 + 1 || !/没有新增记录/.test(String(modals[n0].title))) {
     throw new Error('0 笔时没有明确反馈');
   }
-  const importWxml = fs.readFileSync(path.join(root, 'pages/mine/mine.wxml'), 'utf8');
+  const importWxml = fs.readFileSync(path.join(root, 'pages/data-management/data-management.wxml'), 'utf8');
   if (/bindtap="doImport"[^>]*disabled=/.test(importWxml)) throw new Error('导入按钮又被 0 笔禁用了');
 
   // 8) 兜底通道：复制表格区域 → 预览 → 写入，完全不依赖 chooseMessageFile
   const head = EB.COLUMNS.map((c) => c.label).join('\t');
   clipboard = head + '\n2026-11-12\t10:00\t支出\t12.5\t粘贴专用分类\t微信\t\t粘贴测试备注\tpaste_1\n';
   n = modals.length;
-  const p = mount('mine');
+  const p = mount('data-management');
   p.importExcelText.call(p);
   if (modals.length !== n) throw new Error('粘贴导入不该弹错误：' + String(modals[n] && modals[n].title));
   if (!p.data.importSheet || p.data.importValid !== 1) throw new Error('粘贴导入没进预览：' + p.data.importValid);
   const before = S.getBills().length;
-  p.doImport.call(p);
+  withConfirm(() => p.doImport.call(p));
   if (S.getBills().length !== before + 1) throw new Error('粘贴导入没写入账本');
   if (!S.getBills().some((b) => b.note === '粘贴测试备注')) throw new Error('粘贴的备注丢失');
 
@@ -1675,7 +1690,7 @@ step('excel: 导入预览 → 自动建分类/标签/账户 → 追加写入并�
   disk['/tmp/import.xlsx'] = bytes.buffer;
   chosenFile = { path: '/tmp/import.xlsx', name: '账单.xlsx' };
 
-  const m = mount('mine');
+  const m = mount('data-management');
   m.importExcel.call(m);
   if (!m.data.importSheet) throw new Error('导入预览没弹出来');
   if (m.data.importValid !== 2) throw new Error('可导入条数不对：' + m.data.importValid);
@@ -1686,7 +1701,7 @@ step('excel: 导入预览 → 自动建分类/标签/账户 → 追加写入并�
   if (!/账户 1/.test(m.data.importNewText)) throw new Error('新建账户提示不对：' + m.data.importNewText);
 
   const before = S.getBills().length;
-  m.doImport.call(m);
+  withConfirm(() => m.doImport.call(m));
   if (S.getBills().length !== before + 2) throw new Error('追加写入条数不对');
 
   const added = S.getBills().find((b) => b.note === '手冲');
@@ -1700,7 +1715,7 @@ step('excel: 导入预览 → 自动建分类/标签/账户 → 追加写入并�
   if (S.getBills().find((b) => b.note === '朋友转账').type !== 'income') throw new Error('收入方向丢了');
 
   // 再导一次同一份：应全部判为重复，不重复写库
-  const again = mount('mine');
+  const again = mount('data-management');
   again.importExcel.call(again);
   if (again.data.importValid !== 0) throw new Error('重复导入仍可写入 ' + again.data.importValid + ' 笔');
   if (again.data.importDup !== 2) throw new Error('重复条数不对：' + again.data.importDup);
@@ -2759,7 +2774,7 @@ step('excel: 0 可导入时给结论、原因分布、明细与一键切换策�
   ]));
   disk['/tmp/import-all-dup.xlsx'] = XLSX.buildXlsx([{ name: '账单', rows: rows }]).buffer;
   chosenFile = { path: '/tmp/import-all-dup.xlsx', name: '账单.xlsx' };
-  const m = mount('mine');
+  const m = mount('data-management');
   m.importExcel.call(m);
   if (!m.data.importSheet) throw new Error('预览没弹出');
   if (m.data.importValid !== 0 || m.data.importDup !== 3) {
@@ -2782,7 +2797,7 @@ step('excel: 0 可导入时给结论、原因分布、明细与一键切换策�
     throw new Error('0 笔点导入没有明确反馈');
   }
   if (m.data.importDupMode !== 'off' || m.data.importValid !== 3) throw new Error('一键切换全部导入没生效');
-  m.doImport.call(m);
+  withConfirm(() => m.doImport.call(m));
   if (S.getBills().length !== beforeBills + 3) throw new Error('全部导入没写库');
   S.applySeed(DEMO.buildDemo());
   console.log(' ok zero-import explained, reasons + rows + mode switch');
@@ -2799,16 +2814,16 @@ step('1.7: 删除文案、说明页新章节、导出筛选不残留（静态护
   if (!/改名会改变历史账单的显示名/.test(guide) || !/别名解析/.test(guide)) throw new Error('改名语义说明不对');
   const health = read('pages/health/health.js');
   if (!/guide\?key=refs/.test(health)) throw new Error('数据健康页没有说明页入口');
-  const mine = read('pages/mine/mine.js');
+  const mine = read('pages/data-management/data-management.js');
   const close = mine.slice(mine.indexOf('closeExport() {'), mine.indexOf('pickExportRange('));
   if (!/resetExportFilters\(\)/.test(close)) throw new Error('关闭导出弹层仍残留筛选条件');
-  const done = mine.slice(mine.indexOf('closeExportDone() {'), mine.indexOf('// 下面两个方法都直接由按钮 tap 调用'));
+  const done = mine.slice(mine.indexOf('closeDone() {'), mine.indexOf('// 下面两个方法都直接由按钮 tap 调用'));
   if (!/resetExportFilters\(\)/.test(done)) throw new Error('导出完成后仍残留筛选条件');
   if (/icon: '📦'/.test(mine)) throw new Error('导入自动建分类又用回了 emoji');
   const g = mount('guide', { key: 'refs' });
   const open = g.data.sections.find((s) => s.key === 'refs');
   if (!open || !open.isOpen) throw new Error('guide ?key=refs 没展开新章节');
-  if (g.data.sections.length !== 7) throw new Error('说明页章节数不对：' + g.data.sections.length);
+  if (g.data.sections.length !== 9) throw new Error('说明页章节数不对：' + g.data.sections.length);
   console.log(' ok copy, guide section, filter reset guards');
 });
 
@@ -3006,7 +3021,7 @@ step('1.7.3: 时间兜底显性化，12:00 旧记录给出疑似提示', () => {
   if (plan.timeUnknownCount !== 1 || plan.timeUnknownRows[0].value !== '十点钟') throw new Error('没记下看不懂的时间与原值');
   if (plan.timeBlank !== 1) throw new Error('没统计空时间');
   if (plan.records[0].time !== '12:00') throw new Error('兜底口径变了');
-  const m = mount('mine');
+  const m = mount('data-management');
   m.showImportPlan.call(m, plan, '账单.xlsx');
   if (!/第 2 行/.test(m.data.importTimeText) || !/十点钟/.test(m.data.importTimeText)
     || !/12:00/.test(m.data.importTimeText)) throw new Error('预览没提示看不懂的时间：' + m.data.importTimeText);
@@ -3022,14 +3037,14 @@ step('1.7.3: 时间兜底显性化，12:00 旧记录给出疑似提示', () => {
   const p2 = EB.planImport(newRow, Object.assign({}, ctx, { bills: old }), {});
   if (p2.timeSuspectCount !== 1 || p2.timeSuspects[0].clock !== '10:00') throw new Error('没识别疑似 12:00 旧记录');
   if (EB.planImport(newRow, ctx, {}).timeSuspectCount) throw new Error('空账本误报疑似旧记录');
-  const m2 = mount('mine');
+  const m2 = mount('data-management');
   m2.showImportPlan.call(m2, p2, '账单.xlsx');
   if (!/12:00/.test(m2.data.importTimeSuspectText) || !/删除/.test(m2.data.importTimeSuspectText)) {
     throw new Error('预览没提示先删旧记录：' + m2.data.importTimeSuspectText);
   }
 
   // 页面与说明页接线
-  const wxml = fs.readFileSync(path.join(root, 'pages/mine/mine.wxml'), 'utf8');
+  const wxml = fs.readFileSync(path.join(root, 'pages/data-management/data-management.wxml'), 'utf8');
   if (!/importTimeText/.test(wxml) || !/importTimeSuspectText/.test(wxml)) throw new Error('预览页没渲染时间提示');
   const ebSrc = fs.readFileSync(path.join(root, 'utils/excel-bills.js'), 'utf8');
   if (!/点号写法 10\.00/.test(ebSrc)) throw new Error('导出说明页没写点号写法');
@@ -3408,7 +3423,7 @@ step('1.7.5: xlsx 尊重行号与自闭合空行，支持 1904 日期系统', ()
     { date1904: book.date1904 });
   if (p.total !== 1 || p.records[0].date !== '2026-11-14') throw new Error('planImport 没把 1904 标志传下去');
   // 页面导入路径要透传这个标志
-  const mineJs = fs.readFileSync(path.join(root, 'pages/mine/mine.js'), 'utf8');
+  const mineJs = fs.readFileSync(path.join(root, 'pages/data-management/data-management.js'), 'utf8');
   if (!/book\.date1904/.test(mineJs) || !/date1904:\s*this\._importDate1904/.test(mineJs)) {
     throw new Error('导入页没把 date1904 传给 planImport');
   }
@@ -3431,11 +3446,12 @@ step('1.7.5: OCR 收支方向不被表头 / 否定语境带偏', () => {
   console.log(' ok OCR pickType: header/negation noise ignored, explicit label wins');
 });
 
-step('版本号：单一来源、两页展示一致、WXML 无硬编码', () => {
+step('版本号：单一来源、我的页保留、账本内部无版本、WXML 无硬编码', () => {
   const V = require(path.join(root, 'utils/version'));
   if (!/^\d+\.\d+\.\d+$/.test(V.VERSION)) throw new Error('VERSION 不是三段式版本号');
   if (V.TEXT !== 'v' + V.VERSION) throw new Error('TEXT 与 VERSION 不一致');
-  ['mine', 'about'].forEach(function (n) {
+  // 全局版本项保留在「我的」页与关于页；简账本/工量本内部不再展示版本。
+  ['profile', 'about'].forEach(function (n) {
     const file = path.join(root, 'pages', n, n + '.js');
     delete require.cache[require.resolve(file)];
     lastPage = null;
@@ -3449,7 +3465,12 @@ step('版本号：单一来源、两页展示一致、WXML 无硬编码', () => 
     if (w.indexOf('{{versionText}}') < 0) throw new Error(n + ' 页 WXML 未绑定 versionText');
     if (/\bv\d+\.\d+(?:\.\d+)?\b/.test(w)) throw new Error(n + ' 页 WXML 仍有硬编码版本号');
   });
-  console.log(' ok version single source: ' + V.TEXT + ' in mine + about');
+  // 账本内部不展示版本：简账本管理页不得再绑定 versionText
+  const mineWxml = fs.readFileSync(path.join(root, 'pages', 'mine', 'mine.wxml'), 'utf8');
+  if (mineWxml.indexOf('{{versionText}}') >= 0) throw new Error('简账本管理页仍有版本号');
+  const mineJs = fs.readFileSync(path.join(root, 'pages', 'mine', 'mine.js'), 'utf8');
+  if (/utils\/version/.test(mineJs)) throw new Error('简账本管理页仍引用版本模块');
+  console.log(' ok version single source: ' + V.TEXT + ' in profile + about, none in ledger');
 });
 
 step('1.2.5 note info icon: open / close / 定位', () => {
@@ -3522,7 +3543,7 @@ step('1.2.6: 编辑写失败保留草稿、导入整体回滚/撤销、健康页
   const newAcc = '回滚测试账户' + stamp;
   const head = EB.COLUMNS.map((c) => c.label).join('\t');
   clipboard = head + '\n2026-11-12\t10:00\t支出\t12.5\t' + newCat + '\t' + newAcc + '\t\t回滚导入\trollback_' + stamp + '\n';
-  const imp = mount('mine');
+  const imp = mount('data-management');
   imp.importExcelText.call(imp);
   if (!imp.data.importSheet || imp.data.importValid !== 1) throw new Error('导入预览没准备好：' + imp.data.importValid);
   const billsBefore = S.getBills().length, undoBefore = S.getUndo().length;
@@ -3532,7 +3553,7 @@ step('1.2.6: 编辑写失败保留草稿、导入整体回滚/撤销、健康页
     if (k === S.K.bills && !billsWriteFailed) { billsWriteFailed = true; throw new Error('quota exceeded'); }
     return orig2(k, v);
   };
-  try { imp.doImport.call(imp); } finally { global.wx.setStorageSync = orig2; }
+  try { withConfirm(() => imp.doImport.call(imp)); } finally { global.wx.setStorageSync = orig2; }
   if (!billsWriteFailed) throw new Error('导入没有触发账单写入失败');
   const failModal = modals[modals.length - 1];
   if (!failModal || !/已恢复/.test(String(failModal.content))) throw new Error('导入写失败没有说清已回滚');
@@ -3544,7 +3565,7 @@ step('1.2.6: 编辑写失败保留草稿、导入整体回滚/撤销、健康页
   // 成功路径：只记一条检查点，撤销一次连新建分类/账户一起退回
   imp.importExcelText.call(imp);
   if (!imp.data.importSheet || imp.data.importValid !== 1) throw new Error('回滚后重新预览失败');
-  imp.doImport.call(imp);
+  withConfirm(() => imp.doImport.call(imp));
   if (S.getBills().length !== billsBefore + 1) throw new Error('导入成功但没有写入账单');
   if (!S.getCategories().some((c) => c.name === newCat)) throw new Error('导入没有新建分类');
   if (S.getUndo().length !== undoBefore + 1) throw new Error('一次导入应只留一条撤销记录，实际 ' + S.getUndo().length);
@@ -3580,6 +3601,354 @@ step('1.2.6: 编辑写失败保留草稿、导入整体回滚/撤销、健康页
   S.applySeed(DEMO.buildDemo());
   S.clearUndo();
   console.log(' ok edit draft kept on failure, import atomic + single undo, health count real');
+});
+
+step('账本状态：工量本用户误触原生 tabBar 不会被切成简账本', () => {
+  const M = require(path.join(root, 'utils/app-modes'));
+
+  // 1) 只补空位、不覆盖主动选择
+  M.mark('worklog');
+  if (M.markIfEmpty('ledger') !== 'worklog') throw new Error('markIfEmpty 覆盖了已判定的账本');
+  if (M.current() !== 'worklog') throw new Error('markIfEmpty 把账本改成了 ' + M.current());
+
+  // 2) 冷启动按入口页判定；启动器与「我的」是共用页，不判定
+  [['packages/worklog/pages/home/home', 'worklog'],
+    ['packages/worklog/pages/manage/manage', 'worklog'],
+    ['pages/index/index', 'ledger'],
+    ['pages/op-log/op-log', 'ledger'],
+    ['pages/launcher/launcher', ''],
+    ['pages/profile/profile', '']].forEach((pair) => {
+    const got = M.guessByPath(pair[0]);
+    if (got !== pair[1]) throw new Error('入口页判定错误：' + pair[0] + ' -> ' + (got || '空'));
+  });
+
+  // 3) 四个主包 tab 都不接管工量本用户，直接回工量本的同名页，且不改账本状态
+  [['index', '/packages/worklog/pages/home/home'],
+    ['bills', '/packages/worklog/pages/records/records'],
+    ['stats', '/packages/worklog/pages/statistics/statistics'],
+    ['mine', '/packages/worklog/pages/manage/manage']].forEach((pair) => {
+    M.mark('worklog');
+    const before = relaunches.length;
+    const page = mount(pair[0]);
+    if (relaunches.length === before) throw new Error(pair[0] + ' 没有回到工量本：' + pair[1]);
+    const last = relaunches[relaunches.length - 1];
+    if (last !== pair[1]) throw new Error(pair[0] + ' 回错了页：' + last);
+    if (M.current() !== 'worklog') throw new Error(pair[0] + ' 把账本改成了 ' + M.current());
+    if (pair[0] === 'mine' && page.data.billCount !== 0) {
+      throw new Error('mine 跳走前还渲染了简账本数据');
+    }
+  });
+
+  // 4) 「我的」只读状态、不写状态
+  M.mark('worklog');
+  const prof = mount('profile');
+  if (prof.data.currentKey !== 'worklog') throw new Error('profile 未显示当前账本：' + prof.data.currentKey);
+  if (M.current() !== 'worklog') throw new Error('profile 改写了账本状态');
+
+  // 5) 简账本自身不受影响：冷启动直达「管理」照常渲染并判定为 ledger
+  M.mark('');
+  const before2 = relaunches.length;
+  const mine = mount('mine');
+  if (relaunches.length !== before2) throw new Error('简账本用户被误跳转');
+  if (M.current() !== 'ledger') throw new Error('冷启动直达 tab 未判定为 ledger：' + M.current());
+  if (!mine.data.billCount) throw new Error('简账本管理页没有读到账单');
+  M.mark('ledger');
+  console.log(' ok app mode: tab pages never hijack worklog, no auto-switch');
+});
+
+step('数据管理：备份落到本机文件 → 列表能看见 → 能直接恢复', () => {
+  S.applySeed(DEMO.buildDemo());
+  const dm = mount('data-management');
+  const before = S.getBills().length;
+
+  dm.onBackupExcel.call(dm);
+  if (!dm.data.doneSheet || dm.data.doneKind !== 'backup') throw new Error('备份后没进结果弹层');
+  if (dm.data.donePath.indexOf('/tmp/分厘备份_') !== 0) throw new Error('备份文件名不对：' + dm.data.donePath);
+  if (!dm.data.doneName.slice(-5) === '.xlsx') throw new Error('备份扩展名不对：' + dm.data.doneName);
+  if (!(dm.data.donePath in disk)) throw new Error('备份文件没写到本机');
+  if (dm.data.lastBackupText === '尚未备份') throw new Error('最近备份时间没更新');
+
+  // 列表里能看见刚生成的备份（白名单要认得「分厘备份_」前缀）
+  dm.refreshBackups.call(dm);
+  if (!dm.data.localBackups.some((f) => f.name === dm.data.doneName)) {
+    throw new Error('本地备份列表没认出刚生成的备份');
+  }
+
+  // 改一笔账，再用刚生成的备份恢复回来
+  const anyBill = S.getBills()[0];
+  S.updateBill(anyBill.id, { note: '备份后被改掉的备注' });
+  dm.restoreFromLocal.call(dm, { name: dm.data.doneName, path: dm.data.donePath });
+  const ask = modals[modals.length - 1];
+  if (!ask || !/确认恢复/.test(String(ask.title))) throw new Error('恢复前没有二次确认：' + (ask && ask.title));
+  withConfirm(() => dm.restoreFromLocal.call(dm, { name: dm.data.doneName, path: dm.data.donePath }));
+  if (S.getBills().length !== before) throw new Error('恢复后账单数不对：' + S.getBills().length);
+  const back = S.getBills().find((b) => b.id === anyBill.id);
+  if (!back || back.note === '备份后被改掉的备注') throw new Error('恢复没有把账单还原');
+
+  // 本地文件占用要能算出来
+  dm.onStorageInfo.call(dm);
+  if (!dm.data.usageSheet) throw new Error('本地文件占用没打开');
+  if (!dm.data.usage.groups.length) throw new Error('占用分组为空');
+  if (!/B|KB|MB/.test(String(dm.data.usage.totalText))) throw new Error('占用总量没格式化');
+  dm.closeUsage.call(dm);
+
+  // 导出 CSV 也要落到本机
+  dm.onExportCsv.call(dm);
+  if (dm.data.donePath.slice(-4) !== '.csv') throw new Error('CSV 文件名不对：' + dm.data.donePath);
+  if (!(dm.data.donePath in disk)) throw new Error('CSV 没写到本机');
+  dm.closeDone.call(dm);
+  S.applySeed(DEMO.buildDemo());
+  console.log(' ok backup -> file -> list -> restore, usage + csv');
+});
+
+// ---- 数据管理（独立二级页）：完整备份往返、三道确认清空、导入双落点 ----
+step('数据管理：Excel 完整备份往返（字段不丢）+ JSON 备份同口径', () => {
+  const LB = require(path.join(root, 'utils/ledger-backup'));
+  S.applySeed(DEMO.buildDemo());
+  const snap = S.snapshot();
+
+  const wb = LB.buildWorkbook();
+  if (!wb.bytes || !wb.bytes.length) throw new Error('Excel 备份没生成字节');
+  if (wb.counts.bills !== snap.bills.length) throw new Error('备份计数与账本不一致');
+
+  const parsed = LB.parseWorkbook(wb.bytes);
+  if (!parsed.ok) throw new Error('备份解析失败：' + parsed.error);
+  if (parsed.counts.bills !== snap.bills.length) throw new Error('解析后账单数不对');
+  if (parsed.counts.accounts !== snap.accounts.length) throw new Error('解析后账户数不对');
+  if (parsed.counts.categories !== snap.categories.length) throw new Error('解析后分类数不对');
+
+  const byId = {};
+  snap.bills.forEach((b) => { byId[b.id] = b; });
+  parsed.data.bills.forEach((x) => {
+    const b = byId[x.id];
+    if (!b) throw new Error('备份丢了账单：' + x.id);
+    ['amount', 'date', 'type', 'category_id', 'account_id', 'note'].forEach((k) => {
+      if (JSON.stringify(x[k]) !== JSON.stringify(b[k])) {
+        throw new Error('备份字段不一致 ' + k + ' / ' + x.id + '：' + JSON.stringify(x[k]) + ' vs ' + JSON.stringify(b[k]));
+      }
+    });
+    if (JSON.stringify(x.tags) !== JSON.stringify(b.tags)) throw new Error('备份丢了标签：' + x.id);
+  });
+
+  const check = LB.validate(parsed.data);
+  if (!check.ok) throw new Error('备份自校验失败：' + check.errors.join('；'));
+
+  // 恢复：整本覆盖，条数与内容都对得上
+  const res = LB.apply(parsed.data);
+  if (!res.ok) throw new Error('恢复失败：' + (res.message || res.error));
+  if (S.getBills().length !== snap.bills.length) throw new Error('恢复后账单数不对');
+  if (S.getCategories().length !== snap.categories.length) throw new Error('恢复后分类数不对');
+  // 恢复会打撤销检查点，一步能退回
+  if (S.undoInfo().label.indexOf('恢复') < 0 && !S.undoInfo().available) throw new Error('恢复没留撤销入口');
+
+  // JSON 备份与 Excel 备份指向同一份账
+  const j = LB.buildJson();
+  const jp = LB.parseJson(j.text);
+  if (!jp.ok || jp.counts.bills !== snap.bills.length) throw new Error('JSON 备份口径不一致');
+
+  // 非备份文件要被明确拒绝，而不是尽力解析出半本账
+  const wrong = XLSX.buildXlsx([{ name: '账单', rows: [['日期', '金额'], ['2026-11-01', 10]] }]);
+  const bad = LB.parseWorkbook(wrong);
+  if (bad.ok || !/完整备份/.test(bad.error)) throw new Error('非备份文件没被拒绝');
+  console.log(' ok backup round-trip', wb.counts.bills, 'bills, non-backup rejected');
+});
+
+step('数据管理：清空本地所有数据必须连过三道确认', () => {
+  S.applySeed(DEMO.buildDemo());
+  const dm = mount('data-management');
+  const before = S.getBills().length;
+  const n0 = modals.length;
+
+  // 第一道点取消：一条都不动
+  dm.onWipeAll.call(dm);
+  if (modals.length !== n0 + 1) throw new Error('第一道确认没弹出来');
+  if (S.getBills().length !== before) throw new Error('第一道取消就动了数据');
+
+  // 只有三道都确认才真正清空
+  withConfirm(() => dm.onWipeAll.call(dm));
+  // 1 次（第一道取消）+ 3 道确认 + 1 次「已清除」结果提示
+  if (modals.length !== n0 + 5) throw new Error('确认道数不对，实际 ' + (modals.length - n0) + ' 次弹窗');
+  if (S.getBills().length !== 0) throw new Error('三道确认后仍未清空');
+  const titles = modals.slice(n0 + 1, n0 + 4).map((m) => String(m.title));
+  if (!/清除本地所有数据/.test(titles[0]) || !/再确认/.test(titles[1]) || !/最后确认/.test(titles[2])) {
+    throw new Error('三道确认的标题不对：' + titles.join(' / '));
+  }
+  S.applySeed(DEMO.buildDemo());
+  console.log(' ok wipe needs 3 confirmations');
+});
+
+step('数据管理：导入「新建账本」另开一本，当前账本一条不动', () => {
+  S.applySeed(DEMO.buildDemo());
+  const beforeCount = S.getBills().length;
+  const beforeProfiles = I.list().length;
+
+  const TAB = '\t', NL = '\n';
+  const head = EB.COLUMNS.map((c) => c.label).join(TAB);
+  clipboard = head + NL + ['2026-11-20', '12:00', '支出', '66', '新账本分类', '微信', '', '新账本备注', 'new_1'].join(TAB) + NL;
+  const dm = mount('data-management');
+  dm.importExcelText.call(dm);
+  if (!dm.data.importSheet) throw new Error('粘贴导入没进预览');
+  if (dm.data.importMode !== 'merge') throw new Error('默认导入方式不是「添加进当前账本」');
+  if (!/当前账本/.test(dm.data.importTargetText)) throw new Error('落点提示没写当前账本：' + dm.data.importTargetText);
+
+  // 切到「新建账本」：判重基数换成空账本，落点提示跟着换
+  dm.setImportMode.call(dm, evt({ mode: 'newBook' }));
+  if (dm.data.importMode !== 'newBook') throw new Error('没切到新建账本');
+  if (!/新账本/.test(dm.data.importTargetText)) throw new Error('落点提示没换成新账本：' + dm.data.importTargetText);
+  if (!dm.data.importBookName) throw new Error('新账本没给默认名称');
+  dm.onBookNameInput.call(dm, { detail: { value: '导入测试账本' } });
+
+  const n0 = modals.length;
+  withConfirm(() => dm.doImport.call(dm));
+  const ask = modals[n0];
+  if (!ask || !/确认新建账本/.test(String(ask.title))) throw new Error('没弹「新建账本」二次确认：' + (ask && ask.title));
+
+  if (I.list().length !== beforeProfiles + 1) throw new Error('没建出新账本');
+  const cur = I.current();
+  if (!cur || cur.nickName !== '导入测试账本') throw new Error('没有切到新账本：' + (cur && cur.nickName));
+  if (S.getBills().length !== 1) throw new Error('新账本里账单数不对：' + S.getBills().length);
+  if (!S.getBills().some((b) => b.note === '新账本备注')) throw new Error('新账本没写入表格里的账单');
+
+  // 切回本机账本：原账本一条不少
+  I.logout();
+  if (S.getBills().length !== beforeCount) throw new Error('新建账本动了原账本：' + S.getBills().length + ' vs ' + beforeCount);
+  S.applySeed(DEMO.buildDemo());
+  console.log(' ok import newBook: +1 profile, 1 bill, original untouched');
+});
+
+step('数据管理：添加进当前账本要二次确认，确认前不写库', () => {
+  S.applySeed(DEMO.buildDemo());
+  const TAB = '\t', NL = '\n';
+  const head = EB.COLUMNS.map((c) => c.label).join(TAB);
+  clipboard = head + NL + ['2026-11-21', '08:00', '支出', '9.9', '餐饮', '微信', '', '二次确认备注', 'ck_1'].join(TAB) + NL;
+  const dm = mount('data-management');
+  dm.importExcelText.call(dm);
+  if (!dm.data.importValid) throw new Error('预览没有可导入记录');
+  const before = S.getBills().length;
+  const n0 = modals.length;
+  // 不确认：只弹窗，不写库
+  dm.doImport.call(dm);
+  if (modals.length !== n0 + 1 || !/确认添加/.test(String(modals[n0].title))) {
+    throw new Error('没弹「添加到当前账本」二次确认：' + (modals[n0] && modals[n0].title));
+  }
+  if (S.getBills().length !== before) throw new Error('没确认就写库了');
+  // 确认后才写
+  withConfirm(() => dm.doImport.call(dm));
+  if (S.getBills().length !== before + 1) throw new Error('确认后没写入');
+  S.applySeed(DEMO.buildDemo());
+  console.log(' ok import merge: confirm gate then write');
+});
+
+step('简账本日志页：写入口全覆盖，页面口径与工量本一致，清空要确认', () => {
+  const LOG = require(path.join(root, 'utils/op-log'));
+  S.applySeed(DEMO.buildDemo());
+  LOG.clear(LOG.KEY_LEDGER);
+
+  // 1) 数据层每个写入口都要落一条日志，漏一个用户就会觉得「我明明改过，日志里没有」
+  const base = S.getBills()[0];
+  const created = S.addBill({
+    type: base.type, amount: 1250, category_id: base.category_id, account_id: base.account_id,
+    tags: base.tags || [], date: '2026-11-22', note: '日志用例',
+  });
+  if (!created) throw new Error('addBill 没写进去');
+  S.updateBill(created.id, { amount: 3400, note: '日志用例-改' });
+  S.removeBill(created.id);
+  S.addAccount({ name: '日志账户', type: 'cash' });
+  S.setBudget('2026-11', 300000);
+
+  const actions = LOG.list(LOG.KEY_LEDGER).map((x) => x.action);
+  [['记一笔账单', 'addBill'], ['修改账单', 'updateBill'], ['删除账单', 'removeBill'],
+    ['新增账户', 'addAccount'], ['调整预算', 'setBudget']].forEach((pair) => {
+    if (actions.indexOf(pair[0]) < 0) throw new Error(pair[1] + ' 没有写操作日志（缺「' + pair[0] + '」）');
+  });
+  // 修改账单要带差异，光写「修改账单」等于没说改了什么
+  const upd = LOG.list(LOG.KEY_LEDGER).find((x) => x.action === '修改账单');
+  if (!/→/.test(String(upd && upd.detail))) throw new Error('修改账单没记差异：' + (upd && upd.detail));
+
+  // 2) 页面口径与工量本一致：共 N 条 · 只保留最近 14 天
+  const pg = mount('op-log');
+  if (pg.data.days !== 14) throw new Error('日志页保留天数不是 14：' + pg.data.days);
+  if (pg.data.countText !== '共 ' + pg.data.logs.length + ' 条') {
+    throw new Error('日志页统计口径不对：' + pg.data.countText);
+  }
+  if (!pg.data.logs.length) throw new Error('日志页没读到记录');
+
+  // 3) 清空日志必须二次确认，取消时一条都不许删
+  const n0 = modals.length;
+  pg.clear.call(pg);
+  if (modals.length !== n0 + 1) throw new Error('清空日志没弹确认');
+  if (LOG.list(LOG.KEY_LEDGER).length !== pg.data.logs.length) throw new Error('没确认就把日志清了');
+  withConfirm(() => pg.clear.call(pg));
+  if (LOG.list(LOG.KEY_LEDGER).length !== 0) throw new Error('确认后日志没清掉');
+  if (pg.data.logs.length !== 0 || pg.data.countText !== '共 0 条') throw new Error('清空后页面没刷新');
+
+  // 4) 打开日志页就等于做了一次本地过期清理：过期条目要连本机存储一起删掉
+  const DAY = 24 * 60 * 60 * 1000;
+  wx.setStorageSync(LOG.KEY_LEDGER, JSON.stringify([
+    { at: Date.now() - 20 * DAY, action: '过期', detail: '' },
+    { at: Date.now(), action: '新鲜', detail: '' },
+  ]));
+  const pg2 = mount('op-log');
+  if (pg2.data.logs.length !== 1 || pg2.data.logs[0].action !== '新鲜') {
+    throw new Error('日志页没过滤过期条目：' + pg2.data.logs.length);
+  }
+  if (JSON.parse(wx.getStorageSync(LOG.KEY_LEDGER)).length !== 1) {
+    throw new Error('打开日志页没有把过期日志从本机删掉');
+  }
+
+  S.applySeed(DEMO.buildDemo());
+  console.log(' ok 写入口全落日志、口径「共 N 条 / 14 天」、清空需确认');
+});
+
+step('占用面板：日志 / 备份 / 导出可删，删前必须二次确认', () => {
+  const LOG = require(path.join(root, 'utils/op-log'));
+  S.applySeed(DEMO.buildDemo());
+  LOG.clear(LOG.KEY_LEDGER);
+  LOG.add(LOG.KEY_LEDGER, '测试日志', '一条记录');
+
+  const BK = '分厘备份_20261128120000.xlsx';
+  const EX = '分厘账单_20261128120000.xlsx';
+  disk['/tmp/' + BK] = 'x'.repeat(100);
+  disk['/tmp/' + EX] = 'y'.repeat(50);
+  const countOf = (kw) => Object.keys(disk)
+    .filter((p) => p.indexOf('/tmp/') === 0 && p.indexOf(kw) >= 0 && p.indexOf('/', 5) < 0).length;
+  const bkBefore = countOf('分厘备份_');
+
+  const dm = mount('data-management');
+  dm.onStorageInfo.call(dm);
+  const row = (k) => (dm.data.usage.groups || []).filter((g) => g.key === k)[0];
+  if (!row('log') || !row('log').deletable) throw new Error('操作日志没有删除入口');
+  if (row('data').deletable) throw new Error('账本数据不该有删除入口');
+  if (!row('backup').deletable || row('backup').files < 1) throw new Error('备份文件没有删除入口');
+  if (!row('export').deletable) throw new Error('导出文件没有删除入口');
+
+  // 不确认：只弹窗，一个文件都不删
+  const n0 = modals.length;
+  dm.onDeleteUsage.call(dm, { currentTarget: { dataset: { key: 'backup' } } });
+  if (modals.length !== n0 + 1 || !/删除全部备份文件/.test(String(modals[n0].title))) {
+    throw new Error('没弹「删除全部备份文件」确认：' + (modals[n0] && modals[n0].title));
+  }
+  if (countOf('分厘备份_') !== bkBefore) throw new Error('没确认就删了备份文件');
+
+  // 确认后才删，并立刻刷新占用
+  withConfirm(() => dm.onDeleteUsage.call(dm, { currentTarget: { dataset: { key: 'backup' } } }));
+  if (countOf('分厘备份_') !== 0) throw new Error('确认后备份文件没删掉');
+  if (row('backup').files !== 0) throw new Error('删完备份占用没刷新：' + row('backup').files);
+
+  withConfirm(() => dm.onDeleteUsage.call(dm, { currentTarget: { dataset: { key: 'export' } } }));
+  if (countOf('分厘账单_') !== 0) {
+    throw new Error('确认后导出文件没删掉：' + Object.keys(disk).filter((p) => p.indexOf('分厘账单_') >= 0).join(' | '));
+  }
+  if (row('export').files !== 0) throw new Error('删完导出占用没刷新');
+
+  // 日志：清空后这一行就不该再留删除入口
+  withConfirm(() => dm.onDeleteUsage.call(dm, { currentTarget: { dataset: { key: 'log' } } }));
+  if (LOG.count(LOG.KEY_LEDGER) !== 0) throw new Error('确认后操作日志没清掉');
+  if (row('log').deletable) throw new Error('日志清空后还留着清空入口');
+  if (!/B|KB|MB/.test(String(dm.data.usage.totalText))) throw new Error('刷新后总量没格式化');
+
+  S.applySeed(DEMO.buildDemo());
+  console.log(' ok 日志 / 备份 / 导出可就地删除，取消不删、确认才删并刷新占用');
 });
 
 setTimeout(() => {

@@ -5,6 +5,8 @@ const A = require('../../utils/analytics');
 const DEMO = require('../../utils/demo');
 const BE = require('../../utils/bill-edit');
 const BT = require('../../utils/bill-time');
+const M = require('../../utils/app-modes');
+const LOG = require('../../utils/op-log');
 
 // 分类与标签都分「支出 / 收入」两套，全站统一用 store.scopeOf 判定归属：
 // 同名跨套按 id 区分、不按名字合并；每一套独立分组、独立多选、独立「不限」。
@@ -50,11 +52,11 @@ Page(KB.withKeyboard({
     // 账单详情弹层：整笔账单的完整字段，长备注在这里换行展示
     detailSheet: false, detail: {},
     // 就地编辑：独立表单，不跳首页
-    keys: ['1', '2', '3', '4', '5', '6', '7', '8', '9', '.', '0', '⌫'],
     editSheet: false, edit: {}, editConfirm: false, editConfirmData: {},
   },
 
   onLoad() {
+    if (M.leaveForWorklog('/pages/bills/bills', this)) return;
     const info = wx.getSystemInfoSync();
     this._ratio = 750 / (info.windowWidth || 375);
     this._offsets = {};
@@ -67,11 +69,11 @@ Page(KB.withKeyboard({
     this.refresh();
   },
   onShow() {
+    // 工量本用户在原生 tabBar 上误触「账单」时回到工量本的「记录」，不接管本页。
+    if (M.leaveForWorklog('/pages/bills/bills', this)) return;
     // 老版本导入 / OCR 只写了裸 HH:MM，展示会变成 NaN:NaN。进入账单页先修一次：
     // 幂等、无变化不写库，不动金额、分类、备注，也不进撤销日志。
     S.migrateBillTimes();
-    // 本 tab 属于简易分厘记账；冷启动直达时也要标记，避免「我的」页状态错位。
-    require('../../utils/app-modes').mark('ledger');
     this.refresh();
   },
 
@@ -375,6 +377,12 @@ Page(KB.withKeyboard({
   // ---- 备注关键词 ----
   onNoteKeyword(e) { this.setData({ noteKeyword: e.detail.value }); this.refresh(); },
   clearNoteKeyword() { this.setData({ noteKeyword: '' }); this.refresh(); },
+  // 搜索是逐字刷新的，只有用户按了「搜索」键才算一次真正的查询，否则日志会被键盘敲击刷满。
+  onSearchConfirm() {
+    const kw = String(this.data.noteKeyword || '').trim();
+    if (!kw) return;
+    LOG.add(LOG.KEY_LEDGER, '查询账单', '关键词「' + kw.slice(0, 20) + '」· 命中 ' + ((this.data.summary && this.data.summary.count) || 0) + ' 笔');
+  },
   onKeyword(e) { this.onNoteKeyword(e); },
   clearKeyword() { this.clearNoteKeyword(); },
 
@@ -488,6 +496,13 @@ Page(KB.withKeyboard({
         rows: rows,
       },
     });
+    // 与工量本「查看记录」同口径：打开详情就留一条痕，同一笔连续开关只记一次。
+    if (this._loggedDetail !== bill.id) {
+      this._loggedDetail = bill.id;
+      LOG.add(LOG.KEY_LEDGER, '查看账单',
+        bill.date + ' ' + clock + ' · ' + (catName || '未分类') + ' · '
+        + (isIncome ? '+' : '') + F.money(bill.amount) + ' 元');
+    }
   },
   closeDetail() { this.setData({ detailSheet: false }); },
   editFromDetail() {
@@ -516,11 +531,9 @@ Page(KB.withKeyboard({
     // 不会覆盖首页正在填的金额、备注与分类，也不走 pendingEdit 跳转。
     this._offsets = {};
     const form = BE.formOf(bill, { categories: S.getCategories(), accounts: S.getAccounts(), tags: S.getTags() });
-    this._editAmount = form.amountStr;
     this.setData({ editSheet: true, editConfirm: false, edit: form });
   },
   closeEdit() {
-    this._editAmount = undefined;
     this.setData({ editSheet: false, editConfirm: false, edit: {} });
     this.refresh();
   },
@@ -528,7 +541,7 @@ Page(KB.withKeyboard({
     const next = e.currentTarget.dataset.type;
     if (next === this.data.edit.type) return;
     // 两套标签不通用：换收支就把不属于这套的已选标签丢掉
-    const form = Object.assign({}, this.data.edit, { type: next, tagIds: [] });
+    const form = this.data.edit;
     const fresh = BE.formOf({
       id: form.id, type: next, amount: F.yuanToFen(form.amountStr || '0'),
       category_id: '', account_id: form.accountId, date: form.date,
@@ -536,13 +549,12 @@ Page(KB.withKeyboard({
     }, { categories: S.getCategories(), accounts: S.getAccounts(), tags: S.getTags() });
     this.setData({ 'edit.type': next, 'edit.tagIds': [], 'edit.categoryId': fresh.categoryId, 'edit.categories': fresh.categories, 'edit.tags': fresh.tags });
   },
-  editPressKey(e) {
-    const key = e.currentTarget.dataset.key;
-    // 真机上连续点按可能在 setData 生效前再次触发，用本地值兜底，避免吞按键
-    const base = this._editAmount !== undefined ? this._editAmount : this.data.edit.amountStr;
-    const s = BE.pressKey(base, key);
-    this._editAmount = s;
-    this.setData({ 'edit.amountStr': s, 'edit.amountFen': F.yuanToFen(s || '0') || 0, 'edit.error': '' });
+  // 金额直接改：输入框里打什么就存什么，只挡非法字符（第二个小数点 / 三位小数 / 超 9 位）
+  editOnAmount(e) {
+    const s = BE.cleanAmount(e && e.detail ? e.detail.value : '');
+    this.setData({ 'edit.amountStr': s, 'edit.error': '' });
+    // 返回清洗后的值，输入框会立刻回写成合法内容
+    return s;
   },
   editChooseCategory(e) {
     const id = e.currentTarget.dataset.id;
@@ -637,7 +649,7 @@ Page(KB.withKeyboard({
     const isPair = !!(bill && bill.pair_id);
     wx.showModal({
       title: isPair ? '删掉这笔转账？' : '删掉这一笔？',
-      content: isPair ? '转出与转入两条会一起删除，可以用「撤销上一步」找回。' : '删除后可以在「管理 → 撤销上一步」找回（最近 20 步内）。',
+      content: isPair ? '转出与转入两条会一起删除，可以用「撤销上一步」找回。' : '删除后可以在「管理 → 数据管理 → 撤销上一步」找回（最近 20 步内）。',
       confirmText: '删除', confirmColor: '#CF4327',
       success(res) {
         if (!res.confirm) return;

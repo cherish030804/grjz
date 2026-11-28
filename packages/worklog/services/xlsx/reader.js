@@ -323,4 +323,42 @@ function readTable(buffer, options) {
   }
 }
 
-module.exports = { readTable, MAX_ROWS, MAX_COLS }
+/**
+ * 读取整本工作簿（多工作表）
+ * Excel 备份需要一次性拿到「账本 / 员工 / 项目 / 单位 / 标签 / 工作记录」几张表，
+ * 所以单独提供整本读取；单表读取仍走 readTable。
+ * @param {ArrayBuffer|Uint8Array} buffer
+ * @returns {{ sheetNames: string[], sheets: Array<{name: string, rows: Array<Array<string>>}> }}
+ */
+function readWorkbook(buffer) {
+  const zipFile = unzip(buffer)
+  if (!zipFile.has('xl/workbook.xml')) {
+    throw new Error('这不是有效的工作簿文件，请选择 .xlsx 格式')
+  }
+  const sheets = readSheetNames(zipFile)
+  if (!sheets.length) throw new Error('工作簿里没有工作表')
+
+  const strings = zipFile.has('xl/sharedStrings.xml')
+    ? parseSharedStrings(zipFile.text('xl/sharedStrings.xml'))
+    : []
+  const styleKinds = zipFile.has('xl/styles.xml')
+    ? parseStyles(zipFile.text('xl/styles.xml'))
+    : []
+
+  const out = []
+  for (let i = 0; i < sheets.length; i++) {
+    const s = sheets[i]
+    if (!s.path || !zipFile.has(s.path)) {
+      out.push({ name: s.name, rows: [] })
+      continue
+    }
+    out.push({ name: s.name, rows: parseSheet(zipFile.text(s.path), strings, styleKinds) })
+  }
+
+  return {
+    sheetNames: sheets.map(function (s) { return s.name }),
+    sheets: out
+  }
+}
+
+module.exports = { readTable, readWorkbook, MAX_ROWS, MAX_COLS }

@@ -8,7 +8,8 @@
 //
 // 账本隔离由 utils/store.js 的存档能力承载：活跃账本始终是那 6 个 key，
 // 每个身份一份完整存档，切换时整体换入换出（详见 store.js 顶部说明）。
-const S = require('./store');
+const S = require('./store')
+const LOG = require('./op-log');
 const F = require('./format');
 
 const STATE_KEY = 'fenli.v1.identity';
@@ -232,11 +233,30 @@ function login(input) {
   }
   clearJournal();
   notifySwitch();
+  LOG.add(LOG.KEY_LEDGER, '登录本机账号', p.nickName)
   return { ok: true, profile: p };
 }
 
-function logout() { return activate(GUEST); }
-function switchTo(id) { return activate(id); }
+// 切换 / 登录 / 退出都是「管理操作」，和工量本的账本切换同口径要留痕。
+// 日志写在包装函数而不是 activate() 里：activate 还会被启动时的断点补完调用，
+// 那种情况不该在日志里凭空多出一条「切换账本」。
+function profileName(id) {
+  if (id === GUEST) return '本机账本'
+  const p = state().profiles.find(function (x) { return x.id === id })
+  return p ? p.nickName : '未知账本'
+}
+function logout() {
+  const from = profileName(state().activeId)
+  const res = activate(GUEST)
+  if (res && res.ok && !res.unchanged) LOG.add(LOG.KEY_LEDGER, '切换账本', from + ' → 本机账本')
+  return res
+}
+function switchTo(id) {
+  const from = profileName(state().activeId)
+  const res = activate(id)
+  if (res && res.ok && !res.unchanged) LOG.add(LOG.KEY_LEDGER, '切换账本', from + ' → ' + profileName(id))
+  return res
+}
 
 // 只改本机展示资料，不动账本。
 function updateProfile(patch) {
@@ -250,6 +270,7 @@ function updateProfile(patch) {
   if (patch && patch.avatarUrl) p.avatarUrl = persistAvatar(patch.avatarUrl, p.id);
   p.last_active_at = now();
   if (!writeState(st)) return { ok: false, error: 'STATE_FAILED' };
+  LOG.add(LOG.KEY_LEDGER, '新建账本', p.nickName)
   return { ok: true, profile: p };
 }
 
@@ -280,8 +301,46 @@ function describe() {
   };
 }
 
+// 新建一个「已经装好内容」的本机账本：Excel 导入时的「新建账本」走这条路。
+// 和 login() 的区别是它不写空白存档，而是直接写入调用方准备好的存档，
+// 因此新账本一创建就有数据，原账本一条不动（只是被存回它自己的存档）。
+function createWithArchive(input, archive) {
+  if (!archive || !Array.isArray(archive.bills)) return { ok: false, error: 'BAD_ARCHIVE' };
+  const st = state();
+  const p = makeProfile(input);
+  const before = S.snapshot();
+  const curId = st.activeId || GUEST;
+
+  if (!S.writeArchive(curId, before)) return { ok: false, error: 'ARCHIVE_FAILED' };
+  if (!S.writeArchive(p.id, archive)) return { ok: false, error: 'ARCHIVE_FAILED' };
+  // 与 activate() 同一套「切换中」日志：进程被杀时 init() 能把切换补完，
+  // 否则下次启动会把新账本的数据当成旧账本的活跃数据覆盖掉。
+  if (!writeJournal(curId, p.id, p)) {
+    S.removeArchive(p.id);
+    return { ok: false, error: 'JOURNAL_FAILED' };
+  }
+  if (!S.restore(archive, before)) {
+    // 存档已经写进去了但活跃账本没换成：留着这份存档就是一份没人认领的孤儿数据。
+    S.removeArchive(p.id);
+    clearJournal();
+    return { ok: false, error: 'RESTORE_FAILED' };
+  }
+
+  st.profiles.push(p);
+  st.activeId = p.id;
+  if (!writeState(st)) {
+    if (S.restore(before, S.snapshot())) clearJournal();
+    S.removeArchive(p.id);
+    return { ok: false, error: 'STATE_FAILED' };
+  }
+  clearJournal();
+  notifySwitch();
+  return { ok: true, profile: p };
+}
+
 module.exports = {
   GUEST, guestId, init, state, activeId, current, isLoggedIn, list,
   login, logout, switchTo, updateProfile, describe, persistAvatar, shortCode,
+  createWithArchive, makeProfile,
   SWITCH_KEY,
 };

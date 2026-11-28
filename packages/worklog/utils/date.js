@@ -132,6 +132,34 @@ function formatTimestamp(ts) {
   return formatDate(d) + ' ' + formatTime(d)
 }
 
+/**
+ * 解析时间戳文本，用于从 Excel 备份里还原 createdAt / deletedAt 这类字段。
+ * 支持 'YYYY-MM-DD HH:mm(:ss)'、'YYYY-MM-DD' 与纯数字毫秒。
+ * 不直接用 new Date(str)：iOS 对带空格的日期字符串解析结果不一致。
+ */
+function parseTimestamp(str) {
+  if (str === null || str === undefined || str === '') return null
+  if (typeof str === 'number') return isFinite(str) ? str : null
+
+  const text = String(str).trim()
+  if (!text) return null
+  if (/^\d{10,}$/.test(text)) return parseInt(text, 10)
+
+  const m = text.match(/^(\d{4})-(\d{1,2})-(\d{1,2})(?:[ T](\d{1,2}):(\d{1,2})(?::(\d{1,2}))?)?$/)
+  if (!m) return null
+  const y = parseInt(m[1], 10)
+  const mo = parseInt(m[2], 10)
+  const da = parseInt(m[3], 10)
+  const hh = m[4] ? parseInt(m[4], 10) : 0
+  const mi = m[5] ? parseInt(m[5], 10) : 0
+  const ss = m[6] ? parseInt(m[6], 10) : 0
+  if (mo < 1 || mo > 12 || da < 1 || da > 31) return null
+  if (hh > 23 || mi > 59 || ss > 59) return null
+  const d = new Date(y, mo - 1, da, hh, mi, ss)
+  if (d.getFullYear() !== y || d.getMonth() !== mo - 1 || d.getDate() !== da) return null
+  return d.getTime()
+}
+
 module.exports = {
   pad2,
   formatDate,
@@ -152,5 +180,6 @@ module.exports = {
   compareDate,
   nowStamp,
   fileStamp,
-  formatTimestamp
+  formatTimestamp,
+  parseTimestamp
 }

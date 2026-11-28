@@ -62,87 +62,7 @@
 .page-tail { height: calc(80rpx + env(safe-area-inset-bottom)); }
 
 .form-error { font-size: 24rpx; color: var(--warn); margin: -8rpx 0 16rpx; }
-.pwd-remove { margin-top: 16rpx; font-size: 26rpx; }
 .btn-danger { background: var(--warn); color: #ffffff; }
-
-/* Excel 导出：时间段 chip + 笔数摘要 */
-.range-wrap { display: flex; flex-direction: row; flex-wrap: wrap; }
-.range-chip { margin: 0 16rpx 16rpx 0; min-height: 64rpx; padding: 0 26rpx; font-size: 26rpx; }
-.export-summary { display: flex; flex-direction: row; align-items: baseline; padding: 10rpx 0 6rpx; }
-.export-num { font-size: 52rpx; font-weight: 600; }
-.export-unit { font-size: 24rpx; color: var(--muted); margin-left: 10rpx; }
-.export-range { font-size: 24rpx; color: var(--faint); margin-left: auto; }
-/* 0 笔时给明路，不再留一个点了没反应的灰按钮 */
-.export-empty { margin-top: 16rpx; padding: 20rpx; background: var(--surface); border-radius: var(--r-sm); }
-.export-all-chip { display: inline-flex; min-height: 72rpx; margin: 16rpx 16rpx 0 0; }
-.export-file { font-size: 24rpx; color: var(--muted); margin-bottom: 12rpx; }
-.export-open { margin-top: 16rpx; }
-
-/* 导出组合筛选：账单页同款口径，页面私有的类在这里补齐 */
-.field-gap { margin-top: 36rpx; }
-.field-tip { font-size: 24rpx; color: var(--faint); margin-left: 12rpx; }
-.export-group-head { display: flex; flex-direction: row; align-items: baseline; margin: 24rpx 0 12rpx; }
-.export-group-title { font-size: 24rpx; font-weight: 600; color: var(--muted); }
-.export-group-empty { font-size: 24rpx; color: var(--faint); }
-.tag-chip.is-disabled { opacity: 0.38; }
-.export-filter-entry {
-  display: flex; flex-direction: row; align-items: center;
-  min-height: 96rpx; margin-top: 24rpx; padding: 0 20rpx;
-  background: var(--surface); border-radius: var(--r-sm);
-}
-.export-filter-entry:active { opacity: 0.7; }
-.export-filter-title { font-size: 28rpx; font-weight: 600; flex-shrink: 0; }
-.export-filter-state { flex: 1; min-width: 0; margin-left: 16rpx; font-size: 24rpx; color: var(--muted); }
-.export-filter-caret { flex-shrink: 0; margin-left: 12rpx; font-size: 24rpx; color: var(--accent-deep); }
-.export-filter-summary { margin-top: 12rpx; font-size: 24rpx; color: var(--muted); line-height: 1.6; }
-.export-date-row, .export-amount-row { display: flex; flex-direction: row; align-items: center; margin-top: 16rpx; }
-.export-date-pick { padding: 14rpx 18rpx; background: var(--surface); border-radius: var(--r-sm); font-size: 26rpx; }
-.export-tilde { margin: 0 16rpx; color: var(--muted); font-size: 24rpx; }
-.export-quick-row { margin-top: 16rpx; }
-.export-quick-chip { font-size: 24rpx; }
-.export-note-box {
-  height: 72rpx; margin-top: 16rpx; padding: 0 16rpx;
-  background: var(--surface); border-radius: var(--r-sm);
-  display: flex; flex-direction: row; align-items: center;
-}
-.export-search-glyph { font-size: 30rpx; color: var(--faint); margin-right: 12rpx; }
-.export-note-input { flex: 1; min-width: 0; height: 72rpx; font-size: 24rpx; }
-.export-note-clear { color: var(--faint); font-size: 32rpx; padding-left: 12rpx; }
-.export-amount-input {
-  flex: 1; min-width: 0; height: 72rpx; padding: 0 16rpx;
-  background: var(--surface); border-radius: var(--r-sm); font-size: 24rpx;
-}
-.export-reset {
-  display: flex; align-items: center; justify-content: center;
-  min-height: 80rpx; margin-top: 24rpx;
-  border: 1rpx solid var(--line-strong); border-radius: var(--r-sm);
-  color: var(--muted); font-size: 26rpx;
-}
-.export-reset:active { opacity: 0.7; }
-.export-foot-summary { margin-bottom: 8rpx; }
-.export-foot-note { display: block; font-size: 24rpx; color: var(--muted); line-height: 1.6; }
-.export-done-filter {
-  margin-top: 16rpx; padding: 16rpx; border-radius: var(--r-sm);
-  background: var(--surface); font-size: 24rpx; color: var(--muted); line-height: 1.6;
-}
-
-/* Excel 导入预览 */
-.import-file { font-size: 24rpx; color: var(--muted); margin-bottom: 20rpx; }
-.import-stats { display: flex; flex-direction: row; background: var(--surface); border-radius: var(--r-sm); padding: 22rpx 0; }
-.import-stat { flex: 1; display: flex; flex-direction: column; align-items: center; }
-.import-num { font-size: 40rpx; font-weight: 600; }
-.import-key { font-size: 24rpx; color: var(--muted); margin-top: 6rpx; }
-.import-line { font-size: 24rpx; color: var(--muted); margin-top: 16rpx; }
-.import-line.warn { color: var(--warn); }
-/* 判重报告：策略切换 + 原因分布 + 可展开的重复明细 */
-.import-dup-mode { margin-top: 20rpx; padding: var(--s2); background: var(--surface-3); border: 1rpx solid var(--line-soft); border-radius: var(--r-sm); }
-.import-dup-mode > .small { display: block; margin-bottom: 10rpx; }
-.import-dup-mode .segment { margin-bottom: 10rpx; }
-.import-dup-mode .tiny { display: block; line-height: 1.6; }
-.import-dup-toggle { margin-top: 18rpx; min-height: 72rpx; display: flex; align-items: center; font-size: 24rpx; font-weight: 600; color: var(--accent-deep); }
-.import-dup-toggle:active { opacity: 0.72; }
-.import-dup-list { margin-top: 8rpx; padding: 12rpx 16rpx; background: var(--surface-3); border-radius: var(--r-sm); }
-.import-dup-row { font-size: 24rpx; color: var(--muted); line-height: 1.8; word-break: break-all; }
 
 /* 微信授权登录 */
 .login-avatar-row { display: flex; flex-direction: row; align-items: center; padding: 8rpx 0 var(--s4); }
@@ -186,8 +106,62 @@
 .id-add:active { background: var(--surface); }
 .id-edit-line { margin-top: var(--s2); border-style: solid; color: var(--muted); font-weight: 400; }
 
-/* 中文账单列映射预览向导 */
-.import-wizard { background: var(--surface-3); border: 1rpx solid var(--line-soft); border-radius: var(--r-sm); padding: var(--s2); margin: var(--s2) 0 var(--s3); }
-.import-wizard .tiny { display: block; margin-top: 6rpx; }
-.import-map { font-size: 24rpx; color: var(--muted); line-height: 1.7; margin-top: 12rpx; word-break: break-all; }
-.import-wizard .import-line { margin-top: 10rpx; font-size: 24rpx; }
+/* ---------------- 与工量本管理页对齐的版式 ---------------- */
+/* 顶部账本卡：左侧色条 + 标题行 + 余额 + 副标题，右侧箭头 */
+.book-card {
+  display: flex; flex-direction: row; align-items: stretch;
+  margin-top: var(--s3); padding: var(--s3);
+  background: var(--surface); border: 1rpx solid var(--line-soft);
+  border-radius: var(--r-lg); box-shadow: var(--shadow-sm);
+}
+.book-card-hover { background: var(--surface-2); }
+.book-bar { width: 8rpx; border-radius: 4rpx; background: var(--accent-deep); margin-right: var(--s2); flex-shrink: 0; }
+.book-info { flex: 1; min-width: 0; }
+.book-title-row { display: flex; flex-direction: row; align-items: center; }
+.book-title { font-size: 28rpx; font-weight: 500; color: var(--muted); }
+.book-tag {
+  margin-left: 12rpx; padding: 2rpx 10rpx; border-radius: 6rpx;
+  font-size: 20rpx; color: var(--accent-deep); background: var(--accent);
+}
+.book-balance { display: block; margin-top: 6rpx; font-size: 56rpx; font-weight: 600; letter-spacing: -1.6rpx; line-height: 1.2; }
+.book-sub { display: block; margin-top: 6rpx; font-size: 22rpx; color: var(--muted); }
+.book-arrow { align-self: center; margin-left: var(--s2); font-size: 32rpx; color: var(--faint); flex-shrink: 0; }
+
+/* 身份条：比原来的身份卡轻一档，只占一行 */
+.id-line { display: flex; flex-direction: row; align-items: center; margin-top: var(--s2); padding: var(--s2) 0; }
+.id-line.is-switching { opacity: 0.9; }
+.id-line-avatar { width: 64rpx; height: 64rpx; border-radius: 50%; background: var(--surface-2); flex-shrink: 0; }
+.id-line-fallback {
+  display: flex; align-items: center; justify-content: center;
+  font-size: 26rpx; color: var(--accent-deep); background: var(--accent);
+}
+.id-line-main { margin-left: var(--s2); }
+.id-line-title { display: flex; flex-direction: row; align-items: center; }
+.id-line-name { font-size: 28rpx; font-weight: 500; }
+.id-line-code {
+  margin-left: 10rpx; padding: 2rpx 10rpx; border-radius: 6rpx;
+  font-size: 20rpx; color: var(--muted); border: 1rpx solid var(--line-strong);
+}
+.id-line-sub { display: block; margin-top: 4rpx; font-size: 22rpx; color: var(--muted); }
+.id-line-action { font-size: 24rpx; color: var(--accent-deep); flex-shrink: 0; margin-left: 12rpx; }
+
+/* 分组卡：行内自带内边距，卡片不重复留白 */
+.card-flat { padding: 0 var(--s3); }
+.entry { display: flex; flex-direction: row; align-items: center; min-height: 112rpx; padding: var(--s2) 0; border-bottom: 1rpx solid var(--line-soft); }
+.entry:last-child { border-bottom: none; }
+.entry-hover { background: var(--tap); }
+.entry-icon {
+  width: 64rpx; height: 64rpx; border-radius: 16rpx; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 26rpx; color: var(--accent-deep); background: var(--accent);
+}
+.entry-main { flex: 1; min-width: 0; margin-left: var(--s2); display: flex; flex-direction: column; }
+.entry-title { font-size: 29rpx; font-weight: 500; }
+.entry-sub { font-size: 22rpx; color: var(--muted); margin-top: 4rpx; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.entry-count { font-size: 24rpx; color: var(--muted); margin-left: var(--s2); flex-shrink: 0; }
+.entry-arrow { font-size: 30rpx; color: var(--faint); margin-left: var(--s2); flex-shrink: 0; }
+.foot-note { margin-top: var(--s5); text-align: center; font-size: 22rpx; color: var(--faint); }
+
+/* 分组标题与上方内容拉开距离（.section-head 来自全局，这里只补本页节奏） */
+.mine-page .section-head { margin-top: var(--s5); margin-bottom: var(--s3); }
+.mine-page .section-head .section-title { display: block; }

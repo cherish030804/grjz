@@ -1,6 +1,8 @@
 const KB = require('./utils/keyboard');
 const store = require('./utils/store');
 const identity = require('./utils/identity');
+const M = require('./utils/app-modes');
+const LOG = require('./utils/op-log');
 
 App({
   globalData: {
@@ -8,6 +10,8 @@ App({
     // 跨 tab 传递：编辑草稿、OCR / 文字解析预填充草稿
     pendingEdit: null,
     pendingDraft: null,
+    // 当前所在的应用（ledger / worklog），只放内存，见 utils/app-modes.js
+    appMode: '',
   },
 
   onLaunch() {
@@ -18,5 +22,15 @@ App({
     store.init();
     identity.init();
     KB.broadcast();
+    // 操作日志只保留最近 14 天：启动时把过期条目从本机真正删掉
+    try { LOG.purgeExpired(LOG.KEY_LEDGER); } catch (e) {}
+  },
+
+  // 冷启动 / 从后台回前台：按入口页判定当前应用。
+  // 这是唯一「不需要用户操作就能知道自己在哪本账」的时机，也只补空位——
+  // 用户主动切过账本后，这里绝不覆盖（markIfEmpty）。
+  onShow(options) {
+    const guess = M.guessByPath(options && options.path);
+    if (guess) M.markIfEmpty(guess);
   },
 });

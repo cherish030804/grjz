@@ -3,6 +3,7 @@ const db = require('../../storage/db')
 const schema = require('../../storage/schema')
 const autoBackup = require('../../services/autoBackup')
 const ui = require('../../utils/ui')
+const LOG = require('../../../../utils/op-log')
 
 Page({
   data: {
@@ -69,6 +70,7 @@ Page({
       if (label === '切换到此账本') {
         try {
           session.switchBook(id)
+          LOG.add(LOG.KEY_WORKLOG, '切换账本', item.name)
           ui.toastOk('已切换')
           self.load()
         } catch (err) {
@@ -95,6 +97,7 @@ Page({
           try {
             db.archiveBook(id)
             session.refresh()
+            LOG.add(LOG.KEY_WORKLOG, '归档账本', item.name)
             ui.toastOk('已归档')
             self.load()
           } catch (err) {
@@ -108,6 +111,7 @@ Page({
         try {
           db.restoreBook(id)
           session.refresh()
+          LOG.add(LOG.KEY_WORKLOG, '恢复账本', item.name)
           ui.toastOk('已恢复')
           self.load()
         } catch (err) {
@@ -131,6 +135,7 @@ Page({
             autoBackup.snapshotBefore('delete-book')
             db.deleteBook(id)
             session.refresh()
+            LOG.add(LOG.KEY_WORKLOG, '删除账本', item.name)
             ui.hideLoading()
             ui.toastOk('已删除')
             self.load()

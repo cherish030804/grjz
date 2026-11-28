@@ -27,6 +27,9 @@ Page({
   },
 
   onShow() {
+    // 兜底：任何路径把用户送进工量本首页，都算「人在工量本」。
+    // 只补空位（markIfEmpty），绝不覆盖用户在「我的」里的主动选择。
+    require('../../../../utils/app-modes').markIfEmpty('worklog')
     require('../../services/bootstrap').ensure()
     const app = typeof getApp === 'function' ? getApp() : null
     if (app && app.globalData && app.globalData.bootError) {
