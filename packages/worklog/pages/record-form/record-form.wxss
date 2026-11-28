@@ -1,3 +1,4 @@
+@import "../../styles/global.wxss";
 .form-page {
   padding-bottom: 220rpx;
 }

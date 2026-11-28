@@ -1,3 +1,4 @@
+@import "../../styles/global.wxss";
 .welcome {
   padding: 0 44rpx 60rpx;
   background: #ffffff;

@@ -1,3 +1,4 @@
+@import "../../styles/global.wxss";
 .book-head {
   display: flex;
   align-items: center;

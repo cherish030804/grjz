@@ -1,3 +1,4 @@
+@import "../../styles/global.wxss";
 .import-page {
   padding-bottom: 200rpx;
 }

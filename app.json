@@ -1,5 +1,6 @@
 {
   "pages": [
+    "pages/launcher/launcher",
     "pages/index/index",
     "pages/bills/bills",
     "pages/stats/stats",
@@ -58,5 +59,32 @@
   },
   "style": "v2",
   "sitemapLocation": "sitemap.json",
-  "lazyCodeLoading": "requiredComponents"
+  "lazyCodeLoading": "requiredComponents",
+  "subPackages": [
+    {
+      "root": "packages/worklog",
+      "name": "worklog",
+      "pages": [
+        "pages/home/home",
+        "pages/records/records",
+        "pages/statistics/statistics",
+        "pages/manage/manage",
+        "pages/welcome/welcome",
+        "pages/record-form/record-form",
+        "pages/record-detail/record-detail",
+        "pages/employees/employees",
+        "pages/employee-detail/employee-detail",
+        "pages/projects/projects",
+        "pages/project-detail/project-detail",
+        "pages/units/units",
+        "pages/work-types/work-types",
+        "pages/books/books",
+        "pages/book-form/book-form",
+        "pages/data-management/data-management",
+        "pages/import-preview/import-preview",
+        "pages/settings/settings",
+        "pages/recycle-bin/recycle-bin"
+      ]
+    }
+  ]
 }

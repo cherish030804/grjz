@@ -1,3 +1,4 @@
+@import "../../styles/global.wxss";
 .hero-card {
   background: #ffffff;
   border-radius: 28rpx;

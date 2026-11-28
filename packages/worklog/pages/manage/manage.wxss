@@ -1,3 +1,4 @@
+@import "../../styles/global.wxss";
 .book-card {
   display: flex;
   align-items: center;

@@ -1,3 +1,4 @@
+@import "../../styles/global.wxss";
 .hero {
   background: #4f6b7a;
   color: #ffffff;

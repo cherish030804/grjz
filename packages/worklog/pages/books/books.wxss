@@ -1,3 +1,4 @@
+@import "../../styles/global.wxss";
 .book-note {
   font-size: 22rpx;
   color: #849198;

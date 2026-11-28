@@ -43,6 +43,7 @@ Page(KB.withKeyboard({
   },
 
   onLoad() {
+    require('../../utils/ledgerBoot').ensure();
     this._dragIndex = -1;
     this._dragMoved = false;
     this._cellRects = [];

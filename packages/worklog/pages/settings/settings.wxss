@@ -1,3 +1,4 @@
+@import "../../styles/global.wxss";
 .switch-main {
   flex: 1;
   min-width: 0;
