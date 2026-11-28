@@ -57,7 +57,7 @@ global.wx = {
   }
 }
 
-const MP = path.join(__dirname, '..', 'miniprogram')
+const MP = path.join(__dirname, '..', '..', 'packages', 'worklog')
 const db = require(path.join(MP, 'storage/db'))
 const session = require(path.join(MP, 'services/session'))
 const employeeRepo = require(path.join(MP, 'repositories/employeeRepo'))

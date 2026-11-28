@@ -6,7 +6,7 @@
  */
 
 const path = require('path')
-const MP = path.join(__dirname, '..', 'miniprogram')
+const MP = path.join(__dirname, '..', '..', 'packages', 'worklog')
 
 // ---- 模拟预览容器：无文件系统 ----
 const mem = Object.create(null)

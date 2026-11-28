@@ -6,8 +6,9 @@
 const fs = require('fs')
 const path = require('path')
 
-const ROOT = path.join(__dirname, '..')
-const MP = path.join(ROOT, 'miniprogram')
+const ROOT = path.join(__dirname, '..', '..')
+const MP = path.join(ROOT, 'packages', 'worklog')
+const MAIN_APP = path.join(ROOT, 'app.json')
 
 let errors = []
 let warnings = []
@@ -46,13 +47,18 @@ function walk(dir, ext, out) {
 }
 
 /* ---------------- 1. 顶层配置 ---------------- */
-const appJson = readJSON(path.join(MP, 'app.json'))
-if (appJson) {
-  if (!appJson.pages || !appJson.pages.length) err('app.json pages 为空')
-  if (!appJson.lazyCodeLoading) err('app.json 缺少 lazyCodeLoading')
-  if (appJson.sitemapLocation && !fs.existsSync(path.join(MP, appJson.sitemapLocation))) {
-    err('sitemap 文件不存在：' + appJson.sitemapLocation)
+const mainJson = readJSON(MAIN_APP)
+const sub = mainJson && (mainJson.subPackages || []).find(function (s) { return s.root === 'packages/worklog' })
+const appJson = sub ? { pages: sub.pages.slice() } : null
+if (!appJson) {
+  err('主 app.json 缺少 packages/worklog 分包声明')
+} else {
+  if (!appJson.pages || !appJson.pages.length) err('分包 pages 为空')
+  if (!mainJson.lazyCodeLoading) err('app.json 缺少 lazyCodeLoading')
+  if (mainJson.sitemapLocation && !fs.existsSync(path.join(ROOT, mainJson.sitemapLocation))) {
+    err('sitemap 文件不存在：' + mainJson.sitemapLocation)
   }
+  if (!fs.existsSync(path.join(MP, 'styles/global.wxss'))) err('分包缺少 styles/global.wxss')
 }
 
 const projectConfig = readJSON(path.join(ROOT, 'project.config.json'))
@@ -76,19 +82,8 @@ for (const p of pages) {
 }
 
 /* ---------------- 3. tabBar ---------------- */
-if (appJson && appJson.tabBar && appJson.tabBar.list) {
-  const seen = {}
-  for (const item of appJson.tabBar.list) {
-    if (pages.indexOf(item.pagePath) < 0) err('tabBar 页面未在 pages 中声明：' + item.pagePath)
-    if (seen[item.pagePath]) err('tabBar 页面重复：' + item.pagePath)
-    seen[item.pagePath] = true
-    for (const key of ['iconPath', 'selectedIconPath']) {
-      if (item[key] && !fs.existsSync(path.join(MP, item[key]))) {
-        err('tabBar 图标不存在：' + item[key])
-      }
-    }
-  }
-}
+// 主包 tabBar 由主工程 tools/check-pages.js 与 smoke.js 校验；
+// 工量本分包不再声明原生 tabBar，改用组件 module-tabs，故这里不再检查。
 
 /* ---------------- 4. WXML 检查 ---------------- */
 const wxmlFiles = walk(MP, '.wxml', [])

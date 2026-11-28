@@ -5,7 +5,7 @@
  */
 
 const path = require('path')
-const MP = path.join(__dirname, '..', 'miniprogram')
+const MP = path.join(__dirname, '..', '..', 'packages', 'worklog')
 
 const mem = Object.create(null)
 global.wx = {

@@ -9,7 +9,7 @@
 const zlib = require('zlib')
 const path = require('path')
 
-const MP = path.join(__dirname, '..', 'miniprogram')
+const MP = path.join(__dirname, '..', '..', 'packages', 'worklog')
 const bytes = require(path.join(MP, 'utils/bytes'))
 const { inflateRaw } = require(path.join(MP, 'utils/inflate'))
 const { zip, unzip } = require(path.join(MP, 'utils/zip'))
