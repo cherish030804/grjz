@@ -1,32 +1,61 @@
-/* 简易分厘记账 · 一套系统：一套圆角、一套卡片、一套按钮、一条分割线、一种强调色
-   配色来自 fintech 交易：白底 / 近黑墨 / 石板蓝灰。锐利小圆角。
-   v1.2 精修：补齐层级变量、统一字阶与点击反馈、强化空状态与不同屏宽的一致性。 */
+/* 简易分厘记账 · v2 设计系统
+   一套色板、三级阴影、四级圆角、八级字阶。两本账本共用同一组语义令牌。
+   历史视觉限制（禁渐变 / 禁大圆角 / 禁动画 / 字阶白名单 / 单一色板）已解除；
+   保留的是真机修复与工程护栏，不是审美约束。 */
 page {
+  /* 底色与表面 */
   --bg: #ffffff;
-  --surface: #f4f5f3;
-  --surface-2: #eaece8;
-  --surface-3: #fafbf9;
-  --ink: #232623;
-  --muted: #6d746f;
-  --faint: #767d78;
-  --line: rgba(35, 38, 35, 0.11);
-  --line-strong: rgba(35, 38, 35, 0.2);
-  --line-soft: rgba(35, 38, 35, 0.06);
-  --tap: rgba(35, 38, 35, 0.045);
-  --deep: #101712;
-  --deep-2: #1b231e;
-  --accent: #e8eef2;
+  --surface: #f4f6f5;
+  --surface-2: #e8ece9;
+  --surface-3: #fafbfa;
+  --surface-4: #f0f4f2;
+  /* 文字 */
+  --ink: #1d2420;
+  --muted: #626b66;
+  --faint: #7d8680;
+  /* 线条与按压 */
+  --line: rgba(29, 36, 32, 0.10);
+  --line-strong: rgba(29, 36, 32, 0.18);
+  --line-soft: rgba(29, 36, 32, 0.05);
+  --tap: rgba(29, 36, 32, 0.05);
+  /* 品牌与深色面 */
+  --deep: #101a1f;
+  --deep-2: #1c2a33;
+  --accent: #e7eef2;
   --accent-deep: #2f4858;
+  --accent-strong: #24405a;
+  --accent-soft: #f0f5f7;
+  --brand: #3b5a6b;
+  /* 语义色 */
   --income: #2f6e8f;
+  --success: #2f6e8f;
+  --info: #3f7b96;
   --warn: #cf4327;
+  --danger: #cf4327;
   --amber: #a56d12;
-  --r-lg: 20rpx;
-  --r-md: 12rpx;
-  --r-sm: 8rpx;
-  --r-btn: 8rpx;
-  --r-xl: 24rpx;
-  --shadow-sm: 0 2rpx 10rpx rgba(16, 23, 18, 0.035);
-  --shadow-md: 0 10rpx 30rpx rgba(16, 23, 18, 0.07);
+  --danger-soft: rgba(207, 67, 39, 0.08);
+  --success-soft: rgba(47, 110, 143, 0.10);
+  /* 圆角：四级 */
+  --r-lg: 24rpx;
+  --r-md: 14rpx;
+  --r-sm: 10rpx;
+  --r-btn: 14rpx;
+  --r-xl: 28rpx;
+  --r-pill: 999rpx;
+  /* 阴影：三级 */
+  --shadow-sm: 0 2rpx 12rpx rgba(18, 32, 40, 0.045);
+  --shadow-md: 0 10rpx 32rpx rgba(18, 32, 40, 0.08);
+  --shadow-lg: 0 20rpx 56rpx rgba(18, 32, 40, 0.14);
+  /* 八级字阶 */
+  --fs-display: 72rpx;
+  --fs-h1: 48rpx;
+  --fs-h2: 36rpx;
+  --fs-h3: 32rpx;
+  --fs-body: 28rpx;
+  --fs-small: 26rpx;
+  --fs-caption: 24rpx;
+  --fs-micro: 20rpx;
+  /* 间距与版心 */
   --edge: 32rpx;
   --s1: 8rpx;
   --s2: 16rpx;
@@ -66,87 +95,104 @@ input, textarea {
 .between { justify-content: space-between; }
 .grow { flex: 1; min-width: 0; }
 
-/* 文字层级：一套字号、一套行高，页面不另起字号体系 */
-.h1 { font-size: 48rpx; font-weight: 600; letter-spacing: -1.2rpx; line-height: 1.25; }
-.h2 { font-size: 36rpx; font-weight: 600; letter-spacing: -0.6rpx; line-height: 1.35; }
-.h3 { font-size: 30rpx; font-weight: 600; line-height: 1.4; }
-.display { font-size: 64rpx; font-weight: 600; letter-spacing: -1.6rpx; line-height: 1.2; }
-.body { font-size: 28rpx; line-height: 1.6; }
-.small { font-size: 24rpx; line-height: 1.55; }
-.label { font-size: 24rpx; font-weight: 500; color: var(--muted); }
-.caption { font-size: 24rpx; line-height: 1.6; color: var(--faint); }
-.tiny { font-size: 24rpx; line-height: 1.55; color: var(--faint); }
+/* 文字层级：八级字阶，页面不另起体系 */
+.h1 { font-size: var(--fs-h1); font-weight: 700; letter-spacing: -1.2rpx; line-height: 1.25; }
+.h2 { font-size: var(--fs-h2); font-weight: 700; letter-spacing: -0.6rpx; line-height: 1.35; }
+.h3 { font-size: var(--fs-h3); font-weight: 600; line-height: 1.4; }
+.display { font-size: var(--fs-display); font-weight: 700; letter-spacing: -2rpx; line-height: 1.15; }
+.subhead { font-size: var(--fs-small); line-height: 1.55; }
+.body { font-size: var(--fs-body); line-height: 1.6; }
+.small { font-size: var(--fs-caption); line-height: 1.55; }
+.label { font-size: var(--fs-caption); font-weight: 500; color: var(--muted); }
+.caption { font-size: var(--fs-caption); line-height: 1.6; color: var(--faint); }
+.tiny { font-size: var(--fs-micro); line-height: 1.55; color: var(--faint); }
 .muted { color: var(--muted); }
 .faint { color: var(--faint); }
 .ink { color: var(--ink); }
 .income { color: var(--income); }
 .warn { color: var(--warn); }
-/* 不启用 tnum / tabular-nums，也不压缩字距：部分安卓字体切换数字字形后会变形、
-   长串数字（交易单号）会挤在一起。保留类名只为语义标注。 */
+.danger { color: var(--danger); }
+.success { color: var(--success); }
+/* 数字保持默认字形：部分安卓字体切换等宽数字字形后长串单号会挤连，
+   smoke 护栏也禁止等宽数字。对齐改用右对齐 + 容器约束，不靠字形切换。 */
 .num { font-variant-numeric: normal; letter-spacing: 0; }
 .nowrap { white-space: nowrap; }
 .ellipsis { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.clamp-2 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 
-/* 卡片与分割线：全站只有这一种卡片 */
-.card { background: var(--surface); border: 1rpx solid var(--line-soft); border-radius: var(--r-lg); padding: var(--s3); box-shadow: var(--shadow-sm); }
+/* 卡片与分割线：浅渐变表面 + 24rpx 圆角 + 一级阴影 */
+.card {
+  background: linear-gradient(158deg, #ffffff 0%, var(--surface) 100%);
+  border: 1rpx solid var(--line-soft); border-radius: var(--r-lg);
+  padding: var(--s3); box-shadow: var(--shadow-sm);
+}
 .card-white { background: var(--bg); border: 1rpx solid var(--line); border-radius: var(--r-lg); padding: var(--s3); box-shadow: var(--shadow-sm); }
 .hairline { height: 1rpx; background: var(--line); }
 .hairline-soft { height: 1rpx; background: var(--line-soft); }
 .section { margin-top: var(--s5); }
 .section-head { display: flex; flex-direction: row; align-items: baseline; justify-content: space-between; margin-bottom: var(--s3); }
-.section-title { font-size: 30rpx; font-weight: 600; letter-spacing: -0.3rpx; }
+.section-title { font-size: var(--fs-h3); font-weight: 600; letter-spacing: -0.3rpx; }
 .page-tail { height: 80rpx; }
 
-/* 按钮：一个主色实心按钮 + 一个描边次要按钮 */
+/* 按钮：主按钮低饱和渐变实底 + 柔和投影，次按钮描边 */
 .btn-primary,
 .btn-secondary {
   display: flex; align-items: center; justify-content: center;
   height: 96rpx; width: 100%;
   border-radius: var(--r-btn);
-  font-size: 30rpx; font-weight: 600;
-  transition: transform 120ms ease, opacity 120ms ease;
+  font-size: var(--fs-h3); font-weight: 600; letter-spacing: 1rpx;
+  transition: transform 120ms ease, opacity 120ms ease, box-shadow 120ms ease;
 }
-.btn-primary { background: var(--accent); color: var(--deep); box-shadow: 0 4rpx 14rpx rgba(47, 72, 88, 0.12); }
+.btn-primary {
+  background: linear-gradient(135deg, #edf3f6 0%, #dfe9ee 100%);
+  color: var(--deep); border: 1rpx solid rgba(47, 72, 88, 0.08);
+  box-shadow: 0 8rpx 20rpx rgba(47, 72, 88, 0.14);
+}
 .btn-secondary { background: var(--bg); border: 1rpx solid var(--line-strong); color: var(--ink); }
 .btn-primary:active, .btn-secondary:active { transform: scale(0.985); opacity: 0.88; }
 .btn-primary.is-disabled { opacity: 0.42; box-shadow: none; }
-.btn-sm { height: 72rpx; font-size: 26rpx; }
+.btn-sm { height: 72rpx; font-size: var(--fs-small); }
 
-/* 标签胶囊 */
+/* 标签胶囊：选中态深色实底，一眼可辨 */
 .chip {
   display: inline-flex; align-items: center; justify-content: center;
-  min-height: 56rpx; padding: 0 20rpx;
-  border-radius: var(--r-sm);
+  min-height: 56rpx; padding: 0 22rpx;
+  border-radius: var(--r-pill);
   background: var(--surface); color: var(--muted);
-  font-size: 24rpx;
+  font-size: var(--fs-caption);
   border: 1rpx solid transparent;
-  transition: background 140ms ease, color 140ms ease;
+  transition: background 140ms ease, color 140ms ease, box-shadow 140ms ease;
 }
 .chip:active { opacity: 0.72; }
-.chip.is-on { background: var(--accent); color: var(--deep); font-weight: 600; }
-.chip.is-outline { background: transparent; border-color: var(--line-strong); color: var(--ink); }
+.chip.is-on {
+  background: var(--accent-deep); color: #ffffff; font-weight: 600;
+  box-shadow: 0 4rpx 12rpx rgba(47, 72, 88, 0.18);
+}
+.chip.is-outline { background: transparent; border-color: var(--line-strong); color: var(--ink); border-radius: var(--r-sm); }
 
-/* 分段控件 */
-.segment { display: flex; flex-direction: row; background: var(--surface); border: 1rpx solid var(--line-soft); border-radius: var(--r-sm); padding: 6rpx; }
-.segment-item { flex: 1; height: 64rpx; display: flex; align-items: center; justify-content: center; font-size: 26rpx; color: var(--muted); border-radius: 6rpx; transition: background 140ms ease, color 140ms ease; }
-.segment-item.is-on { background: var(--bg); color: var(--ink); font-weight: 600; box-shadow: 0 1rpx 6rpx rgba(16, 23, 18, 0.09); }
+/* 分段控件：选中项浮起 */
+.segment { display: flex; flex-direction: row; background: var(--surface); border: 1rpx solid var(--line-soft); border-radius: var(--r-md); padding: 6rpx; }
+.segment-item { flex: 1; height: 64rpx; display: flex; align-items: center; justify-content: center; font-size: var(--fs-small); color: var(--muted); border-radius: var(--r-sm); transition: background 140ms ease, color 140ms ease; }
+.segment-item.is-on { background: var(--bg); color: var(--accent-deep); font-weight: 600; box-shadow: 0 2rpx 10rpx rgba(18, 32, 40, 0.10); }
 
-/* 进度条 */
-.bar { height: 10rpx; border-radius: 5rpx; background: var(--surface-2); overflow: hidden; }
-.bar-fill { height: 100%; border-radius: 5rpx; background: var(--accent-deep); transition: width 260ms ease; }
-.bar-fill.is-warn, .bar-fill.over { background: var(--warn); }
-.bar-fill.is-amber, .bar-fill.amber { background: var(--amber); }
+/* 进度条：加高一层，填充带微渐变 */
+.bar { height: 12rpx; border-radius: 6rpx; background: var(--surface-2); overflow: hidden; }
+.bar-fill { height: 100%; border-radius: 6rpx; background: linear-gradient(90deg, #3b5a6b, #2f4858); transition: width 260ms ease; }
+.bar-fill.is-warn, .bar-fill.over { background: linear-gradient(90deg, #d75e42, #cf4327); }
+.bar-fill.is-amber, .bar-fill.amber { background: linear-gradient(90deg, #bd841f, #a56d12); }
 
-/* 空状态：一套图标、一套文案层级、一套行动按钮 */
+/* 空状态：图标方块 + 标题 + 说明 + 行动按钮 */
 .empty { padding: 96rpx var(--edge) 120rpx; display: flex; flex-direction: column; align-items: center; }
 .empty-mark {
-  width: 112rpx; height: 112rpx; border-radius: var(--r-xl);
-  background: var(--surface); border: 1rpx solid var(--line-soft);
+  width: 128rpx; height: 128rpx; border-radius: var(--r-xl);
+  background: linear-gradient(145deg, #ffffff 0%, var(--accent-soft) 100%);
+  border: 1rpx solid var(--line-soft);
+  box-shadow: 0 12rpx 32rpx rgba(47, 72, 88, 0.08), inset 0 2rpx 6rpx #ffffff;
   display: flex; align-items: center; justify-content: center;
-  font-size: 46rpx; color: var(--faint); margin-bottom: var(--s3);
+  font-size: 52rpx; color: var(--brand); margin-bottom: var(--s3);
 }
-.empty-title { font-size: 30rpx; font-weight: 600; margin-bottom: var(--s1); }
-.empty-desc { font-size: 26rpx; color: var(--muted); text-align: center; line-height: 1.7; margin-bottom: var(--s4); max-width: 520rpx; }
+.empty-title { font-size: var(--fs-h3); font-weight: 600; margin-bottom: var(--s1); }
+.empty-desc { font-size: var(--fs-small); color: var(--muted); text-align: center; line-height: 1.75; margin-bottom: var(--s4); max-width: 520rpx; }
 .empty-btn { width: 320rpx; }
 .empty-btn-gap { margin-top: 16rpx; }
 
@@ -154,10 +200,11 @@ input, textarea {
 .mask { position: fixed; left: 0; right: 0; top: 0; bottom: 0; background: rgba(16, 23, 18, 0.42); z-index: 60; }
 .sheet {
   position: fixed; left: 0; right: 0; bottom: 0; z-index: 61;
-  background: var(--bg); border-radius: 24rpx 24rpx 0 0;
-  box-shadow: 0 -8rpx 32rpx rgba(16, 23, 18, 0.09);
+  background: var(--bg); border-radius: 32rpx 32rpx 0 0;
+  box-shadow: 0 -12rpx 48rpx rgba(18, 32, 40, 0.14);
   padding: var(--s4) var(--edge) calc(var(--s4) + env(safe-area-inset-bottom));
   max-height: 78vh; display: flex; flex-direction: column;
+  /* 顶部拖拽指示条：纯装饰伪元素，不参与布局位移，不影响原生输入层 */
   /* 真机修复（不可回退，tools/check-pages.js 有护栏）：
      1) 这里原来有 translateY 位移动画（fill-mode: both 会长期保留 transform），
         原生输入层的文字不跟随祖先 transform，一律不做 transform。
@@ -168,6 +215,12 @@ input, textarea {
         掉到框外。详见 .sheet-form。
      3) 无输入框的弹层（详情、核对、说明）仍按内容高度贴底，且同样不做位移。 */
 }
+.sheet::before {
+  content: ""; position: absolute; left: 50%; top: 12rpx;
+  transform: translateX(-50%); width: 72rpx; height: 8rpx;
+  border-radius: 4rpx; background: var(--line-strong);
+}
+.sheet-form::before { display: none; }
 /* 带输入框的弹层（表单弹层）：全屏、位置全静态。
    top / bottom 固定为 0，不绑 keyboardHeight、不绑 max-height、不做压缩态，
    内容从面板顶部往下排 —— 键盘弹起时面板里没有任何节点需要移动，
@@ -208,9 +261,10 @@ input, textarea {
 .sheet-body { overflow-y: auto; flex: 1; min-height: 0; }
 .sheet-foot { padding-top: var(--s3); flex-shrink: 0; }
 .sheet-note {
-  display: block; margin-top: var(--s3); padding: 16rpx 20rpx;
-  background: var(--surface); border-radius: var(--r-md);
-  font-size: 24rpx; color: var(--muted); line-height: 1.65;
+  display: block; margin-top: var(--s3); padding: 18rpx 22rpx;
+  background: linear-gradient(135deg, var(--accent-soft), var(--surface));
+  border: 1rpx solid var(--line-soft); border-radius: var(--r-md);
+  font-size: var(--fs-caption); color: var(--muted); line-height: 1.7;
 }
 /* 说明收纳（1.2.5）：只在「需要时才展开」的解释放进页面的信息图标里，
    页面上直接可见的说明只保留影响操作、填写规则、风险与错误。
@@ -241,22 +295,28 @@ input, textarea {
 .sheet-form .sheet-note { margin-top: var(--s2); }
 
 /* 列表行 */
-.line-item { display: flex; flex-direction: row; align-items: center; min-height: 104rpx; border-bottom: 1rpx solid var(--line); }
+.line-item { display: flex; flex-direction: row; align-items: center; min-height: 104rpx; border-bottom: 1rpx solid var(--line-soft); transition: background 120ms ease; }
 .line-item:last-child { border-bottom: none; }
 .line-item:active { background: var(--tap); }
-.line-icon { width: 72rpx; height: 72rpx; border-radius: var(--r-md); background: var(--surface); display: flex; align-items: center; justify-content: center; font-size: 32rpx; margin-right: var(--s2); flex-shrink: 0; }
+.line-icon {
+  width: 76rpx; height: 76rpx; border-radius: var(--r-md);
+  background: linear-gradient(145deg, #ffffff, var(--surface-2));
+  border: 1rpx solid var(--line-soft);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 34rpx; margin-right: var(--s2); flex-shrink: 0;
+}
 
 /* 表单 */
 .field { margin-bottom: var(--s3); }
-.field-label { font-size: 24rpx; color: var(--muted); margin-bottom: var(--s1); display: block; }
+.field-label { font-size: var(--fs-caption); color: var(--muted); margin-bottom: var(--s1); display: block; }
 /* 标签行右侧的小提示（密码「已输入 N 位」）：和 label 同一行、高度恒定，
    不新增一行，打字时弹层里的字段不会因此上下移动。 */
 .field-label-row { display: flex; flex-direction: row; align-items: center; justify-content: flex-start; margin-bottom: var(--s1); min-height: 40rpx; }
 .field-label-row .field-label { margin-bottom: 0; }
 .field-hint { font-size: 24rpx; color: var(--faint); flex-shrink: 0; margin-left: auto; padding-left: 16rpx; }
 /* 单行 input 只给固定高度 + 左右 padding，垂直居中交给原生输入框自己处理。 */
-.field-input { width: 100%; height: 88rpx; background: var(--surface); border: 1rpx solid var(--line-soft); border-radius: var(--r-sm); padding: 0 20rpx; font-size: 28rpx; }
-.field-area { width: 100%; min-height: 160rpx; background: var(--surface); border: 1rpx solid var(--line-soft); border-radius: var(--r-sm); padding: 20rpx; font-size: 28rpx; line-height: 1.6; }
+.field-input { width: 100%; height: 88rpx; background: var(--surface-3); border: 1rpx solid var(--line); border-radius: var(--r-md); padding: 0 22rpx; font-size: var(--fs-body); }
+.field-area { width: 100%; min-height: 160rpx; background: var(--surface-3); border: 1rpx solid var(--line); border-radius: var(--r-md); padding: 22rpx; font-size: var(--fs-body); line-height: 1.6; }
 
 /* 密码框：原生输入层在聚焦期间不绘制掩码圆点（一加 Ace 2 Pro 实测：打字时框内一片空白，
    退出输入框、切回 WebView 渲染后才出现圆点）。所以输入框只当「隐形键盘入口」：
@@ -294,16 +354,26 @@ input, textarea {
 .tap-feedback:active { opacity: 0.72; }
 
 /* 小标记 */
-.badge { display: inline-flex; align-items: center; padding: 2rpx 10rpx; border-radius: 6rpx; font-size: 20rpx; font-weight: 500; }
-.badge-accent { background: var(--accent); color: var(--deep); }
+.badge { display: inline-flex; align-items: center; padding: 4rpx 14rpx; border-radius: var(--r-pill); font-size: var(--fs-micro); font-weight: 600; }
+.badge-accent { background: var(--accent); color: var(--accent-strong); }
 .badge-line { border: 1rpx solid var(--line-strong); color: var(--muted); }
 
 /* 淡入：只用 opacity，不用 transform，避免任何祖先层变换干扰原生输入组件 */
 .enter { animation: enter 420ms ease both; }
 @keyframes enter { from { opacity: 0; } to { opacity: 1; } }
+/* 卡片入场：带轻微上浮。禁止用于含 input / textarea 的祖先容器。 */
+.rise { animation: rise 340ms cubic-bezier(0.2, 0.7, 0.3, 1) both; }
+.rise-2 { animation-delay: 80ms; }
+.rise-3 { animation-delay: 160ms; }
+@keyframes rise { from { opacity: 0; transform: translateY(16rpx); } to { opacity: 1; transform: translateY(0); } }
+/* 强调表面：hero / 数据卡 / 入口卡 */
+.surface-tint { background: linear-gradient(135deg, var(--accent-soft) 0%, #ffffff 100%); }
+.grad-deep { background: linear-gradient(135deg, var(--deep-2) 0%, var(--accent-deep) 100%); color: #f4f7fa; }
 @media (prefers-reduced-motion: reduce) {
-  .enter { animation: none; }
-  .btn-primary, .btn-secondary, .chip, .segment-item, .bar-fill, .bill-row { transition: none; }
+  .enter, .rise { animation: none; }
+  .chip, .segment-item, .bar-fill, .bill-row, .line-item, .cat-icon { transition: none; }
+  .btn-primary:active, .btn-secondary:active, .portal-hover,
+  .cat-cell.is-on .cat-icon, .key:active, .btn:active, .fab:active { transform: none; }
 }
 
 /* 屏宽一致性：窄机收紧版心与卡片内边距，宽屏/平板放大版心，
@@ -345,12 +415,13 @@ input, textarea {
   border: 1rpx solid var(--line-strong); border-radius: 6rpx;
   font-size: 20rpx; color: var(--muted);
 }
-/* 首页「周期账单待补记」提示条 */
+/* 首页「周期账单待补记」提示条：琥珀语义色 */
 .due-banner {
   display: flex; flex-direction: row; align-items: center; flex-shrink: 0;
   min-height: 88rpx; padding: 0 var(--edge);
-  background: var(--surface-3); border-bottom: 1rpx solid var(--line-soft);
+  background: linear-gradient(90deg, #fbf5e9 0%, #fffdf8 100%);
+  border-bottom: 1rpx solid rgba(165, 109, 18, 0.12);
 }
-.due-banner-text { flex: 1; font-size: 26rpx; color: var(--ink); }
-.due-banner-go { font-size: 26rpx; color: var(--accent-deep); font-weight: 600; padding-left: 24rpx; }
-.due-banner:active { background: var(--surface-2); }
+.due-banner-text { flex: 1; font-size: var(--fs-small); color: #6b5218; }
+.due-banner-go { font-size: var(--fs-small); color: var(--amber); font-weight: 700; padding-left: 24rpx; }
+.due-banner:active { background: #f7edd9; }

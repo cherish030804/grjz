@@ -1,15 +1,15 @@
 .ledger-page { position: fixed; left: 0; right: 0; top: 0; bottom: 0; }
-.ledger-head { display: flex; flex-direction: column; padding: 32rpx 0 24rpx; }
-.ledger-head .h1 { margin-bottom: 8rpx; }
-.summary-card { display: flex; flex-direction: row; align-items: center; padding: 26rpx 16rpx; background: var(--surface); }
+.ledger-head { display: flex; flex-direction: column; padding: var(--s4) 0 var(--s3); }
+.ledger-head .h1 { margin-bottom: var(--s1); }
+.summary-card { display: flex; flex-direction: row; align-items: center; padding: 26rpx var(--s2); background: linear-gradient(135deg, var(--accent-soft), var(--surface)); border: 1rpx solid var(--line-soft); border-radius: var(--r-lg); }
 .sum-col { flex: 1; display: flex; flex-direction: column; align-items: center; }
-.sum-label { font-size: 24rpx; color: var(--muted); margin-bottom: 8rpx; }
-.sum-value { font-size: 32rpx; font-weight: 600; }
+.sum-label { font-size: var(--fs-caption); color: var(--muted); margin-bottom: var(--s1); }
+.sum-value { font-size: var(--fs-h3); font-weight: 600; }
 .sum-line { width: 1rpx; height: 48rpx; background: var(--line); }
-.count-line { font-size: 24rpx; color: var(--faint); padding: 20rpx 0 0; }
-.day-head { padding: 24rpx 0 8rpx; }
-.day-label { font-size: 26rpx; font-weight: 600; }
-.day-sum { font-size: 24rpx; color: var(--muted); }
+.count-line { font-size: var(--fs-caption); color: var(--faint); padding: 20rpx 0 0; }
+.day-head { padding: var(--s3) 0 var(--s1); }
+.day-label { font-size: var(--fs-small); font-weight: 600; }
+.day-sum { font-size: var(--fs-caption); color: var(--muted); }
 .summary-card .sum-value { letter-spacing: -0.3rpx; }
 .day-head { padding-bottom: 12rpx; }
 .page-tail { height: calc(80rpx + env(safe-area-inset-bottom)); }

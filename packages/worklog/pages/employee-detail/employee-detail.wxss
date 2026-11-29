@@ -4,3 +4,8 @@
 .cumulative-card {
   padding: 28rpx;
 }
+/* ---------- v2 统一范式：数据卡表面 ---------- */
+.cumulative-card {
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-sm);
+}

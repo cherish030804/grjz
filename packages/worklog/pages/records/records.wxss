@@ -10,15 +10,16 @@
   flex: 1;
   display: flex;
   align-items: center;
-  background: #ffffff;
-  border-radius: 18rpx;
+  background: var(--surface-3);
+  border: 1rpx solid var(--line-soft);
+  border-radius: var(--r-md);
   height: 80rpx;
   padding: 0 20rpx;
 }
 
 .search-icon {
   font-size: 24rpx;
-  color: #b6bbb7;
+  color: var(--faint);
   margin-right: 12rpx;
 }
 
@@ -30,7 +31,7 @@
 
 .search-clear {
   font-size: 36rpx;
-  color: #9ba19c;
+  color: var(--faint);
   padding: 0 8rpx;
   line-height: 1;
 }
@@ -38,26 +39,30 @@
 .filter-btn {
   height: 80rpx;
   padding: 0 26rpx;
-  border-radius: 18rpx;
-  background: #ffffff;
+  border-radius: var(--r-md);
+  background: var(--bg);
+  border: 1rpx solid var(--line-soft);
   display: flex;
   align-items: center;
   font-size: 26rpx;
-  color: #6d746f;
+  color: var(--muted);
   position: relative;
 }
 
 .filter-btn-active {
-  background: #2f4858;
-  color: #ffffff;
+  background: linear-gradient(135deg, #3b5a6b, var(--accent-deep));
+  color: var(--bg);
+  border-color: var(--accent-deep);
+  box-shadow: 0 4rpx 12rpx rgba(47, 72, 88, 0.18);
+  font-weight: 600;
 }
 
 .filter-badge {
   min-width: 30rpx;
   height: 30rpx;
   border-radius: 15rpx;
-  background: #cf4327;
-  color: #ffffff;
+  background: var(--danger);
+  color: var(--bg);
   font-size: 20rpx;
   line-height: 30rpx;
   text-align: center;
@@ -88,26 +93,30 @@
 
 .list-total {
   font-size: 24rpx;
-  color: #6d746f;
+  color: var(--muted);
 }
 
 .list-range {
   font-size: 24rpx;
-  color: #b6bbb7;
+  color: var(--faint);
 }
 
 .rec-list {
-  background: #ffffff;
-  border-radius: 24rpx;
+  background: var(--bg);
+  border: 1rpx solid var(--line-soft);
+  border-radius: var(--r-lg);
   padding: 0 24rpx;
+  box-shadow: var(--shadow-sm);
 }
 
 .rec-item {
   display: flex;
   align-items: center;
   padding: 26rpx 0;
-  border-bottom: 1rpx solid #e8ece8;
+  border-bottom: 1rpx solid var(--line-soft);
+  transition: background 120ms ease;
 }
+.rec-item:active { background: var(--tap); }
 
 .rec-item:last-child {
   border-bottom: none;
@@ -123,13 +132,13 @@
 
 .rec-day {
   font-size: 28rpx;
-  color: #6d746f;
+  color: var(--muted);
   font-weight: 500;
 }
 
 .rec-week {
   font-size: 20rpx;
-  color: #b6bbb7;
+  color: var(--faint);
   margin-top: 4rpx;
 }
 
@@ -146,13 +155,13 @@
 .rec-name {
   font-size: 30rpx;
   font-weight: 500;
-  color: #232623;
+  color: var(--ink);
   flex: none;
 }
 
 .rec-proj {
   font-size: 24rpx;
-  color: #6d746f;
+  color: var(--muted);
   margin-left: 12rpx;
   max-width: 320rpx;
 }
@@ -166,7 +175,7 @@
 
 .rec-time {
   font-size: 24rpx;
-  color: #9ba19c;
+  color: var(--faint);
   margin-right: 12rpx;
 }
 
@@ -177,7 +186,7 @@
 
 .rec-remark {
   font-size: 24rpx;
-  color: #b6bbb7;
+  color: var(--faint);
   flex: 1;
   min-width: 0;
 }
@@ -192,12 +201,12 @@
 .rec-qty {
   font-size: 32rpx;
   font-weight: 600;
-  color: #232623;
+  color: var(--ink);
 }
 
 .rec-unit {
   font-size: 24rpx;
-  color: #6d746f;
+  color: var(--muted);
   margin-left: 6rpx;
 }
 

@@ -1,6 +1,6 @@
 .transfer-page { position: fixed; left: 0; right: 0; top: 0; bottom: 0; }
 .rules-head { display: flex; flex-direction: column; align-items: flex-start; padding: var(--s4) 0 var(--s3); }
-.rules-head .h1 { margin-bottom: 8rpx; }
+.rules-head .h1 { margin-bottom: var(--s1); }
 .rules-btn { margin-top: var(--s3); }
 .balance-row { display: flex; flex-direction: row; align-items: center; min-height: 96rpx; border-bottom: 1rpx solid var(--line-soft); }
 .balance-row:last-child { border-bottom: none; }
@@ -10,12 +10,12 @@
 .rule-row .small { display: block; margin-top: 8rpx; }
 .rule-row .tiny { display: block; margin-top: 6rpx; }
 .rule-actions { display: flex; flex-direction: row; flex-shrink: 0; margin-left: var(--s2); }
-.rule-act { font-size: 24rpx; color: var(--accent-deep); padding: 0 12rpx; }
+.rule-act { font-size: var(--fs-caption); color: var(--accent-deep); padding: 0 12rpx; transition: opacity 120ms ease; }
 .rule-act.warn { color: var(--warn); }
 .rule-act:active { opacity: 0.6; }
 .empty-inline { font-size: 26rpx; color: var(--muted); line-height: 1.7; padding: var(--s3) 0; }
 .field-pick { height: 88rpx; line-height: 88rpx; background: var(--surface); border: 1rpx solid var(--line-soft); border-radius: var(--r-sm); padding: 0 20rpx; font-size: 28rpx; }
 .form-error { font-size: 26rpx; color: var(--warn); margin: var(--s2) 0; }
-.swap-line { min-height: 88rpx; display: flex; align-items: center; justify-content: center; font-size: 26rpx; color: var(--accent-deep); margin-bottom: var(--s3); }
+.swap-line { min-height: 88rpx; display: flex; align-items: center; justify-content: center; font-size: var(--fs-small); color: var(--accent-deep); margin-bottom: var(--s3); transition: opacity 120ms ease, background 120ms ease; }
 .swap-line:active { opacity: 0.6; }
 .page-tail { height: calc(80rpx + env(safe-area-inset-bottom)); }

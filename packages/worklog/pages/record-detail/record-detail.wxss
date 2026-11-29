@@ -1,10 +1,10 @@
 @import "../../styles/global.wxss";
 .hero-card {
-  background: #ffffff;
-  border-radius: 28rpx;
+  background: var(--bg);
+  border-radius: var(--r-xl);
   padding: 40rpx 32rpx 34rpx;
   position: relative;
-  box-shadow: 0 2rpx 12rpx rgba(35, 38, 35, 0.04);
+  box-shadow: var(--shadow-sm);
 }
 
 .hero-qty-line {
@@ -15,25 +15,25 @@
 .hero-qty {
   font-size: 76rpx;
   font-weight: 600;
-  color: #232623;
+  color: var(--ink);
   line-height: 1.1;
 }
 
 .hero-unit {
   font-size: 30rpx;
-  color: #6d746f;
+  color: var(--muted);
   margin-left: 12rpx;
 }
 
 .hero-meta {
   font-size: 30rpx;
-  color: #6d746f;
+  color: var(--muted);
   margin-top: 16rpx;
 }
 
 .hero-date {
   font-size: 24rpx;
-  color: #9ba19c;
+  color: var(--faint);
   margin-top: 8rpx;
 }
 
@@ -42,9 +42,9 @@
   right: 32rpx;
   top: 34rpx;
   font-size: 24rpx;
-  color: #cf4327;
+  color: var(--danger);
   background: rgba(207, 67, 39, 0.08);
-  border-radius: 10rpx;
+  border-radius: var(--r-sm);
   padding: 8rpx 16rpx;
 }
 
@@ -57,7 +57,7 @@
   align-items: flex-start;
   justify-content: space-between;
   padding: 22rpx 0;
-  border-bottom: 1rpx solid #f4f5f3;
+  border-bottom: 1rpx solid var(--line-soft);
 }
 
 .detail-row:last-child {
@@ -66,14 +66,14 @@
 
 .d-label {
   font-size: 26rpx;
-  color: #6d746f;
+  color: var(--muted);
   flex: none;
   width: 160rpx;
 }
 
 .d-value {
   font-size: 28rpx;
-  color: #232623;
+  color: var(--ink);
   text-align: right;
   flex: 1;
   min-width: 0;
@@ -86,12 +86,12 @@
 
 .d-id {
   font-size: 24rpx;
-  color: #9ba19c;
+  color: var(--faint);
 }
 
 .snapshot-note {
   font-size: 24rpx;
-  color: #9ba19c;
+  color: var(--faint);
   line-height: 1.7;
   padding: 20rpx 8rpx 0;
 }
@@ -99,3 +99,10 @@
 .btn-row button {
   flex: 1;
 }
+/* ---------- v2 统一范式：数据卡表面 ---------- */
+.hero-card {
+  background: linear-gradient(158deg, var(--bg) 0%, var(--surface) 100%);
+  border: 1rpx solid var(--line-soft);
+  box-shadow: var(--shadow-md);
+}
+.hero-badge { transition: opacity 120ms ease; }

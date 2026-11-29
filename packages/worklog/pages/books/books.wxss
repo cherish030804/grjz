@@ -1,10 +1,10 @@
 @import "../../styles/global.wxss";
 .book-note {
   font-size: 24rpx;
-  color: #6d746f;
+  color: var(--muted);
   line-height: 1.7;
-  background: #eef2f4;
-  border-radius: 14rpx;
+  background: var(--accent);
+  border-radius: var(--r-md);
   padding: 18rpx 22rpx;
   margin-bottom: 20rpx;
 }
@@ -12,11 +12,11 @@
 .book-item {
   display: flex;
   align-items: center;
-  background: #ffffff;
-  border-radius: 22rpx;
+  background: var(--bg);
+  border-radius: var(--r-lg);
   padding: 26rpx 24rpx;
   margin-bottom: 16rpx;
-  box-shadow: 0 2rpx 10rpx rgba(35, 38, 35, 0.03);
+  box-shadow: var(--shadow-sm);
 }
 
 .book-color {
@@ -49,20 +49,34 @@
 
 .book-desc {
   font-size: 24rpx;
-  color: #9ba19c;
+  color: var(--faint);
   margin-top: 6rpx;
 }
 
 .book-meta {
   font-size: 24rpx;
-  color: #b6bbb7;
+  color: rgba(29, 36, 32, 0.32);
   margin-top: 8rpx;
 }
 
 .book-more {
   font-size: 28rpx;
-  color: #9ba19c;
+  color: var(--faint);
   letter-spacing: 2rpx;
   padding-left: 16rpx;
   flex: none;
 }
+/* ---------- v2 统一范式：数据卡表面 ---------- */
+.book-item {
+  background: linear-gradient(158deg, var(--bg) 0%, var(--surface) 100%);
+  border: 1rpx solid var(--line-soft);
+  border-radius: var(--r-lg);
+  box-shadow: var(--shadow-sm);
+}
+.book-note {
+  background: var(--accent-soft);
+  border: 1rpx solid var(--line-soft);
+  border-radius: var(--r-md);
+}
+.book-more { transition: opacity 120ms ease; }
+.book-more:active { opacity: 0.6; }

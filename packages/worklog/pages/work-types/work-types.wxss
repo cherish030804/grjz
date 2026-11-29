@@ -7,10 +7,10 @@
 
 .unit-note {
   font-size: 24rpx;
-  color: #6d746f;
+  color: var(--muted);
   line-height: 1.7;
-  background: #eef2f4;
-  border-radius: 14rpx;
+  background: var(--accent);
+  border-radius: var(--r-md);
   padding: 18rpx 22rpx;
   margin-bottom: 20rpx;
 }
@@ -18,7 +18,7 @@
 .uncat-text {
   display: block;
   margin-top: 8rpx;
-  color: #6d746f;
+  color: var(--muted);
   font-weight: 500;
 }
 
@@ -51,11 +51,22 @@
 .unit-name {
   font-size: 30rpx;
   font-weight: 500;
-  color: #232623;
+  color: var(--ink);
 }
 
 .unit-sub {
   font-size: 24rpx;
-  color: #9ba19c;
+  color: var(--faint);
   margin-top: 6rpx;
 }
+/* ---------- v2 统一范式：提示面与按压反馈 ---------- */
+.unit-note {
+  background: var(--accent-soft);
+  border: 1rpx solid var(--line-soft);
+  border-radius: var(--r-md);
+}
+.unit-main,
+.unit-order .sort-btn { transition: opacity 120ms ease; }
+.unit-main:active,
+.unit-order .sort-btn:active { opacity: 0.62; }
+.uncat-text { transition: opacity 120ms ease; }

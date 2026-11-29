@@ -1,20 +1,20 @@
 .manage-page { position: fixed; left: 0; right: 0; top: 0; bottom: 0; }
 .manage-head { display: flex; flex-direction: column; padding: var(--s4) 0 var(--s2); }
-.manage-head .h1 { margin-bottom: 8rpx; }
+.manage-head .h1 { margin-bottom: var(--s1); }
 .manage-tools { display: flex; flex-direction: row; justify-content: flex-end; align-items: center; margin-bottom: 20rpx; }
-.link-more { font-size: 24rpx; color: var(--accent-deep); }
+.link-more { font-size: var(--fs-caption); color: var(--accent-deep); transition: opacity 120ms ease; }
 .link-more:active { opacity: 0.6; }
 .manage-tools .link-more + .link-more { margin-left: 28rpx; }
 .list-wrap { position: relative; }
-.list-card { padding: 0 var(--s3); margin-top: 24rpx; }
-.cat-icon { font-size: 32rpx; font-weight: 600; }
+.list-card { padding: 0 var(--s3); margin-top: var(--s3); }
+.cat-icon { font-size: var(--fs-h3); font-weight: 600; }
 .drag-catcher { position: absolute; left: 0; right: 0; top: 0; bottom: 0; z-index: 5; }
 .line-item.is-dragging { background: var(--accent); border-radius: var(--r-md); }
-.drag-handle { font-size: 32rpx; color: var(--muted); padding-left: 16rpx; }
+.drag-handle { font-size: var(--fs-h3); color: var(--muted); padding-left: var(--s2); }
 .fab { position: fixed; left: var(--edge); right: var(--edge); bottom: calc(32rpx + env(safe-area-inset-bottom)); height: 96rpx; border-radius: var(--r-btn); background: var(--accent); color: var(--deep); display: flex; align-items: center; justify-content: center; font-size: 30rpx; font-weight: 600; z-index: 20; }
 .fab:active { opacity: 0.88; }
 .list-card { border: 1rpx solid var(--line-soft); }
-.fab { box-shadow: 0 8rpx 24rpx rgba(47, 72, 88, 0.16); transition: transform 120ms ease, opacity 120ms ease; }
+.fab { box-shadow: var(--shadow-md); transition: transform 120ms ease, opacity 120ms ease, box-shadow 120ms ease; }
 .fab:active { transform: scale(0.985); opacity: 0.9; }
 .page-tail { height: calc(180rpx + env(safe-area-inset-bottom)); }
 .sheet-foot-actions { display: flex; flex-direction: row; align-items: center; }

@@ -6,7 +6,7 @@
   </view>
 
   <view class="portal-hero">
-    <text class="portal-title">今天，先打开哪一本？</text>
+    <text class="portal-title">{{greeting}}，先记哪一本？</text>
     <text class="portal-sub">两套数据各自独立，互不打扰</text>
   </view>
 
@@ -16,6 +16,7 @@
       <view class="portal-body grow">
         <view class="portal-name-row"><text class="portal-name">简账本</text><text class="portal-tag accent-tag">本机账本</text></view>
         <text class="portal-desc">记一笔收支，看账单与统计</text>
+        <text class="portal-meta num">{{ledgerSummary}}</text>
         <view class="portal-chips">
           <text class="portal-chip">日常记账</text><text class="portal-chip">预算</text><text class="portal-chip">Excel 备份</text>
         </view>
@@ -32,6 +33,7 @@
           <text wx:else class="portal-tag steel-tag">本机账本</text>
         </view>
         <text class="portal-desc">按项目、员工、单位记工作量</text>
+        <text class="portal-meta">{{worklogSummary}}</text>
         <view class="portal-chips">
           <text class="portal-chip">工作记录</text><text class="portal-chip">按单位统计</text><text class="portal-chip">导入导出</text>
         </view>

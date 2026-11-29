@@ -1,7 +1,7 @@
 @import "../../styles/global.wxss";
 .welcome {
   padding: 0 44rpx 60rpx;
-  background: #ffffff;
+  background: var(--bg);
   min-height: 100vh;
 }
 
@@ -14,16 +14,16 @@
   width: 128rpx;
   height: 128rpx;
   border-radius: 36rpx;
-  background: #2f4858;
+  background: var(--accent-deep);
   margin: 0 auto 32rpx;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 12rpx 32rpx rgba(47, 72, 88, 0.24);
+  box-shadow: var(--shadow-md);
 }
 
 .logo-char {
-  color: #ffffff;
+  color: var(--bg);
   font-size: 60rpx;
   font-weight: 600;
   line-height: 1;
@@ -33,19 +33,19 @@
   font-size: 52rpx;
   font-weight: 600;
   letter-spacing: 6rpx;
-  color: #232623;
+  color: var(--ink);
 }
 
 .slogan {
   margin-top: 16rpx;
   font-size: 26rpx;
-  color: #6d746f;
+  color: var(--muted);
   letter-spacing: 1rpx;
 }
 
 .create-card {
-  box-shadow: 0 4rpx 24rpx rgba(35, 38, 35, 0.06);
-  border: 1rpx solid #e8ece8;
+  box-shadow: var(--shadow-sm);
+  border: 1rpx solid var(--line);
 }
 
 .create-title {
@@ -56,14 +56,14 @@
 
 .create-desc {
   font-size: 24rpx;
-  color: #6d746f;
+  color: var(--muted);
   line-height: 1.7;
   margin-bottom: 32rpx;
 }
 
 .name-input-wrap {
-  background: #ffffff;
-  border-radius: 16rpx;
+  background: var(--bg);
+  border-radius: var(--r-lg);
   padding: 0 24rpx;
   margin-bottom: 32rpx;
 }
@@ -81,19 +81,19 @@
 
 .restore-text {
   font-size: 26rpx;
-  color: #2f4858;
+  color: var(--accent-deep);
 }
 
 .error-title {
   font-size: 32rpx;
   font-weight: 600;
-  color: #cf4327;
+  color: var(--danger);
 }
 
 .error-desc {
   margin-top: 16rpx;
   font-size: 26rpx;
-  color: #6d746f;
+  color: var(--muted);
   line-height: 1.7;
   word-break: break-all;
 }
@@ -101,7 +101,7 @@
 .error-note {
   margin-top: 16rpx;
   font-size: 24rpx;
-  color: #9ba19c;
+  color: var(--faint);
   line-height: 1.7;
 }
 
@@ -112,6 +112,22 @@
 
 .tip-item {
   font-size: 24rpx;
-  color: #b6bbb7;
+  color: rgba(29, 36, 32, 0.32);
   line-height: 2;
 }
+/* ---------- v2 统一范式：品牌标识与卡片 ---------- */
+.logo {
+  background: linear-gradient(135deg, var(--brand) 0%, var(--accent-deep) 100%);
+  border-radius: var(--r-xl);
+  box-shadow: var(--shadow-md);
+}
+.create-card {
+  border: 1rpx solid var(--line-soft);
+  box-shadow: var(--shadow-sm);
+}
+.name-input-wrap {
+  border: 1rpx solid var(--line-soft);
+  border-radius: var(--r-lg);
+}
+.restore-text { transition: opacity 120ms ease; }
+.restore-text:active { opacity: 0.6; }

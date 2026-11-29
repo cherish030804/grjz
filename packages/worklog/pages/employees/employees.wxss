@@ -2,15 +2,15 @@
 @import "../../styles/entity.wxss";
 
 .emp-list {
-  background: #ffffff;
-  border-radius: 24rpx;
+  background: var(--bg);
+  border-radius: var(--r-lg);
   padding: 0 24rpx;
 }
 
 .emp-item {
   display: flex;
   align-items: center;
-  border-bottom: 1rpx solid #e8ece8;
+  border-bottom: 1rpx solid var(--line);
   padding: 8rpx 0;
 }
 
@@ -39,7 +39,7 @@
 .emp-name {
   font-size: 30rpx;
   font-weight: 500;
-  color: #232623;
+  color: var(--ink);
 }
 
 .emp-name-row .tag {
@@ -48,7 +48,7 @@
 
 .emp-sub {
   font-size: 24rpx;
-  color: #9ba19c;
+  color: var(--faint);
   margin-top: 6rpx;
 }
 
@@ -62,12 +62,12 @@
 .emp-count-num {
   font-size: 30rpx;
   font-weight: 600;
-  color: #2f4858;
+  color: var(--accent-deep);
 }
 
 .emp-count-label {
   font-size: 20rpx;
-  color: #b6bbb7;
+  color: rgba(29, 36, 32, 0.32);
 }
 
 .emp-more {
@@ -76,7 +76,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #9ba19c;
+  color: var(--faint);
   font-size: 28rpx;
   letter-spacing: 2rpx;
   flex: none;
@@ -85,3 +85,13 @@
 .status-chips {
   margin-bottom: 20rpx;
 }
+/* ---------- v2 统一范式：列表容器与按压反馈 ---------- */
+.emp-list {
+  background: linear-gradient(158deg, var(--bg) 0%, var(--surface) 100%);
+  border: 1rpx solid var(--line-soft);
+  box-shadow: var(--shadow-sm);
+}
+.emp-main,
+.emp-more { transition: opacity 120ms ease; }
+.emp-main:active,
+.emp-more:active { opacity: 0.62; }

@@ -1,22 +1,22 @@
 .manage-page { position: fixed; left: 0; right: 0; top: 0; bottom: 0; }
 .manage-head { display: flex; flex-direction: column; padding: var(--s4) 0 var(--s3); }
-.manage-head .h1 { margin-bottom: 8rpx; }
-.month-pick { display: inline-flex; align-items: center; align-self: flex-start; padding: 14rpx 24rpx; background: var(--surface); border-radius: var(--r-sm); font-size: 28rpx; font-weight: 600; margin-bottom: 24rpx; }
-.sub-head { display: flex; flex-direction: row; align-items: baseline; justify-content: space-between; margin: 24rpx 0 8rpx; }
+.manage-head .h1 { margin-bottom: var(--s1); }
+.month-pick { display: inline-flex; align-items: center; align-self: flex-start; padding: 14rpx var(--s3); background: var(--surface); border: 1rpx solid var(--line-soft); border-radius: var(--r-sm); box-shadow: var(--shadow-sm); font-size: var(--fs-body); font-weight: 600; margin-bottom: var(--s3); }
+.sub-head { display: flex; flex-direction: row; align-items: baseline; justify-content: space-between; margin: var(--s3) 0 var(--s1); }
 .budget-input-row { display: flex; flex-direction: row; align-items: center; min-height: 96rpx; border-bottom: 1rpx solid var(--line); }
 .budget-input-row:last-child { border-bottom: none; }
 .bi-icon { width: 56rpx; font-size: 30rpx; flex-shrink: 0; }
 .bi-name { font-size: 28rpx; }
-.bi-input { width: 180rpx; height: 68rpx; background: var(--surface); border-radius: var(--r-sm); text-align: right; padding: 0 16rpx; font-size: 26rpx; flex-shrink: 0; }
+.bi-input { width: 180rpx; height: 68rpx; background: var(--surface-3); border: 1rpx solid var(--line); border-radius: var(--r-sm); text-align: right; padding: 0 var(--s2); font-size: var(--fs-small); flex-shrink: 0; }
 .bi-unit { font-size: 24rpx; color: var(--muted); margin-left: 12rpx; }
-.preview { margin-top: 32rpx; }
+.preview { margin-top: var(--s4); }
 .preview-bar { margin-top: 20rpx; }
 .preview-line { margin-top: 16rpx; }
 .preview-note { font-size: 24rpx; color: var(--muted); margin-top: 16rpx; }
-.save-btn { margin-top: 32rpx; }
-.rollover-card { margin-top: 32rpx; }
+.save-btn { margin-top: var(--s4); }
+.rollover-card { margin-top: var(--s4); }
 .rollover-card .small { display: block; margin-top: 6rpx; }
 .rollover-hint { display: block; margin-top: var(--s2); line-height: 1.7; }
-.month-pick:active, .budget-input-row:active { opacity: 0.7; }
-.month-pick { transition: opacity 120ms ease; }
+.month-pick:active, .budget-input-row:active { opacity: 0.72; }
+.month-pick { transition: opacity 120ms ease, box-shadow 120ms ease; }
 .page-tail { height: calc(80rpx + env(safe-area-inset-bottom)); }

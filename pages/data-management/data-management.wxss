@@ -13,9 +13,9 @@
 .hero {
   margin-top: var(--s3);
   background: var(--deep);
-  color: #ffffff;
+  color: var(--bg);
   border-color: transparent;
-  box-shadow: 0 10rpx 30rpx rgba(47, 72, 88, 0.2);
+  box-shadow: var(--shadow-md);
 }
 .hero-title { font-size: 32rpx; font-weight: 600; }
 .hero-sub { font-size: 24rpx; color: rgba(255, 255, 255, 0.7); margin-top: 8rpx; }
@@ -23,11 +23,11 @@
 /* 全局 .btn-primary / .btn-secondary 是 width:100% 的单列按钮，并排时必须收回 flex-basis */
 .hero-actions .btn,
 .hero-actions button { flex: 1 1 0; width: auto; height: 80rpx; font-size: 28rpx; }
-.hero-actions .btn-primary { background: #ffffff; color: var(--deep); }
+.hero-actions .btn-primary { background: var(--bg); color: var(--deep); }
 .hero-actions .btn-ghost {
   background: rgba(255, 255, 255, 0.12);
   border: 1rpx solid rgba(255, 255, 255, 0.3);
-  color: #ffffff;
+  color: var(--bg);
   border-radius: var(--r-btn);
   display: flex; align-items: center; justify-content: center;
   font-weight: 600;
@@ -38,6 +38,7 @@
 .dm-row {
   display: flex;
   align-items: center;
+  transition: opacity 120ms ease, background 120ms ease;
   padding: 24rpx 0;
   border-bottom: 1rpx solid var(--line-soft);
 }
@@ -46,8 +47,10 @@
 
 .dm-icon {
   width: 64rpx; height: 64rpx; flex: none;
-  border-radius: 18rpx;
-  background: var(--surface);
+  border-radius: var(--r-md);
+  background: linear-gradient(145deg, var(--surface-3), var(--surface-2));
+  border: 1rpx solid var(--line-soft);
+  box-shadow: var(--shadow-sm);
   color: var(--deep);
   font-size: 24rpx;
   display: flex; align-items: center; justify-content: center;
@@ -62,8 +65,8 @@
 .dm-note { font-size: 20rpx; color: var(--faint); line-height: 1.8; padding: 32rpx 8rpx 0; }
 
 /* 危险操作：颜色与常规行区分开，避免顺手点 */
-.dm-icon-danger { background: #fdeeeb; color: #cf4327; }
-.dm-title-danger { color: #cf4327; }
+.dm-icon-danger { background: var(--danger-soft); color: var(--danger); }
+.dm-title-danger { color: var(--danger); }
 
 /* ---------- 导出账单：时间段 chip + 笔数摘要 ---------- */
 .range-wrap { display: flex; flex-direction: row; flex-wrap: wrap; }
@@ -160,7 +163,7 @@
 .import-map { font-size: 24rpx; color: var(--deep); line-height: 1.7; margin-top: 8rpx; word-break: break-all; }
 
 /* ---------- 本地文件占用弹层 ---------- */
-.us-root { background: var(--surface); border-radius: 16rpx; padding: 20rpx 24rpx; margin-bottom: 24rpx; }
+.us-root { background: var(--surface); border: 1rpx solid var(--line-soft); border-radius: var(--r-md); padding: 20rpx var(--s3); margin-bottom: var(--s3); }
 .us-root-label { display: block; font-size: 22rpx; color: var(--muted); }
 .us-root-path { display: block; font-size: 24rpx; color: var(--ink); line-height: 1.5; word-break: break-all; margin-top: 6rpx; }
 .us-root-hint { display: block; font-size: 20rpx; color: var(--faint); margin-top: 6rpx; }
@@ -171,8 +174,8 @@
 .us-row-head { display: flex; align-items: baseline; justify-content: space-between; }
 .us-label { font-size: 28rpx; color: var(--ink); }
 .us-size { font-size: 26rpx; color: var(--deep); font-weight: 600; }
-.us-bar { height: 8rpx; border-radius: 8rpx; background: var(--line-soft); overflow: hidden; margin: 12rpx 0 10rpx; }
-.us-bar-in { height: 100%; border-radius: 8rpx; background: var(--deep); min-width: 4rpx; }
+.us-bar { height: 8rpx; border-radius: var(--r-sm); background: var(--line-soft); overflow: hidden; margin: 12rpx 0 10rpx; }
+.us-bar-in { height: 100%; border-radius: var(--r-sm); background: var(--deep); min-width: 4rpx; }
 .us-row-foot { display: flex; align-items: baseline; justify-content: space-between; gap: 16rpx; }
 .us-desc { font-size: 20rpx; color: var(--muted); flex: 1; min-width: 0; }
 .us-files { font-size: 20rpx; color: var(--faint); flex: none; }
@@ -180,7 +183,8 @@
 .us-row-bottom { display: flex; align-items: flex-start; gap: 16rpx; margin-top: 6rpx; }
 /* 每行右侧的删除入口：红色文字按钮，点一次要过二次确认才会真删 */
 .us-del {
-  flex: none; font-size: 22rpx; font-weight: 600; color: #CF4327;
+  transition: opacity 120ms ease;
+  flex: none; font-size: 22rpx; font-weight: 600; color: var(--danger);
   padding: 6rpx 0 6rpx 16rpx; line-height: 1.5;
 }
 .us-del:active { opacity: 0.6; }

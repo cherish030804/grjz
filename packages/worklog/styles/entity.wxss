@@ -8,7 +8,7 @@
   flex: 1;
   display: flex;
   align-items: center;
-  background: #ffffff;
+  background: var(--bg);
   border-radius: 18rpx;
   height: 80rpx;
   padding: 0 20rpx;
@@ -16,7 +16,7 @@
 
 .search-icon {
   font-size: 24rpx;
-  color: #b6bbb7;
+  color: var(--faint);
   margin-right: 12rpx;
 }
 
@@ -33,7 +33,7 @@
 }
 
 .entity-list {
-  background: #ffffff;
+  background: var(--bg);
   border-radius: 24rpx;
   padding: 0 24rpx;
 }
@@ -41,7 +41,7 @@
 .entity-item {
   display: flex;
   align-items: center;
-  border-bottom: 1rpx solid #e8ece8;
+  border-bottom: 1rpx solid var(--line);
   padding: 8rpx 0;
 }
 
@@ -70,7 +70,7 @@
 .entity-name {
   font-size: 30rpx;
   font-weight: 500;
-  color: #232623;
+  color: var(--ink);
 }
 
 .entity-title-row .tag {
@@ -79,7 +79,7 @@
 
 .entity-sub {
   font-size: 24rpx;
-  color: #9ba19c;
+  color: var(--faint);
   margin-top: 6rpx;
 }
 
@@ -93,12 +93,12 @@
 .entity-count-num {
   font-size: 30rpx;
   font-weight: 600;
-  color: #2f4858;
+  color: var(--accent-deep);
 }
 
 .entity-count-label {
   font-size: 20rpx;
-  color: #b6bbb7;
+  color: var(--faint);
 }
 
 .entity-more {
@@ -107,7 +107,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #9ba19c;
+  color: var(--faint);
   font-size: 28rpx;
   letter-spacing: 2rpx;
   flex: none;
@@ -115,7 +115,7 @@
 
 .form-label-plain {
   font-size: 28rpx;
-  color: #6d746f;
+  color: var(--muted);
   margin-bottom: 4rpx;
 }
 
@@ -125,11 +125,11 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #9ba19c;
+  color: var(--faint);
   font-size: 24rpx;
   flex: none;
 }
 
 .sort-btn-disabled {
-  color: #dfe5e8;
+  color: var(--line-strong);
 }

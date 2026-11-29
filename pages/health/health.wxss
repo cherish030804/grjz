@@ -1,7 +1,7 @@
 .health-page { position: fixed; left: 0; right: 0; top: 0; bottom: 0; }
 .health-head { display: flex; flex-direction: column; align-items: flex-start; padding: var(--s4) 0 var(--s3); }
-.health-head .h1 { margin-bottom: 8rpx; }
-.health-advice { display: block; margin-top: 16rpx; }
+.health-head .h1 { margin-bottom: var(--s1); }
+.health-advice { display: block; margin-top: var(--s2); }
 .health-divider { margin-top: var(--s3); }
 .health-btn { margin-top: var(--s3); }
 .health-note { display: block; margin-top: var(--s2); line-height: 1.7; }
@@ -29,7 +29,7 @@
 .repair-label { margin-top: var(--s3); }
 .repair-tag-note {
   margin-top: var(--s3); padding: var(--s2);
-  background: var(--surface); border-radius: var(--r-sm); line-height: 1.7;
+  background: var(--surface); border: 1rpx solid var(--line-soft); border-radius: var(--r-sm); line-height: 1.7;
 }
 .repair-preview { margin-top: var(--s3); }
 .repair-preview-row { padding: 6rpx 0; }

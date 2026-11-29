@@ -1,34 +1,34 @@
 .ocr-page { position: fixed; left: 0; right: 0; top: 0; bottom: 0; }
 .ocr-head { display: flex; flex-direction: column; padding: var(--s4) 0 var(--s3); }
-.ocr-head .h1 { margin-bottom: 8rpx; }
+.ocr-head .h1 { margin-bottom: var(--s1); }
 .pick-actions { display: flex; flex-direction: row; }
 .pick-gap { margin-left: 16rpx; }
-.shot-frame { margin-top: 24rpx; border: 1rpx solid var(--line); border-radius: var(--r-md); overflow: hidden; max-height: 420rpx; }
+.shot-frame { margin-top: var(--s3); border: 1rpx solid var(--line); border-radius: var(--r-md); box-shadow: var(--shadow-sm); overflow: hidden; max-height: 420rpx; }
 .shot { width: 100%; display: block; }
 .endpoint-line { margin-top: 24rpx; }
-.no-endpoint { font-size: 24rpx; color: var(--muted); line-height: 1.75; margin-top: 24rpx; padding: 20rpx; background: var(--surface); border-radius: var(--r-sm); }
+.no-endpoint { font-size: var(--fs-caption); color: var(--muted); line-height: 1.75; margin-top: var(--s3); padding: 20rpx; background: var(--surface); border: 1rpx solid var(--line-soft); border-radius: var(--r-sm); }
 .text-card, .fail-card, .result-card { margin-top: 32rpx; }
 .ocr-area { min-height: 220rpx; }
-.ocr-btn { margin-top: 24rpx; }
-.ocr-btn-gap { margin-top: 16rpx; }
+.ocr-btn { margin-top: var(--s3); }
+.ocr-btn-gap { margin-top: var(--s2); }
 .fail-card { display: flex; flex-direction: column; align-items: center; padding: 48rpx var(--s3); }
 .fail-card .empty-btn { width: 100%; }
 
 /* 大字金额是可改输入框：万一截图版式特殊，核对时直接改成实付 */
 .result-amount-row { display: flex; flex-direction: row; align-items: baseline; margin: 8rpx 0 12rpx; }
-.result-currency { font-size: 40rpx; font-weight: 600; margin-right: 8rpx; }
+.result-currency { font-size: 40rpx; font-weight: 600; margin-right: var(--s1); }
 .result-amount-input { flex: 1; min-width: 0; height: 96rpx; font-size: 68rpx; font-weight: 600; color: var(--ink); }
-.result-hint { font-size: 24rpx; color: var(--muted); line-height: 1.6; margin: -4rpx 0 20rpx; }
+.result-hint { font-size: var(--fs-caption); color: var(--muted); line-height: 1.6; margin: -4rpx 0 20rpx; }
 .result-type { display: flex; flex-direction: row; margin-bottom: 16rpx; }
-.type-chip { min-width: 120rpx; height: 60rpx; display: flex; align-items: center; justify-content: center; border-radius: var(--r-sm); background: var(--surface); color: var(--muted); font-size: 26rpx; margin-right: 16rpx; padding: 0 20rpx; }
+.type-chip { min-width: 120rpx; height: 60rpx; display: flex; align-items: center; justify-content: center; border-radius: var(--r-sm); background: var(--surface); color: var(--muted); font-size: var(--fs-small); margin-right: var(--s2); padding: 0 20rpx; }
 .type-chip.is-on { background: var(--accent); color: var(--deep); font-weight: 600; }
 .result-row { display: flex; flex-direction: row; align-items: center; min-height: 92rpx; border-bottom: 1rpx solid var(--line); }
 .result-key { width: 100rpx; flex-shrink: 0; font-size: 26rpx; color: var(--muted); }
 .result-val { font-size: 26rpx; text-align: right; }
 /* 结果行的备注是可编辑输入框，用白底 + 边框和卡片的灰底区分开 */
 .result-input { height: 68rpx; background: var(--bg); border: 1rpx solid var(--line-strong); border-radius: var(--r-sm); padding: 0 16rpx; font-size: 26rpx; }
-.result-missing { font-size: 24rpx; color: var(--amber); margin-top: 16rpx; line-height: 1.6; }
-.section { margin-top: 48rpx; }
+.result-missing { font-size: var(--fs-caption); color: var(--amber); margin-top: var(--s2); line-height: 1.6; }
+.section { margin-top: var(--s5); }
 .list-card { padding: 0 var(--s3); }
 .shot-frame { border-color: var(--line-soft); }
 .type-chip { transition: background 140ms ease, color 140ms ease; }

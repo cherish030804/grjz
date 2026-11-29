@@ -21,56 +21,60 @@
 
 .book-chev {
   font-size: 36rpx;
-  color: #9ba19c;
+  color: var(--faint);
   margin-left: 8rpx;
   line-height: 1;
 }
 
 .book-date {
   font-size: 24rpx;
-  color: #6d746f;
+  color: var(--muted);
   margin-top: 8rpx;
   padding-left: 30rpx;
 }
 
 .switch-btn {
   font-size: 24rpx;
-  color: #2f4858;
-  background: #ffffff;
-  border: 1rpx solid #e0e8eb;
-  border-radius: 24rpx;
-  padding: 10rpx 22rpx;
+  color: var(--accent-deep);
+  background: linear-gradient(135deg, #ffffff, var(--accent-soft));
+  border: 1rpx solid var(--line);
+  border-radius: var(--r-pill);
+  padding: 10rpx 24rpx;
+  font-weight: 600;
 }
 
 .remind {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: #fdf6ec;
-  border-radius: 16rpx;
+  background: linear-gradient(90deg, #fbf5e9 0%, #fffdf8 100%);
+  border: 1rpx solid rgba(165, 109, 18, 0.12);
+  border-radius: var(--r-md);
   padding: 20rpx 24rpx;
   margin-bottom: 20rpx;
 }
 
 .remind-text {
   font-size: 24rpx;
-  color: #a9762a;
+  color: #6b5218;
   flex: 1;
 }
 
 .remind-action {
   font-size: 24rpx;
-  color: #2f4858;
+  color: var(--accent-deep);
   font-weight: 500;
   margin-left: 16rpx;
 }
 
 .overview {
-  background: #2f4858;
+  background:
+    radial-gradient(90% 140% at 88% -30%, rgba(122, 166, 189, 0.24), transparent 62%),
+    linear-gradient(155deg, #3b5a6b 0%, var(--accent-deep) 100%);
   border-radius: 28rpx;
   padding: 32rpx 32rpx 28rpx;
-  color: #ffffff;
-  box-shadow: 0 10rpx 30rpx rgba(47, 72, 88, 0.22);
+  color: var(--bg);
+  box-shadow: 0 14rpx 38rpx rgba(47, 72, 88, 0.26);
 }
 
 .ov-head {
@@ -104,9 +108,11 @@
 }
 
 .ov-num {
-  font-size: 60rpx;
-  font-weight: 600;
+  font-size: 68rpx;
+  font-weight: 700;
+  letter-spacing: -1.5rpx;
   line-height: 1.1;
+  text-shadow: 0 4rpx 14rpx rgba(0, 0, 0, 0.14);
 }
 
 .ov-label {
@@ -130,10 +136,11 @@
 .unit-card {
   flex: 1;
   min-width: 200rpx;
-  background: #ffffff;
-  border-radius: 20rpx;
+  background: linear-gradient(158deg, var(--bg) 0%, var(--surface) 100%);
+  border: 1rpx solid var(--line-soft);
+  border-radius: var(--r-lg);
   padding: 24rpx;
-  box-shadow: 0 2rpx 12rpx rgba(35, 38, 35, 0.04);
+  box-shadow: var(--shadow-sm);
 }
 
 .unit-qty-line {
@@ -142,21 +149,22 @@
 }
 
 .unit-qty {
-  font-size: 44rpx;
-  font-weight: 600;
-  color: #232623;
+  font-size: 48rpx;
+  font-weight: 700;
+  letter-spacing: -1rpx;
+  color: var(--accent-deep);
   line-height: 1.1;
 }
 
 .unit-name {
   font-size: 24rpx;
-  color: #6d746f;
+  color: var(--muted);
   margin-left: 8rpx;
 }
 
 .unit-count {
   font-size: 24rpx;
-  color: #9ba19c;
+  color: var(--faint);
   margin-top: 8rpx;
 }
 
@@ -167,7 +175,7 @@
 
 .empty-mini-text {
   font-size: 24rpx;
-  color: #9ba19c;
+  color: var(--faint);
 }
 
 .quick-main-wrap {
@@ -191,13 +199,13 @@
 .quick-item {
   flex: 1;
   height: 84rpx;
-  background: #ffffff;
+  background: var(--bg);
   border-radius: 18rpx;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 26rpx;
-  color: #6d746f;
+  color: var(--muted);
   border: 1rpx solid #edf1f3;
 }
 
@@ -205,7 +213,7 @@
   display: flex;
   align-items: center;
   padding: 24rpx 0;
-  border-bottom: 1rpx solid #e8ece8;
+  border-bottom: 1rpx solid var(--line);
 }
 
 .rec-row:last-child {
@@ -224,7 +232,7 @@
 
 .rec-project {
   font-size: 24rpx;
-  color: #6d746f;
+  color: var(--muted);
   margin-left: 12rpx;
   max-width: 300rpx;
 }
@@ -233,7 +241,7 @@
   display: flex;
   align-items: center;
   font-size: 24rpx;
-  color: #9ba19c;
+  color: var(--faint);
   margin-top: 8rpx;
 }
 
@@ -255,12 +263,12 @@
 .rec-qty-num {
   font-size: 32rpx;
   font-weight: 600;
-  color: #232623;
+  color: var(--ink);
 }
 
 .rec-qty-unit {
   font-size: 24rpx;
-  color: #6d746f;
+  color: var(--muted);
   margin-left: 6rpx;
 }
 
@@ -273,7 +281,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 20rpx 0;
-  border-bottom: 1rpx solid #f4f5f3;
+  border-bottom: 1rpx solid var(--surface);
 }
 
 .status-row:last-of-type {
@@ -282,20 +290,20 @@
 
 .status-label {
   font-size: 26rpx;
-  color: #6d746f;
+  color: var(--muted);
 }
 
 .status-value {
   font-size: 26rpx;
-  color: #232623;
+  color: var(--ink);
 }
 
 .status-note {
   font-size: 24rpx;
-  color: #9ba19c;
+  color: var(--faint);
   line-height: 1.7;
   margin-top: 12rpx;
-  background: #fafbf9;
+  background: var(--surface-3);
   border-radius: 12rpx;
   padding: 16rpx;
 }

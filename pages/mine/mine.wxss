@@ -4,7 +4,11 @@
 .id-card {
   display: flex; flex-direction: row; align-items: center;
   margin-top: var(--s4); padding: var(--s4) var(--s3);
-  background: var(--deep); border-radius: var(--r-lg);
+  background:
+    radial-gradient(90% 140% at 88% -30%, rgba(122, 166, 189, 0.22), transparent 62%),
+    linear-gradient(155deg, var(--deep-2) 0%, var(--deep) 72%);
+  border-radius: var(--r-lg);
+  box-shadow: 0 12rpx 32rpx rgba(16, 26, 31, 0.16);
   border: 2rpx solid transparent;
   transition: opacity 140ms ease, border-color 140ms ease;
 }
@@ -18,18 +22,18 @@
 }
 .id-main { min-width: 0; }
 .id-title-row { display: flex; flex-direction: row; align-items: center; min-width: 0; }
-.id-name { font-size: 32rpx; font-weight: 600; color: #ffffff; max-width: 260rpx; }
+.id-name { font-size: 32rpx; font-weight: 600; color: var(--bg); max-width: 260rpx; }
 .id-code {
-  flex-shrink: 0; margin-left: 14rpx; padding: 2rpx 10rpx;
-  border-radius: 6rpx; border: 1rpx solid rgba(232, 238, 242, 0.4);
+  flex-shrink: 0; margin-left: 14rpx; padding: 4rpx 14rpx;
+  border-radius: var(--r-pill); border: 1rpx solid rgba(232, 238, 242, 0.4);
   color: var(--accent); font-size: 20rpx;
 }
 .id-sub { display: block; font-size: 24rpx; color: rgba(255, 255, 255, 0.62); margin-top: 8rpx; }
 .id-action {
   flex-shrink: 0; display: flex; flex-direction: row; align-items: center;
   height: 60rpx; padding: 0 20rpx; margin-left: var(--s2);
-  border-radius: 30rpx; background: var(--accent); color: var(--deep);
-  font-size: 24rpx; font-weight: 600;
+  border-radius: var(--r-pill); background: linear-gradient(135deg, #edf3f6, #d9e6ed); color: var(--deep);
+  font-size: 24rpx; font-weight: 700;
 }
 .id-arrow { font-size: 28rpx; margin-left: 6rpx; }
 
@@ -42,8 +46,12 @@
 .mine-brand { display: flex; flex-direction: column; align-items: flex-start; padding: var(--s4) 0 0; }
 .mine-brand .h2 { margin-bottom: 6rpx; }
 
-.balance-card { background: var(--surface); margin-top: var(--s3); }
-.total { display: block; font-size: 64rpx; font-weight: 600; line-height: 1.2; margin: 12rpx 0 24rpx; }
+.balance-card {
+  background: linear-gradient(135deg, var(--bg) 0%, var(--accent-soft) 100%);
+  border: 1rpx solid var(--line-soft); box-shadow: var(--shadow-sm);
+  margin-top: var(--s3);
+}
+.total { display: block; font-size: 72rpx; font-weight: 700; letter-spacing: -2rpx; line-height: 1.2; margin: 12rpx 0 24rpx; }
 .balance-meta { font-size: 24rpx; color: var(--muted); padding-top: 20rpx; }
 
 .section { margin-top: 48rpx; }
@@ -62,7 +70,7 @@
 .page-tail { height: calc(80rpx + env(safe-area-inset-bottom)); }
 
 .form-error { font-size: 24rpx; color: var(--warn); margin: -8rpx 0 16rpx; }
-.btn-danger { background: var(--warn); color: #ffffff; }
+.btn-danger { background: var(--warn); color: var(--bg); }
 
 /* 微信授权登录 */
 .login-avatar-row { display: flex; flex-direction: row; align-items: center; padding: 8rpx 0 var(--s4); }

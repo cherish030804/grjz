@@ -4,3 +4,5 @@
 .status-chips {
   margin-bottom: 20rpx;
 }
+/* ---------- v2 统一范式：筛选区间距 ---------- */
+.status-chips { margin-bottom: 24rpx; }

@@ -1,12 +1,12 @@
 .about-page { position: fixed; left: 0; right: 0; top: 0; bottom: 0; }
-.about-head { display: flex; flex-direction: column; align-items: flex-start; padding: 40rpx 0 32rpx; }
-.brand-mark { width: 72rpx; height: 72rpx; border-radius: var(--r-md); background: var(--accent); color: var(--deep); display: flex; align-items: center; justify-content: center; font-size: 36rpx; font-weight: 600; margin-bottom: 20rpx; }
-.about-head .h1 { margin-bottom: 8rpx; }
-.about-card { margin-bottom: 24rpx; }
+.about-head { display: flex; flex-direction: column; align-items: flex-start; padding: 40rpx 0 var(--s4); }
+.brand-mark { width: 72rpx; height: 72rpx; border-radius: var(--r-md); background: linear-gradient(145deg, var(--surface-3), var(--accent)); border: 1rpx solid var(--line-soft); box-shadow: var(--shadow-sm); color: var(--deep); display: flex; align-items: center; justify-content: center; font-size: var(--fs-h2); font-weight: 600; margin-bottom: 20rpx; }
+.about-head .h1 { margin-bottom: var(--s1); }
+.about-card { margin-bottom: var(--s3); }
 .about-list { margin-top: 16rpx; }
-.about-row { display: flex; flex-direction: row; font-size: 26rpx; line-height: 1.8; color: var(--ink); }
+.about-row { display: flex; flex-direction: row; font-size: var(--fs-small); line-height: 1.8; color: var(--ink); }
 .about-dot { width: 28rpx; color: var(--accent-deep); font-weight: 600; flex-shrink: 0; }
-.about-text { display: block; margin-top: 16rpx; color: var(--muted); }
+.about-text { display: block; margin-top: var(--s2); color: var(--muted); }
 .about-card { border: 1rpx solid var(--line-soft); }
 .about-row { line-height: 1.85; }
 /* 全面屏底部留白：所有列表页用同一条规则 */

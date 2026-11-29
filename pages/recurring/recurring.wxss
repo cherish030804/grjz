@@ -1,6 +1,6 @@
 .recurring-page { position: fixed; left: 0; right: 0; top: 0; bottom: 0; }
 .rules-head { display: flex; flex-direction: column; align-items: flex-start; padding: var(--s4) 0 var(--s3); }
-.rules-head .h1 { margin-bottom: 8rpx; }
+.rules-head .h1 { margin-bottom: var(--s1); }
 .rules-segment { margin-bottom: var(--s2); }
 .rules-btn { margin-top: var(--s3); }
 .rule-row { display: flex; flex-direction: row; align-items: center; padding: 20rpx 0; border-bottom: 1rpx solid var(--line-soft); }
@@ -8,7 +8,7 @@
 .rule-row .small { display: block; margin-top: 8rpx; }
 .rule-row .tiny { display: block; margin-top: 6rpx; }
 .rule-actions { display: flex; flex-direction: row; flex-shrink: 0; margin-left: var(--s2); }
-.rule-act { font-size: 24rpx; color: var(--accent-deep); padding: 0 12rpx; }
+.rule-act { font-size: var(--fs-caption); color: var(--accent-deep); padding: 0 12rpx; transition: opacity 120ms ease; }
 .rule-act.warn { color: var(--warn); }
 .rule-act:active { opacity: 0.6; }
 .empty-inline { font-size: 26rpx; color: var(--muted); line-height: 1.7; padding: var(--s3) 0; }
@@ -18,5 +18,5 @@
 .board-total .display { margin: 12rpx 0; color: var(--accent-deep); }
 .page-tail { height: calc(80rpx + env(safe-area-inset-bottom)); }
 /* 说明入口：88rpx 触摸区，和标题同排但不抢视觉 */
-.rules-help { display: inline-block; margin-top: 10rpx; padding: 14rpx 0; font-size: 24rpx; color: var(--accent-deep); }
+.rules-help { display: inline-block; margin-top: 10rpx; padding: 14rpx 0; font-size: var(--fs-caption); color: var(--accent-deep); transition: opacity 120ms ease; }
 .rules-help:active { opacity: 0.6; }

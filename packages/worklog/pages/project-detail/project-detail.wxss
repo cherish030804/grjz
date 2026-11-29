@@ -4,9 +4,9 @@
 .proj-mark {
   width: 96rpx;
   height: 96rpx;
-  border-radius: 26rpx;
-  background: #eef2f4;
-  color: #2f4858;
+  border-radius: var(--r-xl);
+  background: var(--accent);
+  color: var(--accent-deep);
   font-size: 32rpx;
   font-weight: 600;
   display: flex;
@@ -14,4 +14,11 @@
   justify-content: center;
   margin-right: 24rpx;
   flex: none;
+}
+/* ---------- v2 统一范式：图标容器 ---------- */
+.proj-mark {
+  background: linear-gradient(145deg, var(--accent-soft) 0%, var(--accent) 100%);
+  border: 1rpx solid var(--line-soft);
+  border-radius: var(--r-xl);
+  box-shadow: var(--shadow-sm);
 }
