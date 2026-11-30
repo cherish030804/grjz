@@ -254,9 +254,12 @@ const filtered = statsService.compute(book.id, {
 })
 eq(filtered.totalCount, 2, '组合筛选（员工 + 标签）正确')
 
-/* 统计以人员为主：默认就是员工视图，标签退到最后一个维度 */
+/* 统计以人员为主：默认就是员工视图；项目 / 标签 / 备注为可选维度 */
 eq(statsService.DIMENSIONS[0].key, 'employee', '维度顺序里员工排第一')
-eq(statsService.DIMENSIONS[statsService.DIMENSIONS.length - 1].key, 'workType', '标签排在最后')
+eq(statsService.DIMENSIONS[statsService.DIMENSIONS.length - 1].key, 'remark', '备注作为新增维度排在最后')
+const dimKeys = statsService.DIMENSIONS.map(function (d) { return d.key })
+ok(dimKeys.indexOf('project') >= 0 && dimKeys.indexOf('workType') >= 0 && dimKeys.indexOf('remark') >= 0,
+  '项目、标签、备注三种维度齐备', dimKeys)
 eq(statsService.DEFAULT_DIMENSION, 'employee', '默认维度是员工')
 const byDefault = statsService.compute(book.id, { filters: { dateFrom: today, dateTo: today } })
 eq(byDefault.dimension, 'employee', '不传维度时按员工统计')
@@ -273,6 +276,24 @@ ok(byDefault.groups[0].pctText === byDefault.groups[0].pct + '%', '占比文案�
 ok(byDefault.groups.every(function (g) { return g.showPct && g.barPct >= 2 }), '每个分组都有可见占比条')
 const byDate = statsService.compute(book.id, { dimension: 'date', filters: {} })
 ok(byDate.groups.every(function (g) { return !g.showPct }), '日期维度不展示占比')
+
+/* 备注维度：按原文分组，空备注归一组，统计口径与其它维度一致 */
+const byRemark = statsService.compute(book.id, { dimension: 'remark', filters: { dateFrom: today, dateTo: today } })
+eq(byRemark.title, '按备注统计', '备注维度标题正确')
+eq(byRemark.groups.length, 3, '备注维度分为 3 组（修改备注 / 临时工作 / 未填写）')
+const remarkEmpty = byRemark.groups.filter(function (g) { return g.name === '未填写备注' })[0]
+ok(!!remarkEmpty, '空备注归入「未填写备注」')
+eq(remarkEmpty.count, 1, '空备注组记录数正确')
+const remarkNamed = byRemark.groups.filter(function (g) { return g.name === '临时工作' })[0]
+ok(!!remarkNamed && remarkNamed.showPct && !!remarkNamed.pctText, '备注维度与其它维度一样展示占比')
+const remarkPctSum = byRemark.groups.reduce(function (s, g) { return s + g.pct }, 0)
+ok(remarkPctSum >= 99 && remarkPctSum <= 101, '备注维度占比合计约 100%', remarkPctSum)
+const remarkRows = statsService.groupRecords(book.id,
+  { dateFrom: today, dateTo: today }, 'remark', remarkNamed.key)
+eq(remarkRows.length, 1, '备注分组明细按原文取回对应记录')
+const emptyRows = statsService.groupRecords(book.id,
+  { dateFrom: today, dateTo: today }, 'remark', remarkEmpty.key)
+eq(emptyRows.length, 1, '未填写备注分组明细取回空备注记录')
 
 /* 整本账只有一个单位时，按工作量从多到少排（多单位时不可比，退回按条数） */
 const sortBook = db.createBook({ name: '排序测试账本' })

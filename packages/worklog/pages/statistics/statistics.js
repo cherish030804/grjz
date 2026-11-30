@@ -32,11 +32,18 @@ const SCOPE_ITEMS = [
   { key: 'remark', label: '备注' }
 ]
 
+/** 统计方式下拉选项：与顶部维度栏共用同一份定义，避免两处口径漂移 */
+const DIMENSION_NAMES = statsService.DIMENSIONS.map(function (d) { return d.name })
+
 Page(SETUP.setup({
   data: {
     dimensions: statsService.DIMENSIONS,
-    // 工量本统计以人员为主：默认就是员工视图，标签只是可选维度
+    // 工量本统计以人员为主：默认就是员工视图；下拉可切换其它维度
     dimension: statsService.DEFAULT_DIMENSION,
+    dimensionIndex: 0,
+    dimensionNames: DIMENSION_NAMES,
+    // 维度下拉展开态：自绘下拉，与页面设计系统保持一致
+    dimPickerOpen: false,
     dateKey: 'month',
     dateFrom: '',
     dateTo: '',
@@ -256,11 +263,38 @@ Page(SETUP.setup({
     }
   },
 
-  onDimension(e) {
-    const key = e.currentTarget.dataset.key
-    this.setData({ dimension: statsService.dimensionOf(key) }, () => {
+  /** 统一切换统计维度：顶部维度栏与下拉选择共用，保证两处联动 */
+  applyDimension(key) {
+    const dim = statsService.dimensionOf(key)
+    let index = 0
+    for (let i = 0; i < statsService.DIMENSIONS.length; i++) {
+      if (statsService.DIMENSIONS[i].key === dim) {
+        index = i
+        break
+      }
+    }
+    this.setData({ dimension: dim, dimensionIndex: index, dimPickerOpen: false }, () => {
       this.compute()
     })
+  },
+
+  onDimension(e) {
+    this.applyDimension(e.currentTarget.dataset.key)
+  },
+
+  /** 统计方式下拉：展开/收起/选择 */
+  onDimPickerToggle() {
+    this.setData({ dimPickerOpen: !this.data.dimPickerOpen })
+  },
+
+  onDimPickerClose() {
+    this.setData({ dimPickerOpen: false })
+  },
+
+  onDimPickerSelect(e) {
+    const key = e.currentTarget.dataset.key
+    if (!key) return
+    this.applyDimension(key)
   },
 
   toggleFilter() {

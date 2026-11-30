@@ -304,6 +304,19 @@ if (!/DIMENSIONS\s*=\s*\[\s*\{\s*key:\s*'employee'/.test(statsServiceJs)) {
 if (!/DEFAULT_DIMENSION\s*=\s*'employee'/.test(statsServiceJs)) {
   err('统计默认维度必须是 employee')
 }
+// 备注维度 + 统计方式下拉：新增的分组口径与切换入口不能被回退
+if (!/\{\s*key:\s*'remark'/.test(statsServiceJs)) {
+  err('统计维度缺少备注（remark）')
+}
+if (!/DIM_TITLES[\s\S]{0,300}remark:\s*'按备注统计'/.test(statsServiceJs)) {
+  err('备注维度缺少「按备注统计」标题')
+}
+if (!/onDimPickerToggle|onDimPickerSelect/.test(statsJs)) {
+  err('统计页缺少统计方式下拉切换入口')
+}
+if (statsWxml.indexOf('dim-dropdown') < 0) {
+  err('统计页缺少统计方式下拉模板')
+}
 
 /* ---------------- 6.9 备份 / 占用 / 清除 护栏 ---------------- */
 // 备份默认 Excel，JSON / CSV 只能作为备用入口

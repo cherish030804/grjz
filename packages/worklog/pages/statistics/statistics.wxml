@@ -1,4 +1,9 @@
 <view class="page has-module-tabs page-with-fab">
+  <view class="view-label">
+    <text class="view-label-dot"></text>
+    <text>统计视角</text>
+    <text class="view-label-tip">选择按什么维度汇总，结果与下方下拉同步</text>
+  </view>
   <scroll-view class="dim-tabs" scroll-x enable-flex>
     <view
       class="dim-tab {{dimension === item.key ? 'dim-tab-active' : ''}}"
@@ -145,15 +150,38 @@
     <view class="sum-range" wx:if="{{result.dataFrom}}">数据日期：{{result.dataFrom}} 至 {{result.dataTo}}</view>
   </view>
 
+  <!-- 统计方式下拉：与顶部维度栏联动，切换后结果按所选维度自动更新 -->
   <view class="section-head" wx:if="{{!empty}}">
-    <text class="section-title">{{result.title}}</text>
+    <view class="dim-select-wrap">
+      <view class="dim-select-btn" bindtap="onDimPickerToggle">
+        <text class="dim-select-label">统计方式</text>
+        <text class="section-title">{{result.title}}</text>
+        <text class="dim-select-arrow {{dimPickerOpen ? 'dim-select-arrow-open' : ''}}">▾</text>
+      </view>
+      <view class="dim-dropdown" wx:if="{{dimPickerOpen}}">
+        <view
+          class="dim-option {{dimension === item.key ? 'dim-option-on' : ''}}"
+          wx:for="{{dimensions}}"
+          wx:key="key"
+          data-key="{{item.key}}"
+          bindtap="onDimPickerSelect"
+        >
+          <text class="dim-option-name">{{item.name}}</text>
+          <text class="dim-option-check" wx:if="{{dimension === item.key}}">✓</text>
+        </view>
+      </view>
+    </view>
     <text class="section-action">点击展开明细</text>
   </view>
+  <view class="dim-dropdown-mask" wx:if="{{dimPickerOpen && !empty}}" bindtap="onDimPickerClose" catchtouchmove="noop"></view>
 
   <view class="group-list" wx:if="{{!empty}}">
     <view class="group" wx:for="{{result.groups}}" wx:key="key" data-key="{{item.key}}" data-name="{{item.name}}" bindtap="onGroupTap">
       <view class="group-head">
-        <text class="group-name">{{item.name}}</text>
+        <view class="group-title-wrap">
+          <text class="group-rank {{index < 3 ? 'group-rank-top' : ''}}">{{index + 1}}</text>
+          <text class="group-name">{{item.name}}</text>
+        </view>
         <view class="group-side">
           <text class="group-pct num" wx:if="{{item.showPct}}">{{item.pctText}}</text>
           <text class="group-count">{{item.count}} 条</text>

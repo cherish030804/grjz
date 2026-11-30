@@ -52,24 +52,27 @@ function rangeText(from, to) {
 }
 
 // 工量本是「谁干了多少活」的账本，统计第一眼就该看到人。
-// 员工放在第一位并作为默认维度；标签只是辅助分类，排在最后。
+// 员工放在第一位并作为默认维度；项目 / 单位 / 日期 / 标签 / 备注为可选维度，
+// 覆盖「按什么统计」的常见复盘视角。所有维度共用同一套统计口径与展示样式。
 const DIMENSIONS = [
   { key: 'employee', name: '员工' },
   { key: 'project', name: '项目' },
   { key: 'unit', name: '单位' },
   { key: 'date', name: '日期' },
-  { key: 'workType', name: '标签' }
+  { key: 'workType', name: '标签' },
+  { key: 'remark', name: '备注' }
 ]
 
 const DEFAULT_DIMENSION = 'employee'
 
-// 分组区的标题：明确写出「按什么统计」，避免用户把标签分布误当成主视图
+// 分组区的标题：明确写出「按什么统计」，跟随当前维度自动更新
 const DIM_TITLES = {
   employee: '按员工统计',
   project: '按项目统计',
   unit: '按单位统计',
   date: '按日期统计',
-  workType: '按标签统计'
+  workType: '按标签统计',
+  remark: '按备注统计'
 }
 
 function dimensionOf(key) {
@@ -106,6 +109,13 @@ function keyFnFor(dimension) {
     return function (r) {
       if (!r.workTypeId) return { key: 'none', name: '未分类' }
       return { key: r.workTypeId, name: r.workTypeName || '未分类' }
+    }
+  }
+  if (dimension === 'remark') {
+    // 备注按原文分组；空备注归到「未填写备注」，避免所有空值散成多组
+    return function (r) {
+      const text = (r.remark || '').trim()
+      return { key: 'remark:' + text, name: text || '未填写备注' }
     }
   }
   return function (r) {
@@ -222,7 +232,7 @@ function compute(bookId, options) {
   // 按该单位数量从大到小排；一旦出现多种单位，数量之间不可比，
   // 退回按记录条数排（条数天然不跨单位）。
   const singleUnit = totalUnits.length === 1 ? totalUnits[0].unitName : ''
-  if (singleUnit && (dimension === 'employee' || dimension === 'project' || dimension === 'workType')) {
+  if (singleUnit && (dimension === 'employee' || dimension === 'project' || dimension === 'workType' || dimension === 'remark')) {
     grouped.sort(function (a, b) {
       const qa = unitQtyOf(a, singleUnit)
       const qb = unitQtyOf(b, singleUnit)
@@ -271,6 +281,13 @@ function groupRecords(bookId, filters, dimension, key) {
   if (dimension === 'date') {
     return records.filter(function (r) {
       return r.workDate === key
+    })
+  }
+  if (dimension === 'remark') {
+    const raw = String(key || '')
+    const text = raw.indexOf('remark:') === 0 ? raw.slice(7) : raw
+    return records.filter(function (r) {
+      return (r.remark || '').trim() === text
     })
   }
   return records

@@ -1,4 +1,28 @@
 @import "../../styles/global.wxss";
+
+.view-label {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10rpx;
+  font-size: 24rpx;
+  color: var(--muted);
+  margin-bottom: 16rpx;
+}
+
+.view-label-dot {
+  width: 12rpx;
+  height: 12rpx;
+  border-radius: 50%;
+  background: var(--accent-deep);
+  flex: none;
+}
+
+.view-label-tip {
+  font-size: 20rpx;
+  color: var(--faint);
+}
+
 .dim-tabs {
   display: flex;
   white-space: nowrap;
@@ -185,11 +209,23 @@
 
 /* ---------- 汇总卡 ---------- */
 .summary-card {
+  position: relative;
+  overflow: hidden;
   background: linear-gradient(135deg, var(--bg) 0%, var(--accent-soft) 100%);
   border: 1rpx solid var(--line-soft);
   border-radius: var(--r-lg);
   padding: 30rpx;
   box-shadow: var(--shadow-sm);
+}
+
+.summary-card::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0;
+  right: 0;
+  height: 6rpx;
+  background: linear-gradient(90deg, var(--brand), var(--accent-deep));
 }
 
 .sum-grid {
@@ -270,6 +306,85 @@
   border-top: 1rpx dashed var(--line);
 }
 
+/* ---------- 统计方式下拉 ---------- */
+.dim-select-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  z-index: 12;
+}
+
+.dim-select-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10rpx;
+  padding: 8rpx 16rpx;
+  margin: -8rpx -16rpx;
+  border-radius: var(--r-md);
+  background: var(--accent-soft);
+  border: 1rpx solid var(--line-soft);
+}
+
+.dim-select-label {
+  font-size: 20rpx;
+  color: var(--faint);
+  flex: none;
+}
+
+.dim-select-arrow {
+  font-size: 22rpx;
+  color: var(--accent-deep);
+  flex: none;
+  transition: transform 160ms ease;
+}
+
+.dim-select-arrow-open { transform: rotate(180deg); }
+
+.dim-dropdown {
+  position: absolute;
+  top: calc(100% + 14rpx);
+  left: -16rpx;
+  min-width: 220rpx;
+  padding: 8rpx;
+  background: var(--bg);
+  border: 1rpx solid var(--line);
+  border-radius: var(--r-md);
+  box-shadow: var(--shadow-md);
+  z-index: 14;
+}
+
+.dim-option {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14rpx 18rpx;
+  border-radius: var(--r-sm);
+  font-size: 26rpx;
+  color: var(--muted);
+}
+
+.dim-option-on {
+  background: var(--accent-soft);
+  color: var(--accent-deep);
+  font-weight: 600;
+}
+
+.dim-option-check {
+  font-size: 24rpx;
+  color: var(--accent-deep);
+  margin-left: 20rpx;
+}
+
+.dim-dropdown-mask {
+  position: fixed;
+  left: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 11;
+}
+
 .group-list {
   display: flex;
   flex-direction: column;
@@ -278,16 +393,50 @@
 
 .group {
   background: var(--bg);
-  border-radius: 22rpx;
+  border: 1rpx solid var(--line-soft);
+  border-radius: var(--r-lg);
   padding: 26rpx 28rpx 20rpx;
-  box-shadow: 0 2rpx 10rpx rgba(35, 38, 35, 0.03);
+  box-shadow: var(--shadow-sm);
+  transition: transform 140ms ease, box-shadow 140ms ease;
+}
+
+.group:active {
+  transform: scale(0.992);
+  box-shadow: var(--shadow-md);
 }
 
 .group-head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   margin-bottom: 14rpx;
+}
+
+.group-title-wrap {
+  display: flex;
+  align-items: center;
+  flex: 1;
+  min-width: 0;
+}
+
+.group-rank {
+  flex: none;
+  width: 40rpx;
+  height: 40rpx;
+  line-height: 40rpx;
+  text-align: center;
+  border-radius: 12rpx;
+  background: var(--surface);
+  color: var(--faint);
+  font-size: 22rpx;
+  font-weight: 600;
+  margin-right: 14rpx;
+}
+
+.group-rank-top {
+  background: linear-gradient(135deg, var(--brand), var(--accent-deep));
+  color: #fff;
+  box-shadow: 0 3rpx 8rpx rgba(47, 72, 88, 0.22);
 }
 
 .group-name {
@@ -320,21 +469,24 @@
   font-weight: 600;
   color: var(--accent-deep);
   margin-left: 16rpx;
+  background: var(--accent-soft);
+  border-radius: var(--r-pill);
+  padding: 2rpx 14rpx;
 }
 
 .group-bar {
-  height: 8rpx;
-  border-radius: 8rpx;
-  background: #eef2ef;
+  height: 10rpx;
+  border-radius: var(--r-pill);
+  background: var(--surface-2);
   overflow: hidden;
   margin-bottom: 18rpx;
 }
 
 .group-bar-in {
   height: 100%;
-  border-radius: 8rpx;
-  background: var(--accent-deep);
-  min-width: 6rpx;
+  border-radius: var(--r-pill);
+  background: linear-gradient(90deg, var(--brand), var(--accent-deep));
+  min-width: 8rpx;
 }
 
 .group-units {

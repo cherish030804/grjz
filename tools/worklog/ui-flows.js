@@ -178,10 +178,12 @@ stat.onShow()
 
 ok(stat.data.result.totalCount === 4, '默认统计到 4 条', stat.data.result.totalCount)
 
-// 统计以人员为主：默认落在员工维度，标签只作为可选维度排在最后
+// 统计以人员为主：默认落在员工维度；项目 / 标签 / 备注均为可选维度
 ok(stat.data.dimension === 'employee', '统计页默认维度是员工', stat.data.dimension)
 ok(stat.data.dimensions[0].key === 'employee', '维度栏第一项是员工', stat.data.dimensions[0])
-ok(stat.data.dimensions[stat.data.dimensions.length - 1].key === 'workType', '标签排在维度最后')
+ok(stat.data.dimensions[stat.data.dimensions.length - 1].key === 'remark', '备注作为新增维度排在最后')
+ok(stat.data.dimensions.some(function (d) { return d.key === 'project' }), '项目维度可选')
+ok(stat.data.dimensions.some(function (d) { return d.key === 'workType' }), '标签维度可选')
 ok(stat.data.result.title === '按员工统计', '分组标题写明按员工', stat.data.result.title)
 ok(stat.data.result.groups.length === 3, '默认按 3 个人分组', stat.data.result.groups.length)
 const topGroup = stat.data.result.groups[0]
@@ -192,6 +194,32 @@ ok(pctTotal >= 99 && pctTotal <= 101, '占比合计约 100%', pctTotal)
 stat.onDimension({ currentTarget: { dataset: { key: 'overview' } } })
 ok(stat.data.dimension === 'employee', '旧综合维度归一到员工', stat.data.dimension)
 stat.onDimension({ currentTarget: { dataset: { key: 'employee' } } })
+
+// 统计方式下拉：展开 / 按项目切换 / 结果同步更新 / 与顶部维度栏联动
+ok(stat.data.dimensionNames.length === stat.data.dimensions.length, '下拉选项与维度栏数量一致')
+ok(stat.data.dimensionNames[0] === '员工' && stat.data.dimensionNames[stat.data.dimensionNames.length - 1] === '备注',
+  '下拉选项含员工到备注')
+stat.onDimPickerToggle()
+ok(stat.data.dimPickerOpen === true, '统计方式下拉可展开')
+const remarkIdx = stat.data.dimensions.length - 1
+stat.onDimPickerSelect({ currentTarget: { dataset: { key: stat.data.dimensions[remarkIdx].key } } })
+ok(stat.data.dimension === 'remark', '下拉切换到备注维度', stat.data.dimension)
+ok(stat.data.dimensionIndex === remarkIdx, '下拉选中项与维度同步', stat.data.dimensionIndex)
+ok(stat.data.dimPickerOpen === false, '选择后下拉自动收起')
+ok(stat.data.result.title === '按备注统计', '切换后分组标题随维度更新', stat.data.result.title)
+// 备注分组：清理现场 1 条，其余 3 条空备注归一为「未填写备注」
+const statRemarkGroups = stat.data.result.groups
+ok(statRemarkGroups.length === 2, '备注维度分为 2 组', statRemarkGroups.length)
+ok(statRemarkGroups.some(function (g) { return g.name === '清理现场' }), '按备注原文成组')
+ok(statRemarkGroups.some(function (g) { return g.name === '未填写备注' && g.count === 3 }),
+  '空备注归入未填写备注组')
+// 顶部维度栏反向联动下拉：切回员工后下拉选中项也回到 0
+stat.onDimension({ currentTarget: { dataset: { key: 'employee' } } })
+ok(stat.data.dimensionIndex === 0 && stat.data.result.title === '按员工统计',
+  '顶部维度栏切换后下拉与标题同步回员工')
+stat.onDimPickerToggle()
+stat.onDimPickerClose()
+ok(stat.data.dimPickerOpen === false, '点击遮罩可关闭下拉')
 
 // 选中张三 + 李四
 stat.openSheet({ currentTarget: { dataset: { type: 'employee' } } })
