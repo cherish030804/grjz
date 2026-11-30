@@ -12,6 +12,8 @@ App({
     pendingDraft: null,
     // 当前所在的应用（ledger / worklog），只放内存，见 utils/app-modes.js
     appMode: '',
+    // 工量本分包启动处理的启动失败标志，由 packages/worklog/services/bootstrap.js 写入， welcome/home/manage 读取。
+    bootError: '',
   },
 
   onLaunch() {

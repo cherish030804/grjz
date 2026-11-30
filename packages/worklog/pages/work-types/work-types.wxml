@@ -39,24 +39,21 @@
     <text>新增标签</text>
   </view>
 
-  <view class="mask" wx:if="{{showSheet}}" bindtap="closeSheet"></view>
-  <view class="sheet" wx:if="{{showSheet}}" catchtap="noop">
+  <view class="mask" wx:if="{{showSheet}}" bindtap="closeSheet" catchtouchmove="noop"></view>
+  <view class="sheet sheet-form" wx:if="{{showSheet}}" catchtap="noop">
     <view class="sheet-head">
+      <text class="sheet-action" bindtap="closeSheet">取消</text>
       <text class="sheet-title">{{sheetTitle}}</text>
-      <text class="sheet-close" bindtap="closeSheet">×</text>
+      <text class="sheet-action" bindtap="onSave">保存</text>
     </view>
     <view class="sheet-body">
       <view class="form-item">
         <text class="form-label form-label-required">标签名称</text>
         <view class="form-control">
-          <input class="input" value="{{form.name}}" bindinput="onFormInput" placeholder="例如：早班" placeholder-class="placeholder" maxlength="12" />
+          <input class="input" value="{{form.name}}" bindinput="onFormInput" placeholder="例如：早班" placeholder-class="placeholder" maxlength="12" adjust-position="{{false}}" />
         </view>
       </view>
       <view class="form-error" wx:if="{{errorMsg}}">{{errorMsg}}</view>
-    </view>
-    <view class="sheet-foot">
-      <button class="btn btn-ghost" style="flex:1" bindtap="closeSheet">取消</button>
-      <button class="btn btn-primary" style="flex:1" bindtap="onSave">保存</button>
     </view>
   </view>
 </view>

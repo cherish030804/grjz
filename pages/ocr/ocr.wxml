@@ -10,7 +10,6 @@
       <view class="section-head"><text class="section-title">1 · 选一张支付截图</text><text class="small muted">微信 / 支付宝 / 银行短信</text></view>
       <view class="pick-actions">
         <button class="btn-secondary grow" bindtap="chooseAlbum">从相册选</button>
-        <button class="btn-secondary grow pick-gap" bindtap="chooseCamera">拍照</button>
       </view>
       <view class="shot-frame" wx:if="{{imagePath}}">
         <image class="shot" src="{{imagePath}}" mode="widthFix"></image>

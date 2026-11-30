@@ -416,5 +416,51 @@ LEDGER_TABS.forEach(function (name) {
 const bootJs = fs.readFileSync(path.join(root, 'utils/ledgerBoot.js'), 'utf8');
 if (/M\.mark\('ledger'\)/.test(bootJs)) { console.log('ledgerBoot 仍在无条件 mark(\'ledger\')'); bad++; }
 
+// 工量本分包的表单弹层护栏：上面的 names 只含 app.json.pages（主包），
+// 曾导致 worklog 的 5 个含输入框弹层漏检——它们仍是普通 .sheet（贴底、会随键盘重排），
+// 正是 1.2.1 真机错位 bug 的形态。这里按子包根补一段，只查核心硬约束：
+//   1) 含 input/textarea 的弹层根节点必须带 sheet-form；
+//   2) 根节点不许绑 style；
+//   3) 主操作（btn-primary）不许留在 sheet-foot（键盘会盖住）；
+//   4) 所有 input 必须 adjust-position="{{false}}"；
+//   5) 遮罩必须 catchtouchmove，防止滚动穿透。
+const WL_ROOT = path.join(root, 'packages', 'worklog', 'pages');
+const wlDirs = fs.readdirSync(WL_ROOT).filter(function (d) {
+  return fs.existsSync(path.join(WL_ROOT, d, d + '.wxml'));
+});
+wlDirs.forEach(function (n) {
+  const f = path.join(WL_ROOT, n, n + '.wxml');
+  const w = fs.readFileSync(f, 'utf8').replace(/<!--[\s\S]*?-->/g, '');
+  const roots = [];
+  const rootRe = /<view class="(sheet(?: [^"]*)?)"([^>]*)>/g;
+  let rm;
+  while ((rm = rootRe.exec(w))) roots.push({ cls: rm[1], attrs: rm[2], start: rm.index, end: rootRe.lastIndex });
+  roots.forEach(function (s, k) {
+    const until = k + 1 < roots.length ? roots[k + 1].start : w.length;
+    const segment = w.slice(s.end, until);
+    if (!/<(?:input|textarea)\b/.test(segment)) return;
+    if (s.cls.split(/\s+/).indexOf('sheet-form') < 0) {
+      console.log('worklog/' + n, '含输入框的弹层缺少 sheet-form', s.cls); bad++;
+    }
+    if (/style="/.test(s.attrs)) {
+      console.log('worklog/' + n, '含输入框的弹层根节点不许绑 style'); bad++;
+    }
+    const footAt = segment.indexOf('class="sheet-foot');
+    if (footAt >= 0 && segment.slice(footAt).indexOf('btn-primary') >= 0) {
+      console.log('worklog/' + n, '表单弹层主按钮不能留在底栏（键盘会盖住）'); bad++;
+    }
+  });
+  (w.match(/<input\b[^>]*>/g) || []).forEach(function (tag) {
+    if (tag.indexOf('adjust-position="{{false}}"') < 0) {
+      console.log('worklog/' + n, 'input 缺少 adjust-position="{{false}}"', tag.slice(0, 60)); bad++;
+    }
+  });
+  (w.match(/<view class="mask"[^>]*>/g) || []).forEach(function (tag) {
+    if (tag.indexOf('catchtouchmove') < 0) {
+      console.log('worklog/' + n, '遮罩缺少 catchtouchmove（滚动穿透）'); bad++;
+    }
+  });
+});
+
 console.log(bad ? 'VALIDATION FAIL' : 'VALIDATION OK');
 process.exit(bad ? 1 : 0);

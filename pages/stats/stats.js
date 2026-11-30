@@ -180,9 +180,19 @@ Page({
       flowBalance: flow.balanceText,
     });
     if (sum.count > 0) {
-      const that = this;
-      setTimeout(function () { that.drawDonut(); }, 80);
+      clearTimeout(this._donutTimer);
+      // 保存句柄并在 onUnload 清理，避免 80ms 内离开页面后 still setData。
+      this._donutTimer = setTimeout(() => {
+        this._donutTimer = null;
+        if (!this._destroyed) this.drawDonut();
+      }, 80);
     }
+  },
+
+  onUnload() {
+    this._destroyed = true;
+    clearTimeout(this._donutTimer);
+    this._donutTimer = null;
   },
 
   drawDonut() {
@@ -190,6 +200,7 @@ Page({
     if (!list.length) { this.setData({ donutFailed: true }); return; }
     const that = this;
     wx.createSelectorQuery().in(this).select('#donut').fields({ node: true, size: true }).exec(function (res) {
+      if (that._destroyed) return;
       if (!res || !res[0] || !res[0].node) { that.setData({ donutFailed: true }); return; }
       try {
         const canvas = res[0].node;

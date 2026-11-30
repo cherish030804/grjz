@@ -301,8 +301,10 @@ function recordUndo(entry) {
     const old = log.shift();
     if (old && old.checkpoint) dropCheckpoint(old.checkpoint);
   }
-  write(K.undo, log);
-  // 返回真正落进日志的那条：调用方（如 runCheckpoint 回滚）要靠它定位。
+  // 撤销日志写失败时，业务数据本身已落库，绝不能因为日志失败而回滚或谎报业务失败。
+  // 但要如实标记：调用方（runCheckpoint 回滚、UI 撤销入口）据此反映「没有可用撤销」，
+  // 不能让用户以为「可以撤销上一步」而实际日志从未落盘。
+  saved.writeOk = write(K.undo, log);
   return saved;
 }
 function makeCheckpointEntry(label) {
@@ -343,6 +345,9 @@ function rollbackCheckpoint(entry) {
 }
 function runCheckpoint(label, fn) {
   const entry = checkpointUndo(label);
+  // 检查点写失败（配额满）时，本次批量操作的撤销入口并不存在。
+  // 仍照常执行业务，但在成功结果上标注 undoAvailable:false，让调用方如实告知用户。
+  const undoOk = !!(entry && entry.writeOk);
   let result;
   try {
     result = fn();
@@ -355,6 +360,12 @@ function runCheckpoint(label, fn) {
   }
   if (result && result.ok === false) {
     return Object.assign({}, result, { rolledBack: rollbackCheckpoint(entry) });
+  }
+  if (!undoOk) {
+    return Object.assign({}, result || {}, {
+      undoAvailable: false,
+      message: '写入已完成，但本机存储空间不足，撤销记录未能保存；请导出备份，本次操作无法通过「撤销上一步」退回',
+    });
   }
   return result;
 }

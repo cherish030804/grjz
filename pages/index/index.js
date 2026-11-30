@@ -66,11 +66,24 @@ Page(KB.withKeyboard({
     this.consumePending();
   },
 
+  // 页面卸载时撤销未触发的定时器：备注键盘恢复与编辑后延时跳账单页，
+  // 否则回调会对已销毁页面 setData，或在用户已切走后强制跳转。
+  onUnload() {
+    clearTimeout(this._noteBlurTimer);
+    clearTimeout(this._jumpTimer);
+    this._noteBlurTimer = null;
+    this._jumpTimer = null;
+  },
+
   // 切换本机账号后由 utils/identity.js 广播：丢弃上一个账号的未提交表单、
   // 确认层与已选标签，分类/账户 id 由 refresh() 重新落到新账本的有效项上。
   onAccountSwitch() {
     this._catTouched = false;
     this._accTouched = false;
+    // 核对层打开时切账号会绕过 cancelConfirm/confirmSave，这两个非响应式字段必须在这里清掉，
+    // 否则 _confirmOpen 永远停在 true，回到本页后再点保存会被 save() 开头静默 return。
+    this._confirmOpen = false;
+    this._pendingPayload = null;
     this.setData({
       amountStr: '', amountText: '0', amountFen: 0,
       note: '', noteDraft: '', noteFocus: false, noteEditing: false,
@@ -519,7 +532,11 @@ Page(KB.withKeyboard({
       }
       wx.showToast({ title: '已更新', icon: 'success' });
       this.clearForm();
-      setTimeout(function () { wx.switchTab({ url: '/pages/bills/bills' }); }, 400);
+      // 保存句柄：400ms 内用户若已切走/卸载，onUnload 会取消，避免强制跳回账单页。
+      this._jumpTimer = setTimeout(() => {
+        this._jumpTimer = null;
+        wx.switchTab({ url: '/pages/bills/bills' });
+      }, 400);
       return;
     }
 

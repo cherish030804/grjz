@@ -85,6 +85,8 @@ Page({
     usage: { groups: [], totalText: '0 KB', totalFiles: 0, rootPath: '', bookCount: 0, recordCount: 0 }
   },
 
+  noop() {},
+
   onShow() {
     if (!session.getBook()) {
       wx.reLaunch({ url: '/packages/worklog/pages/welcome/welcome' })

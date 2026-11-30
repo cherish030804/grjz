@@ -31,7 +31,13 @@ function setPath(obj, key, value) {
 }
 
 global.wx = {
-  getStorageSync: (k) => (k in mem ? mem[k] : ''),
+  // 真机 getStorageSync 返回解除序列化的副本，不是内部引用；桩件也返回浅拷贝，
+  // 否则「先改数组再写盘」的写法会在写失败时把桩件内存改脏，掩盖真实的写失败行为。
+  getStorageSync: (k) => {
+    if (!(k in mem)) return '';
+    const v = mem[k];
+    return Array.isArray(v) ? v.slice() : (v && typeof v === 'object' ? JSON.parse(JSON.stringify(v)) : v);
+  },
   setStorageSync: (k, v) => { mem[k] = v; },
   removeStorageSync: (k) => { delete mem[k]; },
   getSystemInfoSync: () => ({ windowWidth: 375, windowHeight: 700, pixelRatio: 2 }),
@@ -3949,6 +3955,76 @@ step('占用面板：日志 / 备份 / 导出可删，删前必须二次确认',
 
   S.applySeed(DEMO.buildDemo());
   console.log(' ok 日志 / 备份 / 导出可就地删除，取消不删、确认才删并刷新占用');
+});
+
+step('审查修复: 撤销日志写失败如实标记 undoAvailable:false', () => {
+  S.applySeed(DEMO.buildDemo());
+  S.clearUndo();
+  const orig = global.wx.setStorageSync;
+  let failUndo = false;
+  global.wx.setStorageSync = function (k, v) {
+    // 只让 undo 日志写失败，业务 key 正常落库
+    if (k === S.K.undo && failUndo) throw new Error('quota exceeded');
+    return orig(k, v);
+  };
+  const cats = S.getCategories(), accs = S.getAccounts();
+  const payload = {
+    type: 'expense', amount: 1000, category_id: cats[0].id,
+    account_id: accs[0].id, date: '2026-11-20', time: '2026-11-20 10:00:00',
+    note: 'undo写失败测试', tags: [],
+  };
+  failUndo = true;
+  let res;
+  try {
+    res = S.runCheckpoint('测试检查点', function () { return S.addBill(payload, { undo: false }); });
+  } finally {
+    global.wx.setStorageSync = orig;
+    failUndo = false;
+  }
+  if (!res || res.undoAvailable !== false) throw new Error('撤销日志写失败没有标注 undoAvailable:false');
+  if (!res.message || !/撤销记录未能保存/.test(res.message)) throw new Error('没有如实告知撤销不可用');
+  if (!S.getBills().some((b) => b.note === 'undo写失败测试')) throw new Error('撤销日志失败误伤了业务写入');
+  if (S.getUndo().length) throw new Error('写失败的撤销日志竟然落盘了');
+
+  // 正常路径：undoAvailable 不应为 false
+  const res2 = S.runCheckpoint('正常检查点', function () { return { ok: true, count: 0 }; });
+  if (res2.undoAvailable === false) throw new Error('正常路径误报撤销不可用');
+  console.log(' ok undo 写失败如实标记，业务照常完成');
+});
+
+step('审查修复: 账号切换清确认态 + 页面卸载清定时器', () => {
+  S.applySeed(DEMO.buildDemo());
+  const idx = mount('index');
+  const cats = S.getCategories(), accs = S.getAccounts();
+  // 模拟确认层正打开（save 已置 _confirmOpen=true 并留下待写 payload）
+  idx.setData({ amountStr: '12.00', note: '待确认', categoryId: cats[0].id, accountId: accs[0].id });
+  idx.save.call(idx);
+  if (!idx.data.confirmSheet || idx._confirmOpen !== true) throw new Error('确认层没打开，用例前提不成立');
+  // 在确认层打开期间切账号
+  const A = I.list()[0].id;
+  global.getCurrentPages = () => [idx];
+  const r = I.switchTo(A);
+  if (!r.ok) throw new Error('切换账号失败: ' + r.error);
+  if (idx._confirmOpen !== false || idx._pendingPayload != null) throw new Error('账号切换没清 _confirmOpen/_pendingPayload');
+  if (idx.data.confirmSheet) throw new Error('账号切换没关确认层');
+  // 清掉后再次保存应能重新弹出确认层（不再被静默 return）
+  idx.setData({ amountStr: '8.00', note: '切换后', categoryId: S.getCategories()[0].id, accountId: S.getAccounts()[0].id });
+  idx.save.call(idx);
+  if (!idx.data.confirmSheet) throw new Error('账号切换后保存被静默吞掉');
+  idx.cancelConfirm.call(idx);
+
+  // 三个页面都要有 onUnload 清理定时器，避免卸载后回调 setData
+  ['index', 'stats', 'ocr'].forEach((name) => {
+    const p = mount(name);
+    if (typeof p.onUnload !== 'function') throw new Error(name + ' 缺少 onUnload');
+  });
+
+  // index 延时跳账单的句柄必须保存在字段上，便于 onUnload 取消
+  const idxSrc = fs.readFileSync(path.join(root, 'pages/index/index.js'), 'utf8');
+  if (!/this\._jumpTimer\s*=\s*setTimeout/.test(idxSrc)) throw new Error('延时跳转没有保存 timer 句柄');
+  if (!/clearTimeout\(this\._jumpTimer\)/.test(idxSrc)) throw new Error('onUnload 没清 _jumpTimer');
+
+  console.log(' ok 账号切换清确认态、三页 onUnload、延时跳转句柄');
 });
 
 setTimeout(() => {

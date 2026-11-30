@@ -29,7 +29,8 @@ Page(KB.withKeyboard({
   },
 
   chooseAlbum() { this.pick(['album']); },
-  chooseCamera() { this.pick(['camera']); },
+  // 拍照入口已移除：chooseMedia sourceType:['camera'] 会触发 scope.camera，
+  // 而本项目隐私指引只申报「选中的照片或视频」等四类，不含摄像头。
   pick(sourceType) {
     const that = this;
     const done = function (temp) {
@@ -47,6 +48,7 @@ Page(KB.withKeyboard({
       wx.chooseImage({
         count: 1, sourceType: sourceType, sizeType: ['compressed'],
         success(res) { done(res.tempFilePaths && res.tempFilePaths[0]); },
+        fail(err) { if (err && err.errMsg && err.errMsg.indexOf('cancel') < 0) wx.showToast({ title: '选图失败', icon: 'none' }); },
       });
     }
   },
@@ -78,6 +80,7 @@ Page(KB.withKeyboard({
       header: { 'content-type': 'application/json' },
       data: { image: base64 }, timeout: 20000,
       success(res) {
+        if (that._destroyed) return;
         const d = res.data;
         let text = '';
         if (typeof d === 'string') text = d;
@@ -95,11 +98,16 @@ Page(KB.withKeyboard({
         that.parseText();
       },
       fail() {
+        if (that._destroyed) return;
         wx.hideLoading();
         that.setData({ stage: 'pick' });
         wx.showToast({ title: '接口没连上，试试粘贴文字', icon: 'none' });
       },
     });
+  },
+
+  onUnload() {
+    this._destroyed = true;
   },
 
   onText(e) { this.setData({ text: e.detail.value }); },

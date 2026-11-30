@@ -7,8 +7,7 @@
         value="{{keyword}}"
         placeholder="搜索姓名、编号或电话"
         placeholder-class="placeholder"
-        bindinput="onKeyword"
-      />
+        bindinput="onKeyword" adjust-position="{{false}}"/>
     </view>
   </view>
 
@@ -54,29 +53,30 @@
   </view>
 
   <!-- 编辑弹层 -->
-  <view class="mask" wx:if="{{showSheet}}" bindtap="closeSheet"></view>
-  <view class="sheet" wx:if="{{showSheet}}" catchtap="noop">
+  <view class="mask" wx:if="{{showSheet}}" bindtap="closeSheet" catchtouchmove="noop"></view>
+  <view class="sheet sheet-form" wx:if="{{showSheet}}" catchtap="noop">
     <view class="sheet-head">
+      <text class="sheet-action" bindtap="closeSheet">取消</text>
       <text class="sheet-title">{{sheetTitle}}</text>
-      <text class="sheet-close" bindtap="closeSheet">×</text>
+      <text class="sheet-action" bindtap="onSave">保存</text>
     </view>
     <view class="sheet-body">
       <view class="form-item">
         <text class="form-label form-label-required">姓名</text>
         <view class="form-control">
-          <input class="input" value="{{form.name}}" data-field="name" bindinput="onFormInput" placeholder="必填" placeholder-class="placeholder" maxlength="20" />
+          <input class="input" value="{{form.name}}" data-field="name" bindinput="onFormInput" placeholder="必填" placeholder-class="placeholder" maxlength="20" adjust-position="{{false}}" />
         </view>
       </view>
       <view class="form-item">
         <text class="form-label">员工编号</text>
         <view class="form-control">
-          <input class="input" value="{{form.employeeCode}}" data-field="employeeCode" bindinput="onFormInput" placeholder="选填" placeholder-class="placeholder" maxlength="20" />
+          <input class="input" value="{{form.employeeCode}}" data-field="employeeCode" bindinput="onFormInput" placeholder="选填" placeholder-class="placeholder" maxlength="20" adjust-position="{{false}}" />
         </view>
       </view>
       <view class="form-item">
         <text class="form-label">联系电话</text>
         <view class="form-control">
-          <input class="input" type="number" value="{{form.phone}}" data-field="phone" bindinput="onFormInput" placeholder="选填" placeholder-class="placeholder" maxlength="20" />
+          <input class="input" type="number" value="{{form.phone}}" data-field="phone" bindinput="onFormInput" placeholder="选填" placeholder-class="placeholder" maxlength="20" adjust-position="{{false}}" />
         </view>
       </view>
       <view class="form-item-col">
@@ -84,10 +84,6 @@
         <textarea class="textarea" value="{{form.remark}}" data-field="remark" bindinput="onFormInput" placeholder="选填" placeholder-class="placeholder" maxlength="200" auto-height></textarea>
       </view>
       <view class="form-error" wx:if="{{errorMsg}}">{{errorMsg}}</view>
-    </view>
-    <view class="sheet-foot">
-      <button class="btn btn-ghost" style="flex:1" bindtap="closeSheet">取消</button>
-      <button class="btn btn-primary" style="flex:1" bindtap="onSave">保存</button>
     </view>
   </view>
 </view>

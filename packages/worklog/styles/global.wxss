@@ -537,6 +537,8 @@ view, text, input, textarea, picker, scroll-view {
 .sheet-title {
   font-size: 32rpx;
   font-weight: 600;
+  flex: 1;
+  text-align: center;
 }
 
 .sheet-close {
@@ -562,6 +564,33 @@ view, text, input, textarea, picker, scroll-view {
   flex: 1;
   height: 84rpx;
 }
+
+/* 含输入框的表单弹层：全屏静态（1.2.2 真机修复口径）。
+   input 聚焦时会切成独立原生层，微信只按聚焦瞬间的布局定位一次；此后弹层只要
+   位移或改 max-height，原生文字层就留在旧位置，出现两份文字 / 圆点错位。
+   这里 top/bottom 固定 0、不绑键盘高度、不做压缩态，键盘只盖住下半屏。 */
+.sheet-form {
+  top: 0;
+  bottom: 0;
+  max-height: none;
+  border-radius: 0;
+}
+.sheet-form .sheet-body {
+  flex: 1;
+  min-height: 0;
+}
+.sheet-form .sheet-foot {
+  padding-bottom: calc(16rpx + env(safe-area-inset-bottom));
+}
+/* 主操作放标题栏右侧：底栏贴屏幕底部，键盘一弹「保存」就点不到。 */
+.sheet-action {
+  font-size: 28rpx;
+  color: var(--accent-deep, #2f4858);
+  background: transparent;
+  padding: 8rpx 0 8rpx 24rpx;
+}
+.sheet-action:active { opacity: 0.55; }
+.sheet-action.is-off { color: var(--faint); }
 
 /* ---------- 底部安全区 ---------- */
 .safe-bottom {

@@ -3,7 +3,7 @@
     <view class="form-item">
       <text class="form-label form-label-required">账本名称</text>
       <view class="form-control">
-        <input class="input" value="{{name}}" bindinput="onName" placeholder="例如：工地施工账本" placeholder-class="placeholder" maxlength="20" />
+        <input class="input" value="{{name}}" bindinput="onName" placeholder="例如：工地施工账本" placeholder-class="placeholder" maxlength="20" adjust-position="{{false}}"/>
       </view>
     </view>
     <view class="form-item-col">

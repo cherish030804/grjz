@@ -168,7 +168,7 @@
 
   <view class="safe-bottom"></view>
 
-  <view class="mask" wx:if="{{usageSheet}}" bindtap="closeUsage"></view>
+  <view class="mask" wx:if="{{usageSheet}}" bindtap="closeUsage" catchtouchmove="noop"></view>
   <view class="sheet" wx:if="{{usageSheet}}">
     <view class="sheet-head">
       <text class="sheet-title">本地文件占用</text>

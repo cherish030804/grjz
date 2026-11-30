@@ -9,8 +9,7 @@
         placeholder-class="placeholder"
         confirm-type="search"
         bindinput="onKeyword"
-        bindconfirm="onSearch"
-      />
+        bindconfirm="onSearch" adjust-position="{{false}}"/>
       <text class="search-clear" wx:if="{{keyword}}" bindtap="onClearKeyword">×</text>
     </view>
     <view class="filter-btn {{showFilter ? 'filter-btn-active' : ''}}" bindtap="toggleFilter">
@@ -122,7 +121,7 @@
     <text>新增</text>
   </view>
 
-  <view class="mask" wx:if="{{sheet.show}}" bindtap="sheetClose"></view>
+  <view class="mask" wx:if="{{sheet.show}}" bindtap="sheetClose" catchtouchmove="noop"></view>
   <view class="sheet" wx:if="{{sheet.show}}">
     <view class="sheet-head">
       <text class="sheet-title">{{sheet.title}}</text>

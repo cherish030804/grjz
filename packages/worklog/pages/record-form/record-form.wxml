@@ -70,8 +70,7 @@
         value="{{quantity}}"
         placeholder="0"
         placeholder-class="qty-placeholder"
-        bindinput="onQuantity"
-      />
+        bindinput="onQuantity" adjust-position="{{false}}"/>
       <picker range="{{unitOptions}}" value="{{unitIndex}}" bindchange="onUnitChange">
         <view class="qty-unit {{unitIndex < 0 ? 'qty-unit-empty' : ''}}">
           <text>{{unitIndex >= 0 ? unitOptions[unitIndex] : '选择单位'}}</text>
@@ -117,11 +116,12 @@
     </button>
   </view>
 
-  <view class="mask" wx:if="{{quickAdd.show}}" bindtap="closeQuickAdd"></view>
-  <view class="sheet" wx:if="{{quickAdd.show}}">
+  <view class="mask" wx:if="{{quickAdd.show}}" bindtap="closeQuickAdd" catchtouchmove="noop"></view>
+  <view class="sheet sheet-form" wx:if="{{quickAdd.show}}">
     <view class="sheet-head">
+      <text class="sheet-action" bindtap="closeQuickAdd">取消</text>
       <text class="sheet-title">{{quickAdd.type === 'employee' ? '新增员工' : '新增项目'}}</text>
-      <text class="sheet-close" bindtap="closeQuickAdd">×</text>
+      <text class="sheet-action" bindtap="confirmQuickAdd">保存并选中</text>
     </view>
 
     <view class="sheet-body">
@@ -135,6 +135,7 @@
           maxlength="30"
           bindinput="onQuickAddName"
           bindconfirm="confirmQuickAdd"
+          adjust-position="{{false}}"
         />
       </view>
 
@@ -149,9 +150,5 @@
       <view class="qa-tip">保存后自动选中，历史记录不受影响</view>
     </view>
 
-    <view class="sheet-foot">
-      <button class="btn btn-ghost" bindtap="closeQuickAdd">取消</button>
-      <button class="btn btn-primary" bindtap="confirmQuickAdd">保存并选中</button>
-    </view>
   </view>
 </view>

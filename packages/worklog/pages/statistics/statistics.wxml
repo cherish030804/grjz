@@ -33,6 +33,7 @@
         confirm-type="search"
         bindinput="onKeyword"
         bindconfirm="onKeywordConfirm"
+        adjust-position="{{false}}"
       />
       <text class="kw-clear" wx:if="{{keyword}}" bindtap="onKeywordClear">×</text>
     </view>
@@ -186,7 +187,7 @@
     <text>导出</text>
   </view>
 
-  <view class="mask" wx:if="{{sheet.show}}" bindtap="sheetClose"></view>
+  <view class="mask" wx:if="{{sheet.show}}" bindtap="sheetClose" catchtouchmove="noop"></view>
   <view class="sheet" wx:if="{{sheet.show}}">
     <view class="sheet-head">
       <text class="sheet-title">{{sheet.title}}</text>
@@ -219,7 +220,7 @@
     </view>
   </view>
 
-  <view class="mask" wx:if="{{detail.show}}" bindtap="closeDetail"></view>
+  <view class="mask" wx:if="{{detail.show}}" bindtap="closeDetail" catchtouchmove="noop"></view>
   <view class="sheet" wx:if="{{detail.show}}">
     <view class="sheet-head">
       <text class="sheet-title">{{detail.title}}</text>

@@ -348,6 +348,8 @@ Page({
     this.setData({ 'quickAdd.show': false })
   },
 
+  noop() {},
+
   onQuickAddName(e) {
     this.setData({ 'quickAdd.name': e.detail.value, 'quickAdd.error': '' })
   },

@@ -288,6 +288,7 @@ Page({
     this.setData({ 'sheet.items': items })
   },
 
+  noop() {},
   sheetClose() {
     this.setData({ 'sheet.show': false })
   },
@@ -392,7 +393,7 @@ Page({
 
   onAdd() {
     wx.navigateTo({ url: '/packages/worklog/pages/record-form/record-form' })
-  },
+  },
   onModuleTab(e) { require("../../utils/moduleNav").go(e.detail.key) }
 
 })

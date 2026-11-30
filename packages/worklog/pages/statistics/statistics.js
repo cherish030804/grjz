@@ -393,6 +393,7 @@ Page({
     this.setData({ 'sheet.items': items })
   },
 
+  noop() {},
   sheetClose() {
     this.setData({ 'sheet.show': false })
   },

@@ -1145,6 +1145,16 @@ Page(KB.withKeyboard({
     });
     LOG.add(LOG.KEY_LEDGER, '导入账单 Excel（添加进当前账本）',
       '新增 ' + (res.count || 0) + ' 笔，跳过 ' + (res.skipped || 0) + ' 行');
+    // runCheckpoint 在撤销日志写失败时标注 undoAvailable:false：
+    // 账已导入成功，但不能让用户以为还能撤销，必须明确告知。
+    if (res && res.undoAvailable === false) {
+      wx.showModal({
+        title: '导入完成，但无法撤销',
+        content: '账单已写入，可到「账单」查看。' + (res.message || '本机存储空间不足，撤销记录未能保存；请先导出备份。'),
+        showCancel: false,
+      });
+      return;
+    }
     wx.showToast({
       title: check.ok
         ? (res.count ? '已添加 ' + res.count + ' 笔' : '没有可写入的记录')

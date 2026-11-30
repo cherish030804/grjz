@@ -20,6 +20,7 @@
         maxlength="24"
         bindinput="onInput"
         confirm-type="done"
+        adjust-position="{{false}}"
       />
     </view>
 

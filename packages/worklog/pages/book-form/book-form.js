@@ -17,6 +17,7 @@ Page({
     canSave: false
   },
 
+  noop() {},
   onLoad(options) {
     const id = (options && options.id) || ''
     if (id) {

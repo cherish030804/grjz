@@ -13,6 +13,7 @@ Page({
     busy: false
   },
 
+  noop() {},
   onLoad() {
     require('../../services/bootstrap').ensure()
     const app = getApp()
