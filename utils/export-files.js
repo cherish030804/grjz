@@ -14,12 +14,15 @@ const PATTERNS = [
   { prefix: '分厘账本_', suffix: '.txt', kind: '纯文本账本' },
   { prefix: '分厘备份_', suffix: '.xlsx', kind: 'Excel 完整备份' },
   { prefix: '分厘备份_', suffix: '.json', kind: 'JSON 完整备份' },
+  // OCR 截图只写不删，选图一次就留一个文件；纳入占用面板让用户能看见并清掉。
+  // 账单只存识别结果文字，不引用图片路径，清掉截图不会影响历史账单。
+  { prefix: 'ocr_', suffix: '', kind: 'OCR 截图' },
 ];
 
 function kindOf(name) {
   for (let i = 0; i < PATTERNS.length; i++) {
     const p = PATTERNS[i];
-    if (name.indexOf(p.prefix) === 0 && name.slice(-p.suffix.length) === p.suffix) return p.kind;
+    if (name.indexOf(p.prefix) === 0 && (!p.suffix || name.slice(-p.suffix.length) === p.suffix)) return p.kind;
   }
   return '';
 }

@@ -1,3 +1,4 @@
+const LIFE = require('../../utils/page-life')
 const session = require('../../services/session')
 const importService = require('../../services/importService')
 const importStore = require('../../services/importStore')
@@ -29,7 +30,7 @@ const DUP_NOTE = {
   newBook: '新账本是空的，不会覆盖任何记录。这里只处理同一张表格里内容完全相同的重复行。也可以在下方逐条勾选。'
 }
 
-Page({
+Page(LIFE.withTimers({
   data: {
     ready: false,
     fileName: '',
@@ -69,7 +70,7 @@ Page({
     const data = importStore.getImport()
     if (!data) {
       ui.toast('导入数据已失效，请重新选择文件')
-      setTimeout(function () {
+      this.later(function () {
         wx.navigateBack()
       }, 800)
       return
@@ -374,4 +375,4 @@ Page({
       ui.handleError(e)
     }
   }
-})
+}))

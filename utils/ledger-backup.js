@@ -505,7 +505,10 @@ function apply(data) {
   if (!check.ok) return { ok: false, error: 'INVALID', message: check.errors.join('\n') };
   const res = S.importAll(JSON.stringify(data));
   if (!res || !res.ok) return res || { ok: false, message: '恢复失败' };
-  return { ok: true, count: res.count, summary: check.summary, warnings: check.warnings };
+  return {
+    ok: true, count: res.count, summary: check.summary, warnings: check.warnings,
+    undoAvailable: res.undoAvailable !== false,
+  };
 }
 
 module.exports = {

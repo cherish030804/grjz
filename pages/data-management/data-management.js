@@ -151,12 +151,19 @@ Page(KB.withKeyboard({
     const item = this.data.localBackups[e.currentTarget.dataset.index];
     if (!item) return;
     const self = this;
+    // 精简预览容器可能没有 showActionSheet；失败时不能静默无反应，
+    // 至少给一条可感知的提示，避免用户以为点不动。
+    if (typeof wx.showActionSheet !== 'function') {
+      wx.showToast({ title: '当前环境不支持此操作', icon: 'none' });
+      return;
+    }
     wx.showActionSheet({
       itemList: ['恢复这本备份', '发送 / 保存文件'],
       success(res) {
         if (res.tapIndex === 0) self.restoreFromLocal(item);
         if (res.tapIndex === 1) self.deliverFile(item.path, item.name);
       },
+      fail() { wx.showToast({ title: '当前环境不支持此操作', icon: 'none' }); },
     });
   },
 
@@ -322,7 +329,10 @@ Page(KB.withKeyboard({
     if (!out.ok) {
       wx.showModal({
         title: '恢复失败',
-        content: (out.message || out.error || '写入时出错') + '\n\n账本已回滚到恢复前的状态。',
+        content: (out.message || out.error || '写入时出错')
+          + (out.rolledBack === false
+            ? '\n\n⚠ 自动回滚也失败了，账本可能处于半恢复状态。请先从备份恢复，暂勿继续记账。'
+            : '\n\n账本已回滚到恢复前的状态。'),
         showCancel: false,
       });
       this.refresh();
@@ -335,7 +345,9 @@ Page(KB.withKeyboard({
       title: '恢复完成',
       content: '已恢复 ' + out.count + ' 笔账单。'
         + (out.warnings && out.warnings.length ? '\n\n提示：' + out.warnings.slice(0, 2).join('\n') : '')
-        + '\n\n如需退回，到「撤销上一步」。',
+        + (out.undoAvailable === false
+          ? '\n\n本机存储空间不足，撤销记录未能保存，本次恢复无法通过「撤销上一步」退回。'
+          : '\n\n如需退回，到「撤销上一步」。'),
       showCancel: false,
     });
   },
@@ -1487,7 +1499,9 @@ Page(KB.withKeyboard({
       title: '已清除',
       content: '账本已回到初始状态'
         + (removed.removed ? '，并删除 ' + removed.removed + ' 个本机文件' : '')
-        + '。\n\n如果误操作，可以在「撤销上一步」退回。',
+        + (out.undoAvailable === false
+          ? '。\n\n本机存储空间不足，撤销记录未能保存，本次清空无法通过「撤销上一步」退回。'
+          : '。\n\n如果误操作，可以在「撤销上一步」退回。'),
       showCancel: false,
       success() { wx.switchTab({ url: '/pages/index/index' }); },
     });

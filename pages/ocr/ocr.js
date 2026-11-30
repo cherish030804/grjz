@@ -80,6 +80,9 @@ Page(KB.withKeyboard({
       header: { 'content-type': 'application/json' },
       data: { image: base64 }, timeout: 20000,
       success(res) {
+        // 全局 loading 遮罩必须先关，再判断页面是否还活着；
+        // 否则「识别中」会永久盖住整个小程序（上一轮 _destroyed 前置导致的回归）。
+        wx.hideLoading();
         if (that._destroyed) return;
         const d = res.data;
         let text = '';
@@ -88,7 +91,6 @@ Page(KB.withKeyboard({
           text = d.text || (d.data && d.data.text) || '';
           if (!text && Array.isArray(d.words)) text = d.words.map(function (w) { return w.words || w; }).join('\n');
         }
-        wx.hideLoading();
         if (!text) {
           that.setData({ stage: 'pick' });
           wx.showToast({ title: '接口没返回文字，试试粘贴', icon: 'none' });
@@ -98,8 +100,8 @@ Page(KB.withKeyboard({
         that.parseText();
       },
       fail() {
-        if (that._destroyed) return;
         wx.hideLoading();
+        if (that._destroyed) return;
         that.setData({ stage: 'pick' });
         wx.showToast({ title: '接口没连上，试试粘贴文字', icon: 'none' });
       },
@@ -107,6 +109,8 @@ Page(KB.withKeyboard({
   },
 
   onUnload() {
+    // 页面卸载时请求可能仍在途，先撤掉全局遮罩，避免最长 20 秒的全屏卡死。
+    wx.hideLoading();
     this._destroyed = true;
   },
 

@@ -1,10 +1,11 @@
+const SETUP = require('../../utils/page-setup')
 const session = require('../../services/session')
 const db = require('../../storage/db')
 const schema = require('../../storage/schema')
 const ui = require('../../utils/ui')
 const LOG = require('../../../../utils/op-log')
 
-Page({
+Page(SETUP.setup({
   data: {
     isEdit: false,
     id: '',
@@ -25,7 +26,7 @@ Page({
         const book = db.getBook(id)
         if (!book) {
           ui.toast('账本不存在')
-          setTimeout(function () {
+          this.later(function () {
             wx.navigateBack()
           }, 600)
           return
@@ -88,11 +89,11 @@ Page({
         LOG.add(LOG.KEY_WORKLOG, '新建账本', book.name)
       }
       ui.toastOk('已保存')
-      setTimeout(function () {
+      this.later(function () {
         wx.navigateBack()
       }, 500)
     } catch (e) {
       this.setData({ saving: false, errorMsg: ui.errText(e) })
     }
   }
-})
+}))

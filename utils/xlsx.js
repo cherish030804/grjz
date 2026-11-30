@@ -10,6 +10,9 @@
 
 const { writeZip, readZip, readText, utf8Encode } = require('./zip');
 
+// 单次导入的实际上限是 10000 行（importService.MAX_ROWS），这里给解析阶段留出余量即可。
+const MAX_ROW_INDEX = 20000;
+
 const HEAD = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
 
 const STYLES = HEAD +
@@ -256,7 +259,10 @@ function parseSheet(xml, shared) {
   while ((m = rowRe.exec(xml))) {
     const inner = m[2] || '';
     const rAttr = /\br="(\d+)"/.exec(m[1] || '');
-    const at = rAttr ? Number(rAttr[1]) - 1 : rows.length;
+    // 损坏或恶意构造的文件可能写出 r="100000000"，下面的补空行会分配上亿数组直接卡死。
+    // 超出行号上限的行不按其编号落位，改接到当前末尾；行数仍受文件本身大小约束。
+    let at = rAttr ? Number(rAttr[1]) - 1 : rows.length;
+    if (!isFinite(at) || at < 0 || at > MAX_ROW_INDEX) at = rows.length;
     const cells = [];
     let auto = 0;
     let c;

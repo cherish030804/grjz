@@ -1,10 +1,11 @@
+const LIFE = require('../../utils/page-life')
 const session = require('../../services/session')
 const employeeRepo = require('../../repositories/employeeRepo')
 const statsService = require('../../services/statsService')
 const appState = require('../../services/appState')
 const ui = require('../../utils/ui')
 
-Page({
+Page(LIFE.withTimers({
   data: {
     emp: null,
     initial: '员',
@@ -33,7 +34,7 @@ Page({
       const emp = employeeRepo.getById(bookId, this.id)
       if (!emp) {
         ui.toast('员工不存在')
-        setTimeout(function () {
+        this.later(function () {
           wx.navigateBack()
         }, 700)
         return
@@ -65,4 +66,4 @@ Page({
     const id = e.currentTarget.dataset.id
     wx.navigateTo({ url: '/packages/worklog/pages/record-detail/record-detail?id=' + id })
   }
-})
+}))

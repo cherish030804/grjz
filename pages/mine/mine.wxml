@@ -140,7 +140,7 @@
         <text class="entry-arrow">›</text>
       </view>
 
-      <view class="entry" hover-class="entry-hover" hover-stay-time="80" bindtap="goGuide">
+      <view class="entry" hover-class="entry-hover" hover-stay-time="80" data-key="manage" bindtap="goGuide">
         <view class="entry-icon">用</view>
         <view class="entry-main">
           <text class="entry-title">使用说明</text>

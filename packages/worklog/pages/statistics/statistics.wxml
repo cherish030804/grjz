@@ -263,3 +263,6 @@
   </view>
   <module-tabs active="statistics" bind:select="onModuleTab" />
 </view>
+
+  <!-- 键盘弹起时的可滚动留白：只加在内容末尾，不移动任何输入节点 -->
+  <view class="wl-keyboard-spacer" style="height:{{keyboardHeight}}px"></view>

@@ -1,3 +1,4 @@
+const SETUP = require('../../utils/page-setup')
 const session = require('../../services/session')
 const statsService = require('../../services/statsService')
 const exportService = require('../../services/exportService')
@@ -31,7 +32,7 @@ const SCOPE_ITEMS = [
   { key: 'remark', label: '备注' }
 ]
 
-Page({
+Page(SETUP.setup({
   data: {
     dimensions: statsService.DIMENSIONS,
     // 工量本统计以人员为主：默认就是员工视图，标签只是可选维度
@@ -515,4 +516,4 @@ Page({
   },
   onModuleTab(e) { require("../../utils/moduleNav").go(e.detail.key) }
 
-})
+}))

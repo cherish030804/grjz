@@ -1,3 +1,4 @@
+const LIFE = require('../../utils/page-life')
 const session = require('../../services/session')
 const projectRepo = require('../../repositories/projectRepo')
 const unitRepo = require('../../repositories/unitRepo')
@@ -5,7 +6,7 @@ const statsService = require('../../services/statsService')
 const appState = require('../../services/appState')
 const ui = require('../../utils/ui')
 
-Page({
+Page(LIFE.withTimers({
   data: {
     project: null,
     isActive: true,
@@ -34,7 +35,7 @@ Page({
       const project = projectRepo.getById(bookId, this.id)
       if (!project) {
         ui.toast('项目不存在')
-        setTimeout(function () {
+        this.later(function () {
           wx.navigateBack()
         }, 700)
         return
@@ -72,4 +73,4 @@ Page({
     const id = e.currentTarget.dataset.id
     wx.navigateTo({ url: '/packages/worklog/pages/record-detail/record-detail?id=' + id })
   }
-})
+}))

@@ -1,3 +1,4 @@
+const SETUP = require('../../utils/page-setup')
 const db = require('../../storage/db')
 const session = require('../../services/session')
 const backupService = require('../../services/backupService')
@@ -5,7 +6,7 @@ const filePick = require('../../utils/filePick')
 const ui = require('../../utils/ui')
 const LOG = require('../../../../utils/op-log')
 
-Page({
+Page(SETUP.setup({
   data: {
     name: '',
     canCreate: false,
@@ -57,7 +58,7 @@ Page({
       LOG.add(LOG.KEY_WORKLOG, '新建账本', book.name)
       ui.hideLoading()
       ui.toastOk('创建成功')
-      setTimeout(function () {
+      this.later(function () {
         wx.reLaunch({ url: '/packages/worklog/pages/home/home' })
       }, 400)
     } catch (e) {
@@ -139,4 +140,4 @@ Page({
     require('../../services/bootstrap').ensure()
     wx.reLaunch({ url: '/packages/worklog/pages/welcome/welcome' })
   }
-})
+}))

@@ -31,8 +31,10 @@ Page({
 
   onLoad() {
     if (M.leaveForWorklog('/pages/stats/stats', this)) return;
-    const info = wx.getSystemInfoSync();
-    this._dpr = info.pixelRatio || 2;
+    // 精简预览容器可能没有这个同步 API；取不到就退回默认像素比，不能让整页白屏。
+    let info = null;
+    try { info = typeof wx.getSystemInfoSync === 'function' ? wx.getSystemInfoSync() : null; } catch (e) {}
+    this._dpr = (info && info.pixelRatio) || 2;
     this.setData({
       anchor: F.today(),
       customStart: F.formatDate(F.startOfMonth(new Date())),

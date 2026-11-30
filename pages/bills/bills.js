@@ -57,8 +57,10 @@ Page(KB.withKeyboard({
 
   onLoad() {
     if (M.leaveForWorklog('/pages/bills/bills', this)) return;
-    const info = wx.getSystemInfoSync();
-    this._ratio = 750 / (info.windowWidth || 375);
+    // 精简预览容器可能没有这个同步 API；取不到就退回通用宽度，不能让整页白屏。
+    let info = null;
+    try { info = typeof wx.getSystemInfoSync === 'function' ? wx.getSystemInfoSync() : null; } catch (e) {}
+    this._ratio = 750 / ((info && info.windowWidth) || 375);
     this._offsets = {};
     const today = F.today();
     this.setData({

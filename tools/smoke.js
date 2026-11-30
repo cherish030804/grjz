@@ -4027,8 +4027,150 @@ step('审查修复: 账号切换清确认态 + 页面卸载清定时器', () => 
   console.log(' ok 账号切换清确认态、三页 onUnload、延时跳转句柄');
 });
 
+step('复审回归: OCR 请求在途卸载时必须关闭全局 loading', () => {
+  const p = mount('ocr');
+  const fakePath = '/__smoke_ocr_inflight.jpg';
+  disk[fakePath] = 'AAAA';
+  p.setData({ endpoint: 'http://127.0.0.1:1/ocr', savedPath: fakePath, imagePath: fakePath });
+
+  const origRequest = wx.request, origShow = wx.showLoading, origHide = wx.hideLoading;
+  let captured = null, hidden = 0;
+  wx.showLoading = () => {};
+  wx.hideLoading = () => { hidden += 1; };
+  wx.request = (o) => { captured = o; };
+  try {
+    p.runOcr();
+    if (!captured) throw new Error('runOcr 没有发起 request');
+    if (hidden !== 0) throw new Error('请求在途时不应提前关闭 loading');
+    p.onUnload();
+    hidden = 0;
+    const toastBefore = toasts.length;
+    if (typeof captured.fail === 'function') captured.fail({ errMsg: 'request:fail test' });
+    if (hidden < 1) throw new Error('页面卸载后 fail 回调没有关闭全局 loading（会永久卡死）');
+    if (toasts.length !== toastBefore) throw new Error('页面卸载后不应再弹 toast');
+
+    hidden = 0;
+    if (typeof captured.success === 'function') captured.success({ data: '识别结果' });
+    if (hidden < 1) throw new Error('页面卸载后 success 回调没有关闭全局 loading（会永久卡死）');
+  } finally {
+    wx.request = origRequest; wx.showLoading = origShow; wx.hideLoading = origHide;
+    delete disk[fakePath];
+  }
+  console.log(' ok OCR 请求在途卸载后逐回调关闭全局 loading');
+});
+
+step('复审修复: 撤销入口真实性 / 金额归一 / 恶意行号 / OCR白名单 / 分包守卫', () => {
+  const EF = require(path.join(root, 'utils/export-files'));
+  const LIFE = require(path.join(root, 'packages/worklog/utils/page-life'));
+
+  // 1) undo 写失败时，undoInfo 不能再显示「可撤销」
+  S.clearUndo();
+  const origSet = wx.setStorageSync;
+  let failUndo = false;
+  wx.setStorageSync = function (k, v) {
+    if (failUndo && k === S.K.undo) throw new Error('quota');
+    return origSet(k, v);
+  };
+  try {
+    failUndo = true;
+    const e = S.recordUndo({ op: 'x', label: '测试失败日志' });
+    if (e.writeOk !== false) throw new Error('写失败没有标记 writeOk:false');
+    if (S.undoInfo().available !== false) throw new Error('undo 写失败后仍显示可撤销');
+  } finally {
+    failUndo = false;
+    wx.setStorageSync = origSet;
+  }
+
+  // 1b) 日志里若残留 writeOk:false 的条目（例如老版本写入、或回滚写回），
+  // undoInfo 必须直接判为不可用，不能只看条数。
+  wx.setStorageSync(S.K.undo, [{ id: 'u_bad', ts: '2026-11-30 00:00:00', op: 'x', label: '未落盘的撤销', writeOk: false }]);
+  if (S.undoInfo().available !== false) throw new Error('writeOk:false 条目仍显示可撤销');
+
+  // 2) 检查点文件丢失时也不能显示「可撤销」
+  S.clearUndo();
+  wx.setStorageSync(S.K.undo, [{
+    id: 'u_missing_cp', ts: '2026-11-30 00:00:00', op: 'x', label: '孤儿检查点',
+    checkpoint: wx.env.USER_DATA_PATH + '/__smoke_missing_checkpoint__.json',
+  }]);
+  if (S.undoInfo().available !== false) throw new Error('检查点丢失后仍显示可撤销');
+  S.clearUndo();
+
+  // 3) resetAll 的撤销日志写失败必须如实回报
+  let failResetUndo = false;
+  wx.setStorageSync = function (k, v) {
+    if (failResetUndo && k === S.K.undo) throw new Error('quota');
+    return origSet(k, v);
+  };
+  try {
+    failResetUndo = true;
+    const out = S.resetAll();
+    if (!out.ok || out.undoAvailable !== false) throw new Error('清空后撤销写失败没有如实回报');
+  } finally {
+    failResetUndo = false;
+    wx.setStorageSync = origSet;
+    S.init(); S.applySeed(DEMO.buildDemo());
+  }
+
+  // 4) 备份里整数值的金额字符串归一为整数分
+  const seed = JSON.parse(S.exportAll());
+  seed.bills = seed.bills.slice(0, 1);
+  seed.bills[0].amount = String(seed.bills[0].amount);
+  const norm = S.importAll(JSON.stringify(seed));
+  if (!norm.ok) throw new Error('金额字符串备份恢复失败');
+  if (!Number.isInteger(S.getBills()[0].amount)) throw new Error('金额字符串未归一为整数分');
+
+  // 5) 恶意行号不再分配上亿空行
+  const bytes = XLSX.buildXlsx([{ name: '账单', rows: [['日期', '金额'], ['2026-11-11', 1]] }]);
+  const files = ZIP.readZip(bytes);
+  const sheetKey = Object.keys(files).filter((k) => k.indexOf('xl/worksheets/sheet') === 0)[0];
+  const { utf8Encode } = require(path.join(root, 'utils/zip'));
+  files[sheetKey].data = utf8Encode('<worksheet><sheetData><row r="100000000">'
+    + '<c r="A1" t="inlineStr"><is><t>x</t></is></c></row></sheetData></worksheet>');
+  const evil = ZIP.writeZip(Object.keys(files).map((k) => ({ name: k, data: files[k].data })));
+  const evilRows = XLSX.readXlsx(evil).rows;
+  if (evilRows.length > 100) throw new Error('恶意行号仍触发大量补空行: ' + evilRows.length);
+
+  // 6) OCR 截图纳入可清理白名单
+  if (EF.kindOf('ocr_1764000000000.jpg') !== 'OCR 截图') throw new Error('OCR 截图未纳入白名单');
+  if (!EF.isExportFile('ocr_1764000000000.jpg')) throw new Error('OCR 截图白名单判定失败');
+  if (EF.isExportFile('fenli_checkpoint_cp_x.json')) throw new Error('检查点被误纳入白名单');
+
+  // 7) 工量本：定时器守卫 + 键盘补偿的结构性约束
+  const timerPages = ['welcome', 'record-form', 'book-form', 'record-detail',
+    'import-preview', 'employee-detail', 'project-detail'];
+  timerPages.forEach((n) => {
+    const src = fs.readFileSync(path.join(root, 'packages/worklog/pages', n, n + '.js'), 'utf8');
+    if (!/SETUP\.setup\(|LIFE\.withTimers\(/.test(src)) throw new Error(n + ' 未接入统一生命周期守卫');
+    if (/setTimeout\(/.test(src)) throw new Error(n + ' 仍有裸 setTimeout');
+  });
+  const inputPages = ['book-form', 'employees', 'projects', 'record-form', 'records',
+    'statistics', 'units', 'welcome', 'work-types'];
+  inputPages.forEach((n) => {
+    const w = fs.readFileSync(path.join(root, 'packages/worklog/pages', n, n + '.wxml'), 'utf8');
+    if (!/wl-keyboard-spacer/.test(w) || !/keyboardHeight/.test(w)) {
+      throw new Error(n + ' 缺少键盘底部留白');
+    }
+    const j = fs.readFileSync(path.join(root, 'packages/worklog/pages', n, n + '.js'), 'utf8');
+    if (!/SETUP\.setup\(/.test(j)) throw new Error(n + ' 未接入键盘补偿');
+  });
+  // page-life 的 later 回调在 onUnload 后不得执行（结果在最末尾的延时断言里检查）
+  global.__lifeProbeFired = 0;
+  const probe = LIFE.withTimers({});
+  probe.later(() => { global.__lifeProbeFired += 1; }, 5);
+  probe.onUnload();
+
+  // 8) mine 深链 data-key 已落地，app-modes 跳转失败会清标志
+  const mineWxml = fs.readFileSync(path.join(root, 'pages/mine/mine.wxml'), 'utf8');
+  if (!/data-key="manage"[^>]*bindtap="goGuide"/.test(mineWxml)) throw new Error('使用说明入口仍无 data-key');
+  const modes = fs.readFileSync(path.join(root, 'utils/app-modes.js'), 'utf8');
+  if (!/fail\(\)\s*\{[^}]*__modeJumped\s*=\s*false/.test(modes)) throw new Error('跳转失败未清 __modeJumped');
+
+  console.log(' ok 复审修复：撤销真实性 / 金额归一 / 恶意行号 / OCR白名单 / 分包守卫');
+});
+
 setTimeout(() => {
   // 备注失焦后 120ms 应自动恢复数字键盘
+  if (global.__lifeProbeFired !== 0) failures.push('page-life later callback fired after onUnload');
   const probe = global.__noteBlurProbe;
   if (probe && probe.data.noteEditing) failures.push('index note blur did not restore keypad');
   console.log('\n--- result ---');

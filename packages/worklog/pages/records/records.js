@@ -1,3 +1,4 @@
+const SETUP = require('../../utils/page-setup')
 const session = require('../../services/session')
 const recordRepo = require('../../repositories/recordRepo')
 const employeeRepo = require('../../repositories/employeeRepo')
@@ -23,7 +24,7 @@ const FILTER_KEYS = ['employee', 'project', 'unit', 'workType']
 const EMPTY_TEXT = { employee: '全部', project: '全部', unit: '全部', workType: '全部' }
 const EMPTY_COUNT = { employee: 0, project: 0, unit: 0, workType: 0 }
 
-Page({
+Page(SETUP.setup({
   data: {
     keyword: '',
     dateKey: 'month',
@@ -396,4 +397,4 @@ Page({
   },
   onModuleTab(e) { require("../../utils/moduleNav").go(e.detail.key) }
 
-})
+}))

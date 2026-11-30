@@ -1,10 +1,11 @@
+const SETUP = require('../../utils/page-setup')
 const session = require('../../services/session')
 const workTypeRepo = require('../../repositories/workTypeRepo')
 const recordRepo = require('../../repositories/recordRepo')
 const db = require('../../storage/db')
 const ui = require('../../utils/ui')
 
-Page({
+Page(SETUP.setup({
   data: {
     statusFilter: 'active',
     list: [],
@@ -198,4 +199,4 @@ Page({
       }
     })
   }
-})
+}))

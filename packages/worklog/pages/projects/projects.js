@@ -1,9 +1,10 @@
+const SETUP = require('../../utils/page-setup')
 const session = require('../../services/session')
 const projectRepo = require('../../repositories/projectRepo')
 const unitRepo = require('../../repositories/unitRepo')
 const ui = require('../../utils/ui')
 
-Page({
+Page(SETUP.setup({
   data: {
     keyword: '',
     statusFilter: 'active',
@@ -201,4 +202,4 @@ Page({
     const id = e.currentTarget.dataset.id
     wx.navigateTo({ url: '/packages/worklog/pages/project-detail/project-detail?id=' + id })
   }
-})
+}))

@@ -39,3 +39,6 @@
     新账本会自动初始化 16 个常用单位（件、箱、吨、米等）和 5 个标签（白班、夜班、加班等）。
   </view>
 </view>
+
+  <!-- 键盘弹起时的可滚动留白：只加在内容末尾，不移动任何输入节点 -->
+  <view class="wl-keyboard-spacer" style="height:{{keyboardHeight}}px"></view>

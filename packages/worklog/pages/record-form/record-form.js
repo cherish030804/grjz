@@ -1,3 +1,4 @@
+const SETUP = require('../../utils/page-setup')
 const session = require('../../services/session')
 const recordService = require('../../services/recordService')
 const recordRepo = require('../../repositories/recordRepo')
@@ -10,7 +11,7 @@ const dateUtil = require('../../utils/date')
 const { toScaled, formatScaled } = require('../../utils/decimal')
 const ui = require('../../utils/ui')
 
-Page({
+Page(SETUP.setup({
   data: {
     isEdit: false,
     id: '',
@@ -115,7 +116,7 @@ Page({
         record = recordRepo.getById(bookId, this.data.id)
         if (!record) {
           ui.toast('记录不存在')
-          setTimeout(function () {
+          this.later(function () {
             wx.navigateBack()
           }, 600)
           return
@@ -460,11 +461,11 @@ Page({
       ui.toastOk(this.data.isEdit ? '已保存' : '记录成功')
 
       if (continueAdd) {
-        setTimeout(() => {
+        this.later(() => {
           this.setData({ quantity: '', remark: '' })
         }, 300)
       } else {
-        setTimeout(function () {
+        this.later(function () {
           wx.navigateBack()
         }, 500)
       }
@@ -472,4 +473,4 @@ Page({
       this.setData({ saving: false, errorMsg: ui.errText(e) })
     }
   }
-})
+}))

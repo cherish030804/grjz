@@ -266,9 +266,16 @@ function clearUndo() { write(K.undo, []); }
 function undoInfo() {
   const log = getUndo();
   const e = log.length ? log[log.length - 1] : null;
-  return e
-    ? { available: true, label: e.label || '上一步操作', op: e.op, count: log.length }
-    : { available: false, label: '', op: '', count: 0 };
+  if (!e) return { available: false, label: '', op: '', count: 0 };
+  // 撤销入口不能只看日志条数：上一条可能是「业务写成功但撤销日志没落盘」的残留，
+  // 也可能是检查点文件被提前删掉的孤儿。两种情况下点了都撤不回，必须如实告知。
+  if (e.writeOk === false) {
+    return { available: false, label: '', op: '', count: log.length, reason: 'UNDO_WRITE_FAILED' };
+  }
+  if (e.checkpoint && !readCheckpoint(e.checkpoint)) {
+    return { available: false, label: '', op: '', count: log.length, reason: 'CHECKPOINT_MISSING' };
+  }
+  return { available: true, label: e.label || '上一步操作', op: e.op, count: log.length };
 }
 
 function checkpointPath() {
@@ -297,14 +304,19 @@ function recordUndo(entry) {
   const log = getUndo();
   const saved = Object.assign({ id: uid('undo'), ts: F.formatStamp(new Date()) }, entry);
   log.push(saved);
+  // 先只收集被淘汰条目的检查点路径，等新日志真正落盘后再删文件。
+  // 否则写失败时磁盘上仍是旧日志（还引用这些检查点），文件却已删除 ——
+  // 用户点撤销会报 CHECKPOINT_MISSING，同时新条目的检查点变成没人引用的孤儿。
+  const evicted = [];
   while (log.length > UNDO_LIMIT) {
     const old = log.shift();
-    if (old && old.checkpoint) dropCheckpoint(old.checkpoint);
+    if (old && old.checkpoint) evicted.push(old.checkpoint);
   }
   // 撤销日志写失败时，业务数据本身已落库，绝不能因为日志失败而回滚或谎报业务失败。
   // 但要如实标记：调用方（runCheckpoint 回滚、UI 撤销入口）据此反映「没有可用撤销」，
   // 不能让用户以为「可以撤销上一步」而实际日志从未落盘。
   saved.writeOk = write(K.undo, log);
+  if (saved.writeOk) evicted.forEach(dropCheckpoint);
   return saved;
 }
 function makeCheckpointEntry(label) {
@@ -955,17 +967,34 @@ function importAll(text) {
   let data;
   try { data = JSON.parse(text); } catch (e) { return { ok: false, error: 'BAD_JSON', message: '这段内容不是有效的 JSON' }; }
   if (!data || !Array.isArray(data.bills)) return { ok: false, error: 'BAD_SHAPE', message: '缺少账单数据' };
-  checkpointUndo('从 JSON 恢复账本');
+  // 库内金额统一是「整数分」。手工编辑过的备份可能把金额写成 "1234" 这样的数字字符串，
+  // validate() 用 Number() 判定会放行，原样写进去后健康页却按 Number.isInteger 报 BAD_AMOUNT。
+  // 这里只对「整数值的数字字符串」归一；小数金额不动，仍由健康页如实报告，避免猜错单位。
+  const billsIn = data.bills.map(function (b) {
+    if (!b || typeof b !== 'object' || typeof b.amount !== 'string') return b;
+    const n = Number(b.amount);
+    if (!isFinite(n) || !Number.isInteger(n)) return b;
+    return Object.assign({}, b, { amount: n });
+  });
+  const undoEntry = checkpointUndo('从 JSON 恢复账本');
+  const undoAvailable = !!(undoEntry && undoEntry.writeOk);
   const before = snapshot();
   // 中途任一 key 写失败就整体回滚，避免出现「账单是新的、分类/标签/账户还是旧的」半套账本。
+  // 回滚本身也可能因为配额继续失败，此时必须如实报「半恢复状态」，不能谎称已回滚。
   const fail = function () {
-    restore(before, null);
+    const rolledBack = restore(before, null);
     dropLastUndo();
-    return writeFailed();
+    const base = writeFailed();
+    return rolledBack
+      ? Object.assign(base, { rolledBack: true })
+      : Object.assign({}, base, {
+        rolledBack: false,
+        message: '本机存储空间不足，写入与自动回滚都未完成，账本可能处于半恢复状态；请立即从备份恢复，暂勿继续记账',
+      });
   };
   const schema = Number(data.schema) || 0;
   // 旧备份 / 手改过的 JSON 可能带回裸 HH:MM 的 time，恢复时顺手归一。
-  if (!write(K.bills, BT.migrateBills(data.bills, '12:00').bills)) return fail();
+  if (!write(K.bills, BT.migrateBills(billsIn, '12:00').bills)) return fail();
   if (!write(K.categories, Array.isArray(data.categories) ? data.categories : defaultCategories())) return fail();
   if (!write(K.tags, Array.isArray(data.tags) ? data.tags : defaultTags())) return fail();
   if (!write(K.accounts, Array.isArray(data.accounts) ? data.accounts : defaultAccounts())) return fail();
@@ -985,7 +1014,7 @@ function importAll(text) {
   // 外部备份可能没有引用名快照（老版本导出、手改过的 JSON），补一次再返回。
   backfillRefNames();
   syncTagCounts();
-  return { ok: true, count: data.bills.length, schema: schema };
+  return { ok: true, count: data.bills.length, schema: schema, undoAvailable: undoAvailable };
 }
 function resetAll() {
   // 清空「账本数据」。checkpoint 要在清 K 之前生成，
@@ -995,19 +1024,34 @@ function resetAll() {
   init();
   // 清空已经发生，无法回到旧数据；只有「连初始账本都没写回去」才算失败（此时可撤销）。
   if (!read(K.meta, null)) return writeFailed();
-  write(K.undo, [Object.assign({ id: uid('undo'), ts: F.formatStamp(new Date()) }, entry)]);
-  return { ok: true };
+  // 清空本身已完成、无法回滚数据；但撤销日志是否落盘必须如实回报，
+  // 不能再让 UI 承诺「可以在撤销上一步退回」而实际没有撤销记录。
+  const undoOk = write(K.undo, [Object.assign({ id: uid('undo'), ts: F.formatStamp(new Date()) }, entry)]);
+  return {
+    ok: true,
+    undoAvailable: undoOk,
+    message: undoOk ? '' : '数据已清空，但本机存储空间不足，撤销记录未能保存；本次清空无法通过「撤销上一步」退回',
+  };
 }
 function applySeed(data) {
-  checkpointUndo('载入示例账本');
+  const undoEntry = checkpointUndo('载入示例账本');
+  const undoAvailable = !!(undoEntry && undoEntry.writeOk);
   const before = snapshot();
   const input = data || {};
-  if (!write(K.bills, BT.migrateBills(input.bills || [], '12:00').bills)) {
-    restore(before, null); dropLastUndo(); return writeFailed();
-  }
+  const fail = function () {
+    const rolledBack = restore(before, null);
+    dropLastUndo();
+    const base = writeFailed();
+    return rolledBack
+      ? Object.assign(base, { rolledBack: true })
+      : Object.assign({}, base, {
+        rolledBack: false,
+        message: '本机存储空间不足，写入与自动回滚都未完成，账本可能处于半恢复状态；请立即从备份恢复，暂勿继续记账',
+      });
+  };
+  if (!write(K.bills, BT.migrateBills(input.bills || [], '12:00').bills)) return fail();
   // 示例账本也走一次快照回填，保证演示数据里删分类/标签的行为与真实数据一致。
   // 任一关键 key 写失败都整体回滚，和 importAll 同一口径。
-  const fail = function () { restore(before, null); dropLastUndo(); return writeFailed(); };
   if (!write(K.categories, input.categories || getCategories())) return fail();
   if (!write(K.tags, input.tags || getTags())) return fail();
   if (!write(K.accounts, input.accounts || getAccounts())) return fail();
@@ -1019,7 +1063,7 @@ function applySeed(data) {
   migrateTagTypes();
   backfillRefNames();
   syncTagCounts();
-  return { ok: true };
+  return { ok: true, undoAvailable: undoAvailable };
 }
 
 // ---- 多账号账本存档（纯本地）----

@@ -56,9 +56,17 @@ function leaveForWorklog(ledgerPath, ctx) {
   if (ctx && ctx.__modeJumped) return true;
   try {
     if (typeof wx === 'undefined' || typeof wx.reLaunch !== 'function') return false;
-    wx.reLaunch({ url: url });
+    wx.reLaunch({
+      url: url,
+      fail() {
+        // 跳转真的失败时清掉标志，后续 onShow 才不会被跳过、页面能正常渲染。
+        // 同步置位仍然保留：onLoad / onShow 连发时只跳一次，避免两个 reLaunch 互相打架。
+        if (ctx) ctx.__modeJumped = false;
+      },
+    });
     if (ctx) ctx.__modeJumped = true;
   } catch (e) {
+    if (ctx) ctx.__modeJumped = false;
     return false;
   }
   return true;

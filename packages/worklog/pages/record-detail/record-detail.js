@@ -1,9 +1,10 @@
+const LIFE = require('../../utils/page-life')
 const session = require('../../services/session')
 const recordService = require('../../services/recordService')
 const ui = require('../../utils/ui')
 const LOG = require('../../../../utils/op-log')
 
-Page({
+Page(LIFE.withTimers({
   data: {
     r: null
   },
@@ -26,7 +27,7 @@ Page({
       const r = recordService.detailView(bookId, this.id)
       if (!r) {
         ui.toast('记录不存在或已被永久删除')
-        setTimeout(function () {
+        this.later(function () {
           wx.navigateBack()
         }, 800)
         return
@@ -64,7 +65,7 @@ Page({
       try {
         recordService.softDelete(session.getBookId(), self.id)
         ui.toastOk('已移入回收站')
-        setTimeout(function () {
+        self.later(function () {
           wx.navigateBack()
         }, 500)
       } catch (e) {
@@ -83,4 +84,4 @@ Page({
       ui.handleError(e)
     }
   }
-})
+}))
