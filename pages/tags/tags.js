@@ -1,6 +1,7 @@
 const KB = require('../../utils/keyboard');
 const S = require('../../utils/store');
 const A = require('../../utils/analytics');
+const P = require('../../utils/palette');
 
 // 支出、收入各有一套标签：这里的「支出 / 收入」切换的是两套完全独立的列表，
 // 但增删改名、重名校验、最近使用优先排序的规则两套完全一样。
@@ -21,7 +22,7 @@ Page(KB.withKeyboard({
 
   refresh() {
     const type = this.data.type;
-    const tags = S.getTagsOrdered(type);
+    const tags = P.withTones(S.getTagsOrdered(type));
     const bills = S.getBills();
     const stats = {};
     A.byTag(bills, tags).forEach(function (t) { stats[t.id] = t; });
@@ -29,7 +30,7 @@ Page(KB.withKeyboard({
       const s = stats[t.id];
       const last = t.last_used_at || '';
       return {
-        id: t.id, name: t.name, type: S.tagType(t),
+        id: t.id, name: t.name, type: S.tagType(t), tone: t.tone,
         count: s ? s.count : 0,
         amountText: s ? s.amountText : '0.00',
         subText: (last ? '最近 ' + last.slice(5, 10) + ' · ' : '还没用过 · ')

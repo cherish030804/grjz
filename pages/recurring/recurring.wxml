@@ -1,6 +1,6 @@
 <scroll-view class="page recurring-page" scroll-y style="padding-bottom:{{keyboardHeight}}px">
   <view class="wrap">
-    <view class="rules-head">
+    <view class="rules-head head-mark">
       <text class="h1">周期账单</text>
       <text class="small muted">房租、订阅、工资这类固定支出，漏了可以一次补回来</text>
       <text class="rules-help" bindtap="goGuide">第一次用？看使用说明 ›</text>
@@ -69,7 +69,7 @@
           <view class="note-para">只读、只估算：不联网、不读取任何订阅服务，也不会自动扣款或改写账单。</view>
           <view class="note-para">账户间转账不计入。</view>
         </note></view><text class="caption">近 12 个月</text></view>
-        <view class="card board-total">
+        <view class="card board-total hero-ink">
           <text class="label">按实际扣费估算的年支出</text>
           <text class="display num">¥{{subYearlyText}}</text>
           <text class="small muted">{{subCount}} 个订阅 · 数据来自打了「订阅 / 会员 / 自动续费 / 包月 / 包年」标签的账单</text>

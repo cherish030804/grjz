@@ -12,7 +12,7 @@
   </view>
 
   <view class="entity-list" wx:if="{{list.length > 0}}">
-    <view class="entity-item" wx:for="{{list}}" wx:key="id">
+    <view class="entity-item tone-list tone-{{index % 10 + 1}}" wx:for="{{list}}" wx:key="id">
       <view class="entity-main" data-id="{{item.id}}" bindtap="onDetail">
         <view class="entity-info">
           <view class="entity-title-row">

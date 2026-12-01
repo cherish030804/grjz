@@ -13,7 +13,7 @@
     <view class="hero-budget" bindtap="goBudget" wx:if="{{budget.isSet}}">
       <view class="row between">
         <text class="hero-budget-label">本月已花</text>
-        <text class="hero-budget-num num">{{budget.spentText}} / {{budget.setText}}</text>
+        <text class="hero-budget-num num {{budget.state === 'over' ? 'is-over' : ''}}">{{budget.spentText}} / {{budget.setText}}</text>
       </view>
       <view class="hero-bar"><view class="hero-bar-fill {{budget.state}}" style="width: {{budget.width}}%"></view></view>
     </view>
@@ -22,8 +22,8 @@
     </view>
 
     <view class="type-switch">
-      <view class="type-item {{type === 'expense' ? 'is-on' : ''}}" data-type="expense" bindtap="switchType">支出</view>
-      <view class="type-item {{type === 'income' ? 'is-on' : ''}}" data-type="income" bindtap="switchType">收入</view>
+      <view class="type-item type-expense {{type === 'expense' ? 'is-on' : ''}}" data-type="expense" bindtap="switchType">支出</view>
+      <view class="type-item type-income {{type === 'income' ? 'is-on' : ''}}" data-type="income" bindtap="switchType">收入</view>
     </view>
 
     <view class="amount-line enter">
@@ -86,7 +86,7 @@
               class="cat-cell {{item.id === categoryId && !sortMode ? 'is-on' : ''}} {{dragIndex === index ? 'is-dragging' : ''}}"
               data-id="{{item.id}}" data-index="{{index}}"
               bindtap="onCatTap" bindlongpress="onCatLongPress">
-          <view class="cat-icon"><text>{{item.icon}}</text></view>
+          <view class="cat-icon tinted tone-{{item.tone || 1}}"><text>{{item.icon}}</text></view>
           <text class="cat-name">{{item.name}}</text>
         </view>
       </view>

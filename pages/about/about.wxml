@@ -1,6 +1,6 @@
 <scroll-view class="page about-page" scroll-y>
   <view class="wrap">
-    <view class="about-head">
+    <view class="about-head head-mark">
       <view class="brand-mark">简</view>
       <text class="h1">简易分厘记账</text>
       <text class="small muted">个人记账 · {{versionText}}</text>

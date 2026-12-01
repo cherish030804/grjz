@@ -2,6 +2,7 @@ const KB = require('../../utils/keyboard');
 const F = require('../../utils/format');
 const S = require('../../utils/store');
 const R = require('../../utils/reorder');
+const P = require('../../utils/palette');
 
 Page(KB.withKeyboard({
   data: {
@@ -23,13 +24,13 @@ Page(KB.withKeyboard({
     const cb = S.getBudget(month).category_budgets || {};
     const bills = S.getBills();
     const mode = S.getCategorySortMode();
-    const ordered = R.orderCategories(S.getCategories(), this.data.type, bills, mode);
+    const ordered = P.withTones(R.orderCategories(S.getCategories(), this.data.type, bills, mode));
     const items = ordered.map(function (c) {
       const set = cb[c.id] || 0;
       let count = 0;
       bills.forEach(function (b) { if (b.category_id === c.id) count += 1; });
       return {
-        id: c.id, name: c.name, icon: c.icon, is_default: c.is_default,
+        id: c.id, name: c.name, icon: c.icon, is_default: c.is_default, tone: c.tone,
         subText: (set ? '预算 ' + F.money(set) + ' / 月 · ' : '未设预算 · ') + count + ' 笔账单',
       };
     });

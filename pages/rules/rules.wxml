@@ -1,6 +1,6 @@
 <scroll-view class="page rules-page" scroll-y style="padding-bottom:{{keyboardHeight}}px">
   <view class="wrap">
-    <view class="rules-head">
+    <view class="rules-head head-mark">
       <view class="page-head-row">
         <text class="h1">规则与模板</text>
         <note title="规则与模板是什么">

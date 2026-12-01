@@ -1,5 +1,5 @@
 <view class="page" wx:if="{{r}}">
-  <view class="hero-card">
+  <view class="hero-card hero-ink">
     <view class="hero-qty-line">
       <text class="hero-qty num">{{r.qtyText}}</text>
       <text class="hero-unit">{{r.unitName}}</text>

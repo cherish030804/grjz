@@ -2,6 +2,7 @@ const KB = require('../../utils/keyboard');
 const F = require('../../utils/format');
 const S = require('../../utils/store');
 const A = require('../../utils/analytics');
+const P = require('../../utils/palette');
 
 const TYPES = [
   { key: 'wechat', name: '微信' }, { key: 'alipay', name: '支付宝' },
@@ -21,7 +22,7 @@ Page(KB.withKeyboard({
     const accounts = S.getAccounts(), bills = S.getBills();
     const balances = A.accountBalances(accounts, bills);
     const def = S.getMeta().default_account;
-    const items = balances.map(function (a) {
+    const items = P.withTones(balances).map(function (a) {
       const t = TYPES.find(function (x) { return x.key === a.type; });
       return Object.assign({}, a, {
         typeName: t ? t.name : '其他',

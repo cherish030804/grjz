@@ -1,6 +1,6 @@
 <view class="page" wx:if="{{emp}}">
   <view class="card profile">
-    <view class="avatar avatar-lg">{{initial}}</view>
+    <view class="avatar avatar-lg tinted tone-1">{{initial}}</view>
     <view class="profile-main">
       <view class="row">
         <text class="profile-name">{{emp.name}}</text>

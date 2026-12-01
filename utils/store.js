@@ -583,7 +583,7 @@ function freezeRefsFor(kind, id, name) {
     patch[field] = name || b[field] || '';
     return Object.assign({}, b, patch);
   });
-  if (touched) write(K.bills, next);
+  if (touched && !write(K.bills, next)) return false;
   return touched;
 }
 // 老账本 / 外部备份没有快照：只要实体还在就补一次，之后删除不会再丢名字。
@@ -727,10 +727,16 @@ function generateRecurring(input) {
   if (Array.isArray(i.nextList) && !setRecurring(i.nextList)) {
     // 模板没推进却把账单写进去了：下次打开会重复补记同一期。撤回账单与检查点，
     // 保持「账单 + last_generated」同进同退。
-    writeBillsRaw(getBills().filter(function (b) {
+    // 撤回也必须确认写入成功：若回滚也失败（配额满），账单会留在库里、
+    // 模板 last_generated 又没推进，下次打开会重复补记同一期。此时如实告知，
+    // 不能笼统报「都未改动」。
+    const rolledBack = writeBillsRaw(getBills().filter(function (b) {
       return !created.some(function (c) { return c.id === b.id; });
     }));
     dropLastUndo();
+    if (!rolledBack) {
+      return { ok: false, error: 'PARTIAL_WRITE', message: '模板未能推进，账单也未能撤回：本期可能被重复补记，请到账单页核对后手动处理' };
+    }
     return writeFailed();
   }
   logOp('补记周期账单', created.length + ' 笔 · ' + (created[0] ? String(created[0].category_name || '未分类') + ' 起' : ''));
@@ -865,7 +871,9 @@ function reorderCategories(ids) {
     if (!Object.prototype.hasOwnProperty.call(rank, c.id)) return c;
     return Object.assign({}, c, { sort: rank[c.id] });
   });
-  write(K.categories, next);
+  // 顺序没写进去就不要把模式切成 manual：否则磁盘顺序没变、模式却固定，
+  // 页面以为用户已自定义排序，之后再也不自动按最近使用排序。
+  if (!write(K.categories, next)) return writeFailed();
   setMeta({ category_sort_mode: 'manual' });
   logOp('调整分类顺序', ids.length + ' 个分类');
   return next;
@@ -877,6 +885,9 @@ function removeCategory(id) {
   // 不再拒绝删除：先把当时的名字冻结到历史账单上，再删实体。
   // 账单保留原 category_id，展示与导出用 category_name 兜底，历史语义不丢。
   const archived = freezeRefsFor('category', id, c.name);
+  // 快照没写进去就不能删实体：否则账单保留已删 id 却没有 category_name 兜底，
+  // 展示成「未分类」、健康检查报 MISSING_CATEGORY。宁可整体失败也不留孤儿。
+  if (archived === false) return writeFailed();
   checkpointUndo('删除一个分类');
   const res = removeFrom(K.categories, id);
   if (!res.ok) dropLastUndo();
@@ -900,6 +911,8 @@ function removeTag(id) {
   // 不再把标签从账单里摘掉：摘掉等于抹掉历史归属。先把名字冻结到 tag_names，
   // 再删实体，账单仍保留该 id，展示与导出用快照兜底。
   const archived = freezeRefsFor('tag', id, t.name);
+  // 与删除分类同理：名字快照写失败就不删标签，避免历史账单丢标签名。
+  if (archived === false) return writeFailed();
   checkpointUndo('删除一个标签');
   const res = removeFrom(K.tags, id);
   if (!res.ok) { dropLastUndo(); return Object.assign(res, { archived: archived }); }

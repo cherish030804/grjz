@@ -102,7 +102,8 @@ function setStatus(bookId, id, status) {
 function usedByRecords(bookId, id) {
   const records = db.readColl(bookId, 'records')
   for (let i = 0; i < records.length; i++) {
-    if (records[i].projectId === id) return true
+    // 与 countRecords 口径一致：回收站记录不算「已使用」，不阻断删除。
+    if (!records[i].deletedAt && records[i].projectId === id) return true
   }
   return false
 }

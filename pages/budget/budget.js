@@ -3,6 +3,7 @@ const F = require('../../utils/format');
 const S = require('../../utils/store');
 const A = require('../../utils/analytics');
 const INS = require('../../utils/insight');
+const P = require('../../utils/palette');
 
 Page(KB.withKeyboard({
   data: {
@@ -16,9 +17,9 @@ Page(KB.withKeyboard({
   refresh() {
     const month = this.data.month;
     const b = S.getBudget(month);
-    const items = S.getCategories().filter(function (c) { return c.type === 'expense'; }).map(function (c) {
+    const items = P.withTones(S.getCategories().filter(function (c) { return c.type === 'expense'; })).map(function (c) {
       const fen = (b.category_budgets || {})[c.id] || 0;
-      return { id: c.id, name: c.name, icon: c.icon, value: fen ? F.money(fen).replace(/,/g, '') : '' };
+      return { id: c.id, name: c.name, icon: c.icon, tone: c.tone, value: fen ? F.money(fen).replace(/,/g, '') : '' };
     });
     const preview = A.budgetProgress(month, S.getBills(), S.getCategories(), b).total;
     const roll = INS.rollover(month, S.getBills(), S.getBudgets());

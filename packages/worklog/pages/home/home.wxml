@@ -49,7 +49,7 @@
   </view>
 
   <view class="unit-grid" wx:if="{{units.length > 0}}">
-    <view class="unit-card" wx:for="{{units}}" wx:key="unitName">
+    <view class="unit-card tone-{{index % 10 + 1}}" wx:for="{{units}}" wx:key="unitName">
       <view class="unit-qty-line">
         <text class="unit-qty num">{{item.qtyText}}</text>
         <text class="unit-name">{{item.unitName}}</text>
@@ -68,9 +68,9 @@
   </view>
 
   <view class="quick-row">
-    <view class="quick-item" bindtap="onRecords">查看记录</view>
-    <view class="quick-item" bindtap="onStats">查看统计</view>
-    <view class="quick-item" bindtap="onEmployees">员工管理</view>
+    <view class="quick-item tone-4" bindtap="onRecords">查看记录</view>
+    <view class="quick-item tone-1" bindtap="onStats">查看统计</view>
+    <view class="quick-item tone-6" bindtap="onEmployees">员工管理</view>
   </view>
 
   <!-- 最近记录 -->
@@ -80,7 +80,7 @@
   </view>
 
   <view class="card card-flat" wx:if="{{recent.length > 0}}">
-    <view class="rec-row" wx:for="{{recent}}" wx:key="id" data-id="{{item.id}}" bindtap="onRecordTap">
+    <view class="rec-row tone-list tone-{{index % 10 + 1}}" wx:for="{{recent}}" wx:key="id" data-id="{{item.id}}" bindtap="onRecordTap">
       <view class="rec-main">
         <view class="row">
           <text class="rec-name">{{item.employeeName}}</text>

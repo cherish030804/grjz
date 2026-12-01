@@ -27,10 +27,10 @@ const EMPTY_COUNT = { employee: 0, project: 0, unit: 0, workType: 0 }
 Page(SETUP.setup({
   data: {
     keyword: '',
-    dateKey: 'month',
+    dateKey: 'last3m',
     dateFrom: '',
     dateTo: '',
-    dateLabel: '本月',
+    dateLabel: '近3个月',
     selText: EMPTY_TEXT,
     selCount: EMPTY_COUNT,
     sheet: { show: false, type: '', title: '', items: [] },
@@ -331,6 +331,7 @@ Page(SETUP.setup({
   },
 
   shortLabel(key) {
+    if (key === 'last3m') return '近3个月'
     if (key === 'today') return '今天'
     if (key === 'week') return '本周'
     if (key === 'month') return '本月'
@@ -372,14 +373,14 @@ Page(SETUP.setup({
   },
 
   resetFilter() {
-    const range = dateUtil.rangeFor('month')
+    const range = dateUtil.rangeFor('last3m')
     this.sel = { employee: [], project: [], unit: [], workType: [] }
     this.setData({
       keyword: '',
-      dateKey: 'month',
+      dateKey: 'last3m',
       dateFrom: range.from,
       dateTo: range.to,
-      dateLabel: '本月',
+      dateLabel: '近3个月',
       filterCount: 0
     }, () => {
       this.refreshSelText()

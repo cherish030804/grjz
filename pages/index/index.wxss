@@ -4,47 +4,63 @@
   background: var(--bg); overflow: hidden;
 }
 
-/* 深色金额面板：压缩版，为常驻字段让出高度 */
+/* 金额面板：象牙 · 香槟。与页面同调的浅色高级面，融入而非割裂。
+   微暖象牙渐变 + 顶部一道香槟金细线；深墨大字、金 ¥、金银双色标签。
+   只换质感，不动任何高度 / 事件 / 字段。 */
 .hero {
-  flex-shrink: 0; color: var(--bg); padding: 12rpx var(--edge) 14rpx;
-  background:
-    radial-gradient(90% 140% at 88% -30%, rgba(122, 166, 189, 0.24), transparent 62%),
-    linear-gradient(155deg, var(--deep-2) 0%, var(--deep) 72%);
+  flex-shrink: 0; color: var(--ink); padding: 12rpx var(--edge) 14rpx;
+  position: relative;
+  --champagne: #b8945a;
+  --champagne-lit: #d8bc84;
+  --silver: #97a4ab;
+  --ink-deep: #141a17;
+  background-color: #fbfaf7;
+  background-image: linear-gradient(158deg, #ffffff 0%, #faf8f3 58%, #f5f2ea 100%);
+  box-shadow: inset 0 2rpx 0 rgba(184, 148, 90, 0.55), inset 0 -1rpx 0 rgba(29, 36, 32, 0.06);
 }
 .hero-top { height: 40rpx; }
-.hero-brand { font-size: 24rpx; letter-spacing: 1rpx; color: rgba(255, 255, 255, 0.62); }
+.hero-brand { font-size: 24rpx; letter-spacing: 2rpx; color: rgba(29, 36, 32, 0.5); }
 .hero-tools { display: flex; flex-direction: row; align-items: center; }
-.ocr-link { font-size: 24rpx; color: var(--accent); display: flex; align-items: center; }
+.ocr-link { font-size: 24rpx; color: var(--champagne); display: flex; align-items: center; }
 .ocr-arrow { margin-left: 8rpx; font-size: 24rpx; }
 .ocr-link:active { opacity: 0.7; }
 /* 重置是低频且有破坏性的动作：低对比描边，不抢主操作 */
 .reset-link {
   margin-left: 20rpx; padding: 0 18rpx; height: 40rpx; line-height: 38rpx;
-  border: 1rpx solid rgba(255, 255, 255, 0.24); border-radius: 20rpx;
-  font-size: 24rpx; color: rgba(255, 255, 255, 0.66);
+  border: 1rpx solid rgba(29, 36, 32, 0.14); border-radius: 20rpx;
+  font-size: 24rpx; color: rgba(29, 36, 32, 0.56); background: rgba(255, 255, 255, 0.6);
 }
-.reset-link:active { background: rgba(255, 255, 255, 0.12); color: var(--bg); }
+.reset-link:active { background: rgba(184, 148, 90, 0.12); color: var(--ink); }
 
 .hero-budget { margin-top: 12rpx; }
-.hero-budget-label { font-size: 24rpx; color: rgba(255, 255, 255, 0.62); }
-.hero-budget-num { font-size: 24rpx; color: rgba(255, 255, 255, 0.9); }
-.hero-bar { height: 6rpx; border-radius: 3rpx; background: rgba(255, 255, 255, 0.14); margin-top: 6rpx; overflow: hidden; }
-.hero-bar-fill { height: 100%; border-radius: 3rpx; background: var(--accent); transition: width 260ms ease; }
-.hero-bar-fill.amber { background: #e5b545; }
-.hero-bar-fill.over { background: #f0705a; }
-.hero-budget-empty { font-size: 24rpx; color: rgba(255, 255, 255, 0.5); }
+.hero-budget-label { font-size: 24rpx; color: rgba(29, 36, 32, 0.5); }
+.hero-budget-num { font-size: 24rpx; color: var(--ink); letter-spacing: 0.5rpx; }
+.hero-budget-num.is-over { color: #a85a48; }
+.hero-bar { height: 6rpx; border-radius: 3rpx; background: rgba(29, 36, 32, 0.08); margin-top: 6rpx; overflow: hidden; }
+.hero-bar-fill { height: 100%; border-radius: 3rpx; background: linear-gradient(90deg, #a6853f, var(--champagne)); transition: width 260ms ease; }
+.hero-bar-fill.amber { background: linear-gradient(90deg, var(--champagne), var(--champagne-lit)); }
+.hero-bar-fill.over { background: linear-gradient(90deg, #9c5747, #c47a63); }
+.hero-budget-empty { font-size: 24rpx; color: rgba(29, 36, 32, 0.42); }
 
-.type-switch { display: flex; flex-direction: row; width: 232rpx; height: 48rpx; margin-top: 14rpx; padding: 4rpx; border-radius: var(--r-pill); background: rgba(255, 255, 255, 0.09); }
-.type-item { flex: 1; display: flex; align-items: center; justify-content: center; font-size: 24rpx; color: rgba(255, 255, 255, 0.6); border-radius: var(--r-pill); transition: background 140ms ease, color 140ms ease; }
-.type-item.is-on { background: linear-gradient(135deg, #edf3f6, #d9e6ed); color: var(--deep); font-weight: 700; }
+/* 收支切换：浅色凹槽，选中态用暖金 / 冷银两种贵金属，克制不花哨 */
+.type-switch {
+  display: flex; flex-direction: row; width: 232rpx; height: 48rpx; margin-top: 14rpx;
+  padding: 4rpx; border-radius: var(--r-pill);
+  background: rgba(29, 36, 32, 0.05);
+  box-shadow: inset 0 1rpx 3rpx rgba(29, 36, 32, 0.06), 0 1rpx 0 rgba(255, 255, 255, 0.8);
+}
+.type-item { flex: 1; display: flex; align-items: center; justify-content: center; font-size: 24rpx; color: rgba(29, 36, 32, 0.5); border-radius: var(--r-pill); transition: background 140ms ease, color 140ms ease; }
+.type-item.is-on { font-weight: 700; color: var(--ink-deep); }
+.type-item.type-expense.is-on { background: linear-gradient(135deg, var(--champagne-lit), var(--champagne)); box-shadow: 0 2rpx 8rpx rgba(184, 148, 90, 0.25); }
+.type-item.type-income.is-on { background: linear-gradient(135deg, #c3cdd2, var(--silver)); box-shadow: 0 2rpx 8rpx rgba(151, 164, 171, 0.22); }
 
 .amount-line { display: flex; flex-direction: row; align-items: baseline; height: 86rpx; margin-top: 4rpx; }
-.cny { font-size: 34rpx; color: var(--accent); margin-right: 10rpx; }
-.amount { font-size: 76rpx; line-height: 86rpx; font-weight: 700; letter-spacing: -2rpx; color: var(--bg); max-width: 540rpx; overflow: hidden; text-shadow: 0 4rpx 16rpx rgba(0, 0, 0, 0.18); }
-.amount.is-zero { color: rgba(255, 255, 255, 0.26); }
-.caret { width: 4rpx; height: 56rpx; background: var(--accent); margin-left: 10rpx; align-self: center; border-radius: 2rpx; }
-.hero-hint { flex: 1; min-width: 0; font-size: 24rpx; color: rgba(255, 255, 255, 0.62); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.hero-date { flex-shrink: 0; margin-left: 20rpx; font-size: 24rpx; color: rgba(255, 255, 255, 0.46); }
+.cny { font-size: 34rpx; font-weight: 600; color: var(--champagne); margin-right: 10rpx; }
+.amount { font-size: 76rpx; line-height: 86rpx; font-weight: 700; letter-spacing: -2rpx; color: var(--ink-deep); max-width: 540rpx; overflow: hidden; }
+.amount.is-zero { color: rgba(29, 36, 32, 0.24); }
+.caret { width: 4rpx; height: 56rpx; background: var(--champagne); margin-left: 10rpx; align-self: center; border-radius: 2rpx; }
+.hero-hint { flex: 1; min-width: 0; font-size: 24rpx; color: rgba(29, 36, 32, 0.5); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.hero-date { flex-shrink: 0; margin-left: 20rpx; font-size: 24rpx; color: var(--champagne); }
 
 /* 常驻快捷栏：账户 chip + 备注输入框，打开即在首屏 */
 .quick { flex-shrink: 0; padding: 10rpx var(--edge) 12rpx; border-bottom: 1rpx solid var(--line); }
@@ -81,10 +97,11 @@
   font-size: 34rpx; transition: transform 140ms ease, box-shadow 140ms ease;
 }
 .cat-cell.is-on .cat-icon {
-  background: linear-gradient(145deg, #edf3f6, #d9e6ed);
-  border-color: var(--accent-deep);
+  background: var(--tone) !important;
+  color: #ffffff !important;
+  border-color: transparent !important;
   transform: scale(1.06);
-  box-shadow: 0 6rpx 16rpx rgba(47, 72, 88, 0.16);
+  box-shadow: 0 6rpx 16rpx rgba(36, 90, 100, 0.22);
 }
 .cat-name { font-size: 24rpx; color: var(--muted); margin-top: 6rpx; max-width: 100%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .cat-cell.is-on .cat-name { color: var(--ink); font-weight: 600; }

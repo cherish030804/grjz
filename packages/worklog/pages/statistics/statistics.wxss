@@ -45,11 +45,11 @@
 }
 
 .dim-tab-active {
-  background: linear-gradient(135deg, #3b5a6b, var(--accent-deep));
+  background: linear-gradient(135deg, var(--chart-1), var(--chart-1-deep));
   color: var(--bg);
-  border-color: var(--accent-deep);
+  border-color: var(--chart-1-deep);
   font-weight: 600;
-  box-shadow: 0 4rpx 12rpx rgba(47, 72, 88, 0.20);
+  box-shadow: 0 4rpx 12rpx rgba(47, 109, 120, 0.20);
 }
 
 .filter-bar {
@@ -136,9 +136,9 @@
 }
 
 .kw-scope-on {
-  background: var(--accent-deep);
+  background: var(--chart-7);
   color: var(--bg);
-  border-color: var(--accent-deep);
+  border-color: var(--chart-7-deep);
   font-weight: 600;
 }
 
@@ -225,7 +225,7 @@
   top: 0;
   right: 0;
   height: 6rpx;
-  background: linear-gradient(90deg, var(--brand), var(--accent-deep));
+  background: linear-gradient(90deg, var(--chart-1), var(--chart-2), var(--chart-3), var(--chart-4), var(--chart-5));
 }
 
 .sum-grid {
@@ -438,6 +438,9 @@
   color: #fff;
   box-shadow: 0 3rpx 8rpx rgba(47, 72, 88, 0.22);
 }
+.group-rank-top.rank-1 { background: linear-gradient(135deg, var(--chart-1), var(--chart-1-deep)); box-shadow: 0 3rpx 8rpx rgba(47, 109, 120, 0.24); }
+.group-rank-top.rank-2 { background: linear-gradient(135deg, var(--chart-2), var(--chart-2-deep)); box-shadow: 0 3rpx 8rpx rgba(184, 92, 65, 0.22); }
+.group-rank-top.rank-3 { background: linear-gradient(135deg, var(--chart-3), var(--chart-3-deep)); box-shadow: 0 3rpx 8rpx rgba(169, 125, 36, 0.22); }
 
 .group-name {
   font-size: 30rpx;
@@ -485,9 +488,13 @@
 .group-bar-in {
   height: 100%;
   border-radius: var(--r-pill);
-  background: linear-gradient(90deg, var(--brand), var(--accent-deep));
+  background: linear-gradient(90deg, var(--chart-7), var(--chart-7-deep));
   min-width: 8rpx;
 }
+.group-bar-in.rank-1 { background: linear-gradient(90deg, var(--chart-1), var(--chart-1-deep)); }
+.group-bar-in.rank-2 { background: linear-gradient(90deg, var(--chart-2), var(--chart-2-deep)); }
+.group-bar-in.rank-3 { background: linear-gradient(90deg, var(--chart-3), var(--chart-3-deep)); }
+.group-bar-in.rank-4 { background: linear-gradient(90deg, var(--chart-7), var(--chart-7-deep)); }
 
 .group-units {
   display: flex;

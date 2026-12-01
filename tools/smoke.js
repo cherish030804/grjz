@@ -454,25 +454,35 @@ step('bills custom range + tag breakdown', () => {
   if (p.data.summary.count > expenseOnly) throw new Error('income filter widened result');
   p.clearTags.call(p);
   p.clearFilters.call(p);
-  if (p.data.mode !== 'month') throw new Error('clearFilters did not restore month mode');
+  if (p.data.mode !== 'custom') throw new Error('clearFilters did not restore default custom range');
   console.log(' ok range', p.data.rangeLabel, 'wide', wideCount, 'tags', p.data.tagList.length);
 });
 step('bills unified sheet defaults + category/note/account', () => {
   const p = mount('bills');
   const thisMonth = p.data.month;
   const total = p.data.summary.count;
-  if (p.data.mode !== 'month') throw new Error('default mode is not month');
+  // 默认滚动近 3 个月（custom），且默认区间不算生效筛选，角标为 0
+  if (p.data.mode !== 'custom') throw new Error('default mode is not custom(last3m)');
   if (p.data.activeCount !== 0 || p.data.activeSummary) throw new Error('default should have no active filters');
   if (p.data.filterSheet) throw new Error('sheet should be closed by default');
+  const F = require('../utils/format');
+  if (p.data.customStart !== F.formatDate(F.addMonths(F.today(), -3))) throw new Error('default start is not 3 months ago');
+  if (p.data.customEnd !== F.today()) throw new Error('default end is not today');
 
   p.openFilterSheet.call(p);
   if (!p.data.filterSheet) throw new Error('openFilterSheet did not open');
+  // 按月步进只在 month 模式下生效：先切回 month 再验证 ‹ › 与快捷月
+  p.switchTimeMode.call(p, evt({ mode: 'month' }));
   p.prevMonth.call(p);
   if (p.data.month === thisMonth) throw new Error('stepper did not change month');
   p.applyMonthQuick.call(p, evt({ key: 'this' }));
   if (p.data.month !== thisMonth) throw new Error('back-to-this-month failed');
   p.applyMonthQuick.call(p, evt({ key: 'last' }));
   p.applyMonthQuick.call(p, evt({ key: 'this' }));
+  // 切回默认近 3 个月，后续分类/账户断言基于初始 total
+  p.switchTimeMode.call(p, evt({ mode: 'custom' }));
+  p.applyQuickRange.call(p, evt({ key: 'last3m' }));
+  if (p.data.summary.count !== total) throw new Error('last3m quick did not restore default total');
 
   // 分类多选：同一个支出分组里选两个，命中任一；两组分开后仍只算一项生效条件
   const expenseCats = groupOf(p.data.categoryGroups, 'expense').options;
@@ -507,7 +517,7 @@ step('bills unified sheet defaults + category/note/account', () => {
   if (p.data.activeSummary.indexOf(acc.name) < 0) throw new Error('summary missing account');
 
   p.clearFilters.call(p);
-  if (p.data.mode !== 'month' || p.data.month !== thisMonth) throw new Error('reset did not restore this month');
+  if (p.data.mode !== 'custom' || p.data.customStart !== F.formatDate(F.addMonths(F.today(), -3))) throw new Error('reset did not restore default last3m');
   if (p.data.activeCount !== 0 || p.data.activeSummary) throw new Error('reset left active filters');
   if (p.data.filterSheet) throw new Error('reset left sheet open');
   if (p.data.summary.count !== total) throw new Error('reset did not restore result');
@@ -2316,12 +2326,14 @@ step('1.5: recurring due dates, atomic generation + undo, subscription board', (
   S.setRecurring([]);
 
   const tags = [{ id: 'tag_sub', name: '订阅' }];
-  const thisMonth = F.thisMonth();
-  const lastMonth = F.formatDate(F.addMonths(new Date(), -1)).slice(0, 7) + '-02';
+  // 订阅看板只统计 <= today 的记录；日期必须相对今天取过去值，避免月初运行时把当月记成未来。
+  const subRecent = F.formatDate(F.addDays(new Date(), -1));
+  const subPrev = F.formatDate(F.addDays(new Date(), -32));
+  const subTransfer = F.formatDate(F.addDays(new Date(), -2));
   const subBills = [
-    { id: 's1', type: 'expense', amount: 1500, date: thisMonth + '-02', tags: ['tag_sub'], note: '云会员', category_id: 'cat_e7', account_id: 'acc_0' },
-    { id: 's2', type: 'expense', amount: 1500, date: lastMonth, tags: ['tag_sub'], note: '云会员', category_id: 'cat_e7', account_id: 'acc_0' },
-    { id: 's3', type: 'expense', amount: 99999, date: thisMonth + '-03', tags: ['tag_sub'], note: '转账', pair_id: 'px', category_id: 'cat_e7', account_id: 'acc_0' },
+    { id: 's1', type: 'expense', amount: 1500, date: subRecent, tags: ['tag_sub'], note: '云会员', category_id: 'cat_e7', account_id: 'acc_0' },
+    { id: 's2', type: 'expense', amount: 1500, date: subPrev, tags: ['tag_sub'], note: '云会员', category_id: 'cat_e7', account_id: 'acc_0' },
+    { id: 's3', type: 'expense', amount: 99999, date: subTransfer, tags: ['tag_sub'], note: '转账', pair_id: 'px', category_id: 'cat_e7', account_id: 'acc_0' },
   ];
   const board = RC.subscriptionBoard(subBills.slice(0, 2), tags, F.today());
   if (board.count !== 1 || board.rows[0].total !== 3000 || board.rows[0].yearly <= 0) throw new Error('subscription board wrong');

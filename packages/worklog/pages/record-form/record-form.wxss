@@ -13,11 +13,12 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: #fdf6ec;
+  background: linear-gradient(90deg, #fbf5e9, #fffdf8);
+  border: 1rpx solid rgba(165, 109, 18, 0.18);
   border-radius: var(--r-md);
   padding: 16rpx 20rpx;
   font-size: 24rpx;
-  color: #a9762a;
+  color: var(--amber);
   margin: 8rpx 0 16rpx;
 }
 

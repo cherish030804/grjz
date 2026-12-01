@@ -5,9 +5,9 @@ const DEMO = require('../../utils/demo');
 const INS = require('../../utils/insight');
 const T = require('../../utils/transfer');
 const M = require('../../utils/app-modes');
-
-// 同一色系的深浅，不引入第二套强调色
-const COLORS = ['#2f4858', '#3d5a6c', '#536e7d', '#6d7f8b', '#8496a1', '#4f6675', '#e8eef2', '#dce3e8', '#9BA19C', '#C9CEC9'];
+const P = require('../../utils/palette');
+const toneFor = P.toneFor;
+const colorOfTone = P.colorOfTone;
 // 分类 / 标签都分「支出 / 收入」两套，归属判定与账单页、导出面板共用 store.scopeOf。
 const SCOPES = ['expense', 'income'];
 const scopeOf = S.scopeOf;
@@ -87,8 +87,10 @@ Page({
     const filtered = A.filterBills(decorated, { start: r.start, end: r.end, accountId: d.accountId });
     const sum = A.summary(filtered);
 
-    const catList = A.byCategory(filtered, cats, 'expense').map(function (c, i) {
-      return Object.assign({}, c, { color: COLORS[i % COLORS.length], pct: Number(c.ratio.toFixed(2)) });
+    const catTones = {};
+    const catList = A.byCategory(filtered, cats, 'expense').map(function (c) {
+      const tone = toneFor(c.id, catTones);
+      return Object.assign({}, c, { color: colorOfTone(tone), tone: tone, pct: Number(c.ratio.toFixed(2)) });
     });
     // 分类也是两套口径：支出走环形图，收入单独成榜，不混进同一张占比里。
     const incomeCats = A.byCategory(filtered, cats, 'income');
@@ -112,11 +114,15 @@ Page({
       };
     });
     let maxAccExpense = 0;
+    const accountTones = {};
     const accountList = A.byAccount(filtered, accounts).map(function (a) {
       maxAccExpense = Math.max(maxAccExpense, a.expense);
       return a;
     }).map(function (a) {
-      return Object.assign({}, a, { width: F.percent(a.expense, maxAccExpense) });
+      return Object.assign({}, a, {
+        tone: toneFor(a.id, accountTones),
+        width: F.percent(a.expense, maxAccExpense),
+      });
     });
 
     let dates = F.dateRange(r.start, r.end);
@@ -133,6 +139,10 @@ Page({
 
     const month = F.monthKey(r.start);
     const budget = A.budgetProgress(month, allBills, cats, S.getBudget(month));
+    const budgetTones = {};
+    budget.items = budget.items.map(function (item) {
+      return Object.assign({}, item, { tone: toneFor(item.id, budgetTones) });
+    });
     const mk = month.split('-');
     budget.month = mk[0] + '年' + Number(mk[1]) + '月';
 
@@ -217,7 +227,7 @@ Page({
         const radius = Math.min(w, h) / 2 - lw / 2 - 2;
         ctx.lineWidth = lw;
         ctx.lineCap = 'butt';
-        ctx.strokeStyle = '#EAECE8';
+        ctx.strokeStyle = '#e8ece9';
         ctx.beginPath();
         ctx.arc(cx, cy, radius, 0, Math.PI * 2);
         ctx.stroke();

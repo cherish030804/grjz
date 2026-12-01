@@ -7,7 +7,7 @@
   <view class="unit-note">不同单位的工作量会分别统计，永远不会合并相加。修改单位名称不会影响历史记录。</view>
 
   <view class="entity-list" wx:if="{{list.length > 0}}">
-    <view class="entity-item" wx:for="{{list}}" wx:key="id">
+    <view class="entity-item tone-list tone-{{index % 10 + 1}}" wx:for="{{list}}" wx:key="id">
       <view class="unit-order">
         <view class="sort-btn {{index === 0 ? 'sort-btn-disabled' : ''}}" data-id="{{item.id}}" data-dir="up" catchtap="onMove">↑</view>
         <view class="sort-btn {{index === list.length - 1 ? 'sort-btn-disabled' : ''}}" data-id="{{item.id}}" data-dir="down" catchtap="onMove">↓</view>

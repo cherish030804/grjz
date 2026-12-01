@@ -27,6 +27,21 @@ page {
   --warn: #cf4327;
   --danger: #cf4327;
   --amber: #a56d12;
+  /* 与简账本共用同一套可视化分类色，保证跨账本 reads 一致 */
+  --chart-1: #2f6d78; --chart-1-deep: #245a64;
+  --chart-2: #d87657; --chart-2-deep: #b85c41;
+  --chart-3: #c99a3c; --chart-3-deep: #a97d24;
+  --chart-4: #6b75a8; --chart-4-deep: #565f91;
+  --chart-5: #6e9a72; --chart-5-deep: #567d5a;
+  --chart-6: #a56889; --chart-6-deep: #8a506f;
+  --chart-7: #4c8fb5; --chart-7-deep: #39769a;
+  --chart-8: #b07a55; --chart-8-deep: #8f6444;
+  --chart-9: #8a8f75; --chart-9-deep: #6f7560;
+  --chart-10: #8493a2; --chart-10-deep: #6b7a89;
+  --chart-track: #e8ece9;
+  --tone: var(--chart-1);
+  --tone-deep: var(--chart-1-deep);
+  --tone-soft: rgba(47, 109, 120, 0.12);
   --r-lg: 24rpx;
   --r-md: 14rpx;
   --r-sm: 10rpx;
@@ -47,6 +62,40 @@ page {
 view, text, input, textarea, picker, scroll-view {
   box-sizing: border-box;
 }
+
+/* ---- 全站视觉通用件（与 app.wxss 同步） ---- */
+.tone-1 { --tone: var(--chart-1); --tone-deep: var(--chart-1-deep); --tone-soft: rgba(47, 109, 120, 0.12); }
+.tone-2 { --tone: var(--chart-2); --tone-deep: var(--chart-2-deep); --tone-soft: rgba(216, 118, 87, 0.12); }
+.tone-3 { --tone: var(--chart-3); --tone-deep: var(--chart-3-deep); --tone-soft: rgba(201, 154, 60, 0.14); }
+.tone-4 { --tone: var(--chart-4); --tone-deep: var(--chart-4-deep); --tone-soft: rgba(107, 117, 168, 0.12); }
+.tone-5 { --tone: var(--chart-5); --tone-deep: var(--chart-5-deep); --tone-soft: rgba(110, 154, 114, 0.14); }
+.tone-6 { --tone: var(--chart-6); --tone-deep: var(--chart-6-deep); --tone-soft: rgba(165, 104, 137, 0.12); }
+.tone-7 { --tone: var(--chart-7); --tone-deep: var(--chart-7-deep); --tone-soft: rgba(76, 143, 181, 0.12); }
+.tone-8 { --tone: var(--chart-8); --tone-deep: var(--chart-8-deep); --tone-soft: rgba(176, 122, 85, 0.12); }
+.tone-9 { --tone: var(--chart-9); --tone-deep: var(--chart-9-deep); --tone-soft: rgba(138, 143, 117, 0.12); }
+.tone-10 { --tone: var(--chart-10); --tone-deep: var(--chart-10-deep); --tone-soft: rgba(132, 147, 162, 0.14); }
+.tinted { background: var(--tone-soft) !important; color: var(--tone-deep) !important; border-color: transparent !important; }
+.tone-list { border-left: 6rpx solid var(--tone) !important; padding-left: 18rpx !important; }
+.head-mark { position: relative; }
+.head-mark::after { content: ""; position: absolute; left: 0; bottom: 6rpx; width: 96rpx; height: 8rpx; border-radius: 999rpx; background: linear-gradient(90deg, var(--chart-1), var(--chart-2)); }
+.section-head, .block-head { position: relative; padding-left: 20rpx; }
+.section-head::before, .block-head::before { content: ""; position: absolute; left: 0; top: 12rpx; width: 8rpx; height: 28rpx; border-radius: 999rpx; background: linear-gradient(180deg, var(--chart-1), var(--chart-2)); }
+.hero-ink {
+  position: relative; overflow: hidden;
+  background-color: #1b3540 !important;
+  background-image: radial-gradient(circle at 12% 18%, rgba(255, 255, 255, 0.18) 0 2rpx, transparent 2rpx), linear-gradient(135deg, #1b3540 0%, #2f6d78 100%) !important;
+  background-size: 28rpx 28rpx, 100% 100% !important;
+  color: #ffffff !important; border-color: rgba(255, 255, 255, 0.14) !important;
+  box-shadow: 0 16rpx 40rpx rgba(36, 90, 100, 0.22) !important;
+}
+.hero-ink::after { content: ""; position: absolute; right: -80rpx; top: -110rpx; width: 280rpx; height: 280rpx; border-radius: 50%; background: radial-gradient(circle, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0) 68%); pointer-events: none; }
+.hero-ink .sum-label, .hero-ink .hero-sub, .hero-ink .hero-note, .hero-ink .label, .hero-ink .small, .hero-ink .caption, .hero-ink .muted { color: rgba(255, 255, 255, 0.72) !important; }
+.hero-ink .sum-value, .hero-ink .display, .hero-ink .hero-title, .hero-ink .hero-qty, .hero-ink .hero-unit, .hero-ink .hero-meta, .hero-ink .hero-date { color: #ffffff !important; }
+.hero-ink .income, .hero-ink .is-income { color: #9fe0d2 !important; }
+.hero-ink .is-expense, .hero-ink .warn { color: #ffb59b !important; }
+.hero-ink .is-balance { color: #f4d58a !important; }
+.hero-ink .sum-line { background: rgba(255, 255, 255, 0.18) !important; }
+.notice-amber { background: linear-gradient(90deg, #fbf5e9, #fffdf8) !important; border-color: rgba(165, 109, 18, 0.18) !important; color: #6b5218 !important; }
 
 /* ---------- 布局 ---------- */
 .page {
@@ -763,7 +812,7 @@ view, text, input, textarea, picker, scroll-view {
 }
 
 .opt-on .opt-box {
-  background: linear-gradient(135deg, #3b5a6b, #2f4858);
+  background: linear-gradient(135deg, var(--chart-1), var(--chart-1-deep));
   border-color: var(--accent-deep);
 }
 

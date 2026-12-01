@@ -122,7 +122,8 @@ function move(bookId, id, direction) {
 function usedByRecords(bookId, id) {
   const records = db.readColl(bookId, 'records')
   for (let i = 0; i < records.length; i++) {
-    if (records[i].workTypeId === id) return true
+    // 回收站记录不阻断删除，避免标签被已删除记录永久占用。
+    if (!records[i].deletedAt && records[i].workTypeId === id) return true
   }
   return false
 }

@@ -1,6 +1,6 @@
 <scroll-view class="page manage-page" scroll-y>
   <view class="wrap">
-    <view class="manage-head">
+    <view class="manage-head head-mark">
       <view class="page-head-row">
         <text class="h1">分类</text>
         <note title="排序、预算与删除">
@@ -22,7 +22,7 @@
     <view class="list-wrap">
       <view class="card list-card">
         <view wx:for="{{items}}" wx:key="id" class="line-item {{dragIndex === index ? 'is-dragging' : ''}}" data-id="{{item.id}}" bindtap="openEdit">
-          <view class="line-icon cat-icon">{{item.icon}}</view>
+          <view class="line-icon cat-icon tinted tone-{{item.tone || 1}}">{{item.icon}}</view>
           <view class="grow"><view class="h3">{{item.name}}</view><view class="small muted">{{item.subText}}</view></view>
           <text wx:if="{{sortMode}}" class="drag-handle">⠿</text>
           <text wx:else class="legend-arrow">›</text>

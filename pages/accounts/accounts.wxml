@@ -1,6 +1,6 @@
 <scroll-view class="page manage-page" scroll-y>
   <view class="wrap">
-    <view class="manage-head">
+    <view class="manage-head head-mark">
       <view class="page-head-row">
         <text class="h1">账户</text>
         <note title="余额怎么算、为什么删不掉">
@@ -12,7 +12,7 @@
 
     <view class="card list-card">
       <view wx:for="{{items}}" wx:key="id" class="line-item" data-id="{{item.id}}" bindtap="openEdit">
-        <view class="acct-icon">{{item.icon}}</view>
+        <view class="acct-icon tinted tone-{{item.tone || 1}}">{{item.icon}}</view>
         <view class="grow">
           <view class="row between"><text class="h3">{{item.name}}<text wx:if="{{item.isDefault}}" class="default-tag">默认</text></text></view>
           <view class="small muted">{{item.typeName}} · 初始 {{item.initialText}}</view>

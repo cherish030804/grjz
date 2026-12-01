@@ -1,6 +1,6 @@
 <scroll-view class="page manage-page" scroll-y>
   <view class="wrap">
-    <view class="manage-head">
+    <view class="manage-head head-mark">
       <view class="page-head-row">
         <text class="h1">标签</text>
         <note title="两套标签怎么用">
@@ -17,7 +17,7 @@
     </view>
     <view class="card list-card">
       <view wx:for="{{items}}" wx:key="id" class="line-item" data-id="{{item.id}}" bindtap="openEdit">
-        <view class="tag-glyph">#</view>
+        <view class="tag-glyph tinted tone-{{item.tone || 1}}">#</view>
         <view class="grow"><view class="h3">{{item.name}}</view><view class="small muted">{{item.subText}}</view></view>
         <text class="row-del" data-id="{{item.id}}" catchtap="deleteRow">×</text>
         <text class="legend-arrow">›</text>

@@ -1,6 +1,6 @@
 <scroll-view class="page manage-page" scroll-y style="padding-bottom:{{keyboardHeight}}px">
   <view class="wrap">
-    <view class="manage-head">
+    <view class="manage-head head-mark">
       <view class="page-head-row">
         <text class="h1">预算</text>
         <note title="预算怎么存、怎么算">
@@ -20,7 +20,7 @@
       <view class="hairline"></view>
       <view class="sub-head"><text class="section-title">分类预算</text><text class="small muted">{{items.length}} 个支出分类</text></view>
       <view wx:for="{{items}}" wx:key="id" class="budget-input-row">
-        <text class="bi-icon">{{item.icon}}</text>
+        <text class="bi-icon tinted tone-{{item.tone || 1}}">{{item.icon}}</text>
         <text class="bi-name grow">{{item.name}}</text>
         <input class="bi-input num" type="digit" value="{{item.value}}" data-index="{{index}}" placeholder="0" placeholder-style="color:#9ba19c" bindinput="onItem" adjust-position="{{false}}" bindkeyboardheightchange="onKeyboardHeightChange" />
         <text class="bi-unit">元</text>

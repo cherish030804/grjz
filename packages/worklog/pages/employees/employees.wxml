@@ -17,9 +17,9 @@
   </view>
 
   <view class="emp-list" wx:if="{{list.length > 0}}">
-    <view class="emp-item" wx:for="{{list}}" wx:key="id">
+    <view class="emp-item tone-list tone-{{index % 10 + 1}}" wx:for="{{list}}" wx:key="id">
       <view class="emp-main" data-id="{{item.id}}" bindtap="onDetail">
-        <view class="avatar">{{item.initial}}</view>
+        <view class="avatar tinted tone-{{index % 10 + 1}}">{{item.initial}}</view>
         <view class="emp-info">
           <view class="emp-name-row">
             <text class="emp-name">{{item.name}}</text>

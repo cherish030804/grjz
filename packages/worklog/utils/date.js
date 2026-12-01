@@ -79,10 +79,12 @@ function weekEnd(dateStr) {
 
 /**
  * 常用日期区间预设
- * key: today | week | month | lastMonth | year | all | custom
+ * key: last3m | today | week | month | lastMonth | year | all | custom
+ * last3m：滚动近 3 个月（今天往前推 3 个月的同一天 → 今天），默认口径，跨月也能看到上月记录。
  */
 function rangeFor(key, base) {
   const b = base || today()
+  if (key === 'last3m') return { from: addMonths(b, -3), to: b }
   if (key === 'today') return { from: b, to: b }
   if (key === 'week') return { from: weekStart(b), to: weekEnd(b) }
   if (key === 'month') return { from: monthStart(b), to: monthEnd(b) }

@@ -34,7 +34,7 @@
 
     <view class="card card-flat">
       <view class="entry" hover-class="entry-hover" hover-stay-time="80" bindtap="goAccounts">
-        <view class="entry-icon">户</view>
+        <view class="entry-icon tinted tone-7">户</view>
         <view class="entry-main">
           <text class="entry-title">账户管理</text>
           <text class="entry-sub">微信、支付宝、银行卡与现金</text>
@@ -44,7 +44,7 @@
       </view>
 
       <view class="entry" hover-class="entry-hover" hover-stay-time="80" bindtap="goCategories">
-        <view class="entry-icon">类</view>
+        <view class="entry-icon tinted tone-1">类</view>
         <view class="entry-main">
           <text class="entry-title">分类管理</text>
           <text class="entry-sub">支出与收入两套，可排序、可停用</text>
@@ -54,7 +54,7 @@
       </view>
 
       <view class="entry" hover-class="entry-hover" hover-stay-time="80" bindtap="goTags">
-        <view class="entry-icon">签</view>
+        <view class="entry-icon tinted tone-6">签</view>
         <view class="entry-main">
           <text class="entry-title">标签管理</text>
           <text class="entry-sub">{{tagCountText}}</text>
@@ -64,7 +64,7 @@
       </view>
 
       <view class="entry" hover-class="entry-hover" hover-stay-time="80" bindtap="goBudget">
-        <view class="entry-icon">预</view>
+        <view class="entry-icon tinted tone-3">预</view>
         <view class="entry-main">
           <text class="entry-title">预算设置</text>
           <text class="entry-sub">{{budgetText}}</text>
@@ -77,7 +77,7 @@
 
     <view class="card card-flat">
       <view class="entry" hover-class="entry-hover" hover-stay-time="80" bindtap="goDataManagement">
-        <view class="entry-icon">数</view>
+        <view class="entry-icon tinted tone-5">数</view>
         <view class="entry-main">
           <text class="entry-title">数据管理</text>
           <text class="entry-sub">备份恢复 · 导入导出 · 数据健康（{{healthText}}）· 清理</text>
@@ -86,7 +86,7 @@
       </view>
 
       <view class="entry" hover-class="entry-hover" hover-stay-time="80" bindtap="goOpLog">
-        <view class="entry-icon">志</view>
+        <view class="entry-icon tinted tone-9">志</view>
         <view class="entry-main">
           <text class="entry-title">操作日志</text>
           <text class="entry-sub">最近 14 天的增删改查</text>
@@ -95,7 +95,7 @@
       </view>
 
       <view class="entry" hover-class="entry-hover" hover-stay-time="80" bindtap="goRules">
-        <view class="entry-icon">规</view>
+        <view class="entry-icon tinted tone-4">规</view>
         <view class="entry-main">
           <text class="entry-title">规则与模板</text>
           <text class="entry-sub">记账时自动预填上次的账户与分类</text>
@@ -104,7 +104,7 @@
       </view>
 
       <view class="entry" hover-class="entry-hover" hover-stay-time="80" bindtap="goRecurring">
-        <view class="entry-icon">周</view>
+        <view class="entry-icon tinted tone-8">周</view>
         <view class="entry-main">
           <text class="entry-title">周期账单与订阅</text>
           <text class="entry-sub">{{dueCount ? dueCount + ' 期待补记' : '固定收支与订阅提醒'}}</text>
@@ -113,7 +113,7 @@
       </view>
 
       <view class="entry" hover-class="entry-hover" hover-stay-time="80" bindtap="goTransfer">
-        <view class="entry-icon">转</view>
+        <view class="entry-icon tinted tone-10">转</view>
         <view class="entry-main">
           <text class="entry-title">账户间转账</text>
           <text class="entry-sub">在两个账户之间挪钱，不计收支</text>
@@ -123,7 +123,7 @@
       </view>
 
       <view class="entry" hover-class="entry-hover" hover-stay-time="80" bindtap="goOcr">
-        <view class="entry-icon">识</view>
+        <view class="entry-icon tinted tone-2">识</view>
         <view class="entry-main">
           <text class="entry-title">截图识别</text>
           <text class="entry-sub">从支付截图记一笔</text>
@@ -132,7 +132,7 @@
       </view>
 
       <view class="entry" hover-class="entry-hover" hover-stay-time="80" bindtap="openOcrConfig">
-        <view class="entry-icon">接</view>
+        <view class="entry-icon tinted tone-7">接</view>
         <view class="entry-main">
           <text class="entry-title">OCR 接口</text>
           <text class="entry-sub">{{ocrStatus}} · 不配置也能粘贴文字本地解析</text>
@@ -141,7 +141,7 @@
       </view>
 
       <view class="entry" hover-class="entry-hover" hover-stay-time="80" data-key="manage" bindtap="goGuide">
-        <view class="entry-icon">用</view>
+        <view class="entry-icon tinted tone-3">用</view>
         <view class="entry-main">
           <text class="entry-title">使用说明</text>
           <text class="entry-sub">用法、注意事项与数据边界</text>
@@ -150,7 +150,7 @@
       </view>
 
       <view class="entry" hover-class="entry-hover" hover-stay-time="80" bindtap="goAbout">
-        <view class="entry-icon">关</view>
+        <view class="entry-icon tinted tone-6">关</view>
         <view class="entry-main">
           <text class="entry-title">关于简易分厘记账</text>
           <text class="entry-sub">小程序说明与数据边界</text>

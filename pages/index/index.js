@@ -7,6 +7,7 @@ const RU = require('../../utils/rules');
 const RC = require('../../utils/recurring');
 const BT = require('../../utils/bill-time');
 const M = require('../../utils/app-modes');
+const P = require('../../utils/palette');
 
 // 账户与备注已常驻首屏，底部弹层只保留标签与日期
 // 标签弹层按当前收支类型显示对应的一套，标题也随之变化
@@ -107,7 +108,7 @@ Page(KB.withKeyboard({
     const meta = S.getMeta();
 
     // 用户拖过顺序就用固定顺序，否则保持「最近用过的排前面」
-    const typeCats = R.orderCategories(cats, d.type, bills, S.getCategorySortMode());
+    const typeCats = P.withTones(R.orderCategories(cats, d.type, bills, S.getCategorySortMode()));
     this._typeCats = typeCats;
 
     let categoryId = d.categoryId;
@@ -248,7 +249,7 @@ Page(KB.withKeyboard({
     const all = list || [];
     const shown = expanded ? all : all.slice(0, COLLAPSED_COUNT);
     return shown.map(function (c) {
-      return { id: c.id, name: c.name, icon: c.icon };
+      return { id: c.id, name: c.name, icon: c.icon, tone: c.tone };
     });
   },
 

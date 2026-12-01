@@ -21,7 +21,7 @@
 .result-hint { font-size: var(--fs-caption); color: var(--muted); line-height: 1.6; margin: -4rpx 0 20rpx; }
 .result-type { display: flex; flex-direction: row; margin-bottom: 16rpx; }
 .type-chip { min-width: 120rpx; height: 60rpx; display: flex; align-items: center; justify-content: center; border-radius: var(--r-sm); background: var(--surface); color: var(--muted); font-size: var(--fs-small); margin-right: var(--s2); padding: 0 20rpx; }
-.type-chip.is-on { background: var(--accent); color: var(--deep); font-weight: 600; }
+.type-chip.is-on { background: var(--chart-1); color: #ffffff; font-weight: 600; }
 .result-row { display: flex; flex-direction: row; align-items: center; min-height: 92rpx; border-bottom: 1rpx solid var(--line); }
 .result-key { width: 100rpx; flex-shrink: 0; font-size: 26rpx; color: var(--muted); }
 .result-val { font-size: 26rpx; text-align: right; }

@@ -4,7 +4,7 @@
     <text class="me-kicker">一个小程序 · 两本账</text>
   </view>
 
-  <view class="me-hero">
+  <view class="me-hero head-mark">
     <text class="me-title">我的</text>
     <text class="me-sub">两本账各自独立，随时切换，互不打扰</text>
   </view>

@@ -1,6 +1,7 @@
 const F = require('../../utils/format');
 const S = require('../../utils/store');
 const A = require('../../utils/analytics');
+const P = require('../../utils/palette');
 
 Page({
   data: {
@@ -19,6 +20,8 @@ Page({
   refresh() {
     const o = this.opts || {};
     const cats = S.getCategories(), tags = S.getTags(), accounts = S.getAccounts();
+    const toneMap = {};
+    P.withTones(cats).forEach(function (c) { toneMap[c.id] = c.tone; });
     const decorated = A.decorate(S.getBills(), cats, tags, accounts);
     const filtered = A.filterBills(decorated, {
       start: o.start, end: o.end, accountId: o.accountId,
@@ -34,7 +37,13 @@ Page({
         incomeText: F.money(sum.income), expenseText: F.money(sum.expense),
         balanceText: F.money(sum.balance), count: sum.count,
       },
-      groups: A.groupByDay(filtered),
+      groups: A.groupByDay(filtered).map(function (g) {
+        return Object.assign({}, g, {
+          items: g.items.map(function (b) {
+            return Object.assign({}, b, { tone: toneMap[b.category_id] || 1 });
+          }),
+        });
+      }),
     });
   },
 

@@ -1,5 +1,5 @@
 <view class="page">
-  <view class="card hero">
+  <view class="card hero hero-ink">
     <view class="hero-title">数据备份</view>
     <view class="hero-sub">最近备份：{{lastBackupText}} · 默认 Excel</view>
     <view class="hero-actions">
@@ -16,7 +16,7 @@
 
   <view class="card card-flat">
     <view class="dm-row" bindtap="onBackupJson">
-      <view class="dm-icon">全</view>
+      <view class="dm-icon tinted tone-5">全</view>
       <view class="dm-main">
         <text class="dm-title">JSON 完整备份</text>
         <text class="dm-sub">全部账本 + 全部字段，一个不丢，体积更小；换机搬运更稳</text>
@@ -32,7 +32,7 @@
 
   <view class="card card-flat" wx:if="{{localBackups.length > 0}}">
     <view class="dm-row" wx:for="{{localBackups}}" wx:key="name" data-index="{{index}}" bindtap="onLocalBackupTap">
-      <view class="dm-icon">备</view>
+      <view class="dm-icon tinted tone-5">备</view>
       <view class="dm-main">
         <text class="dm-title dm-name">{{item.name}}</text>
         <text class="dm-sub">{{item.sizeText}} · {{item.format === 'xlsx' ? 'Excel' : 'JSON'}}</text>
@@ -51,7 +51,7 @@
 
   <view class="card card-flat">
     <view class="dm-row" bindtap="onRestoreExcel">
-      <view class="dm-icon">表</view>
+      <view class="dm-icon tinted tone-1">表</view>
       <view class="dm-main">
         <text class="dm-title">从 Excel 备份恢复</text>
         <text class="dm-sub">选 .xlsx 备份文件，校验后恢复为新账本，不覆盖现有数据</text>
@@ -59,7 +59,7 @@
       <text class="dm-arrow">›</text>
     </view>
     <view class="dm-row" bindtap="onRestoreJson">
-      <view class="dm-icon">文</view>
+      <view class="dm-icon tinted tone-10">文</view>
       <view class="dm-main">
         <text class="dm-title">从 JSON 备份恢复</text>
         <text class="dm-sub">备用格式，字段最全；同样校验后恢复为新账本</text>
@@ -75,7 +75,7 @@
 
   <view class="card card-flat">
     <view class="dm-row" bindtap="onExportRecords">
-      <view class="dm-icon">表</view>
+      <view class="dm-icon tinted tone-7">表</view>
       <view class="dm-main">
         <text class="dm-title">导出工作记录 Excel</text>
         <text class="dm-sub">.xlsx 文件，带记录ID，改完可再导入</text>
@@ -83,7 +83,7 @@
       <text class="dm-arrow">›</text>
     </view>
     <view class="dm-row" bindtap="onExportEmployees">
-      <view class="dm-icon">员</view>
+      <view class="dm-icon tinted tone-1">员</view>
       <view class="dm-main">
         <text class="dm-title">导出员工列表</text>
         <text class="dm-sub">.xlsx 文件，姓名、编号、电话与状态</text>
@@ -91,7 +91,7 @@
       <text class="dm-arrow">›</text>
     </view>
     <view class="dm-row" bindtap="onExportProjects">
-      <view class="dm-icon">项</view>
+      <view class="dm-icon tinted tone-4">项</view>
       <view class="dm-main">
         <text class="dm-title">导出项目列表</text>
         <text class="dm-sub">.xlsx 文件，项目名称、描述与状态</text>
@@ -99,7 +99,7 @@
       <text class="dm-arrow">›</text>
     </view>
     <view class="dm-row" bindtap="onExportRecordsCsv">
-      <view class="dm-icon">逗</view>
+      <view class="dm-icon tinted tone-3">逗</view>
       <view class="dm-main">
         <text class="dm-title">导出工作记录 CSV</text>
         <text class="dm-sub">备用格式，纯文本，Excel 打不开时用；不含关联表</text>
@@ -114,7 +114,7 @@
 
   <view class="card card-flat">
     <view class="dm-row" bindtap="onImportExcel">
-      <view class="dm-icon">入</view>
+      <view class="dm-icon tinted tone-4">入</view>
       <view class="dm-main">
         <text class="dm-title">Excel 导入工作记录</text>
         <text class="dm-sub">合并进当前账本（按记录ID覆盖），或按表格另建一个账本</text>
@@ -129,7 +129,7 @@
 
   <view class="card card-flat">
     <view class="dm-row" bindtap="onLoadDemo">
-      <view class="dm-icon">示</view>
+      <view class="dm-icon tinted tone-2">示</view>
       <view class="dm-main">
         <text class="dm-title">载入示例数据</text>
         <text class="dm-sub">二次确认后写入一套演示记录，仅影响当前账本</text>
@@ -137,7 +137,7 @@
       <text class="dm-arrow">›</text>
     </view>
     <view class="dm-row" bindtap="onRecycleBin">
-      <view class="dm-icon">回</view>
+      <view class="dm-icon tinted tone-9">回</view>
       <view class="dm-main">
         <text class="dm-title">回收站</text>
         <text class="dm-sub">查看、恢复或永久删除已删除记录</text>
@@ -145,7 +145,7 @@
       <text class="dm-arrow">›</text>
     </view>
     <view class="dm-row" bindtap="onStorageInfo">
-      <view class="dm-icon">存</view>
+      <view class="dm-icon tinted tone-7">存</view>
       <view class="dm-main">
         <text class="dm-title">本地文件占用</text>
         <text class="dm-sub">全部数据的存放位置与占用大小</text>

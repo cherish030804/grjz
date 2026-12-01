@@ -5,7 +5,7 @@
   </view>
 
   <view class="rb-list" wx:if="{{list.length > 0}}">
-    <view class="rb-item" wx:for="{{list}}" wx:key="id">
+    <view class="rb-item tone-list tone-{{index % 10 + 1}}" wx:for="{{list}}" wx:key="id">
       <view class="rb-top">
         <text class="rb-name">{{item.employeeName}}</text>
         <text class="rb-proj ellipsis">{{item.projectName}}</text>

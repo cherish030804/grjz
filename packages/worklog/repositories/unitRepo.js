@@ -126,7 +126,8 @@ function move(bookId, id, direction) {
 function usedByRecords(bookId, id) {
   const records = db.readColl(bookId, 'records')
   for (let i = 0; i < records.length; i++) {
-    if (records[i].unitId === id) return true
+    // 回收站记录不阻断删除，避免「回收站里还有旧记录就永远删不掉单位」。
+    if (!records[i].deletedAt && records[i].unitId === id) return true
   }
   return false
 }

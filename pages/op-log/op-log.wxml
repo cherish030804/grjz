@@ -1,7 +1,7 @@
 <scroll-view class="page op-page" scroll-y enhanced show-scrollbar="{{false}}">
   <view class="wrap">
     <!-- 版式与 packages/worklog/pages/op-log 完全一致：hero 卡 + 行式日志卡 -->
-    <view class="card hero">
+    <view class="card hero hero-ink">
       <view class="hero-title">操作日志</view>
       <view class="hero-sub">{{countText}} · 只保留最近 {{days}} 天</view>
       <view class="hero-note">账单与基础资料的新增、修改、删除、查询，以及导入导出、备份恢复等操作都会记录在这里。超过 {{days}} 天的日志会自动清除，只占少量本机空间。</view>

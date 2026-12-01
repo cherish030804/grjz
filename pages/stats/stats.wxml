@@ -25,11 +25,11 @@
     </view>
 
     <view class="summary-card card">
-      <view class="sum-col"><text class="sum-label">收入</text><text class="sum-value num income">{{sum.incomeText}}</text></view>
+      <view class="sum-col"><text class="sum-label">收入</text><text class="sum-value num is-income">{{sum.incomeText}}</text></view>
       <view class="sum-line"></view>
-      <view class="sum-col"><text class="sum-label">支出</text><text class="sum-value num">{{sum.expenseText}}</text></view>
+      <view class="sum-col"><text class="sum-label">支出</text><text class="sum-value num is-expense">{{sum.expenseText}}</text></view>
       <view class="sum-line"></view>
-      <view class="sum-col"><text class="sum-label">结余</text><text class="sum-value num">{{sum.balanceText}}</text></view>
+      <view class="sum-col"><text class="sum-label">结余</text><text class="sum-value num is-balance">{{sum.balanceText}}</text></view>
     </view>
     <view class="count-line">{{sum.count}} 笔账单 · {{accountLabel}}</view>
     <view wx:if="{{transferCount > 0}}" class="count-line">已排除 {{transferCount}} 笔账户间转账（它们只改变账户余额，不算收支）</view>
@@ -54,7 +54,7 @@
                 <text class="small">{{item.name}}</text>
                 <text class="small num {{item.isOver ? 'warn' : 'muted'}}">{{item.usedText}} / {{item.setText}}</text>
               </view>
-              <view class="bar budget-bar"><view class="bar-fill {{item.state === 'ok' ? '' : item.state}}" style="width: {{item.width}}%"></view></view>
+              <view class="bar budget-bar"><view class="bar-fill tone-{{item.tone}} {{item.state === 'ok' ? '' : item.state}}" style="width: {{item.width}}%"></view></view>
             </view>
           </view>
           <view wx:if="{{budget.items.length === 0}}" class="budget-none">按分类设预算后，这里会逐项显示用了多少。</view>
@@ -185,7 +185,7 @@
           <view class="trend-tip">{{trendTip}}</view>
           <view class="trend-chart">
             <view wx:for="{{trend}}" wx:key="date" class="trend-col" data-date="{{item.date}}" data-text="{{item.tip}}" bindtap="onTrendTap">
-              <view class="trend-track"><view class="trend-fill {{item.isToday ? 'is-today' : ''}}" style="height: {{item.height}}%"></view></view>
+              <view class="trend-track"><view class="trend-fill {{trendType === 'income' ? 'is-income' : ''}} {{item.isToday ? 'is-today' : ''}}" style="height: {{item.height}}%"></view></view>
               <text class="trend-label">{{item.showLabel ? item.label : ''}}</text>
             </view>
           </view>
@@ -202,7 +202,7 @@
               <text class="scope-group-title">{{group.label}}</text>
               <text class="small muted">{{group.countText}}</text>
             </view>
-            <view wx:if="{{group.items.length}}" class="tag-cloud">
+            <view wx:if="{{group.items.length}}" class="tag-cloud tag-{{group.key}}">
               <view wx:for="{{group.items}}" wx:for-item="tag" wx:key="id" class="tag-cell" data-id="{{tag.id}}" bindtap="goTag">
                 <text class="tag-name">#{{tag.name}}</text>
                 <text class="tag-meta num">{{tag.count}} 笔 · {{tag.amountText}}</text>
@@ -222,7 +222,7 @@
             <view class="pick-icon">{{item.icon}}</view>
             <view class="grow">
               <view class="row between"><text class="h3">{{item.name}}</text><text class="body num">支出 {{item.expenseText}}</text></view>
-              <view class="bar account-bar"><view class="bar-fill" style="width: {{item.width}}%"></view></view>
+              <view class="bar account-bar"><view class="bar-fill tone-{{item.tone}}" style="width: {{item.width}}%"></view></view>
             </view>
             <text class="legend-arrow">›</text>
           </view>

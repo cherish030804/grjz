@@ -250,42 +250,44 @@ function compute(bookId, options) {
   return result
 }
 
-/** 供明细跳转使用：返回该分组下的记录 */
+/** 供明细跳转使用：返回该分组下的记录。
+ *  分组键必须与 keyFnFor 完全一致：有 ID 用 ID，无 ID 用 'name:'+名称。
+ *  历史 / 导入数据常常只有名称没有 ID，若这里只按 ID 匹配，点开分组会得到空列表。 */
 function groupRecords(bookId, filters, dimension, key) {
   const records = query(bookId, filters)
+  const rawKey = key == null ? '' : String(key)
   if (dimension === 'workType') {
-    if (key === 'none') {
+    if (rawKey === 'none') {
       return records.filter(function (r) {
         return !r.workTypeId
       })
     }
     return records.filter(function (r) {
-      return r.workTypeId === key
+      return r.workTypeId === rawKey
     })
   }
   if (dimension === 'employee') {
     return records.filter(function (r) {
-      return r.employeeId === key
+      return (r.employeeId || ('name:' + r.employeeName)) === rawKey
     })
   }
   if (dimension === 'project') {
     return records.filter(function (r) {
-      return r.projectId === key
+      return (r.projectId || ('name:' + r.projectName)) === rawKey
     })
   }
   if (dimension === 'unit') {
     return records.filter(function (r) {
-      return r.unitId === key
+      return (r.unitId || ('name:' + r.unitName)) === rawKey
     })
   }
   if (dimension === 'date') {
     return records.filter(function (r) {
-      return r.workDate === key
+      return r.workDate === rawKey
     })
   }
   if (dimension === 'remark') {
-    const raw = String(key || '')
-    const text = raw.indexOf('remark:') === 0 ? raw.slice(7) : raw
+    const text = rawKey.indexOf('remark:') === 0 ? rawKey.slice(7) : rawKey
     return records.filter(function (r) {
       return (r.remark || '').trim() === text
     })

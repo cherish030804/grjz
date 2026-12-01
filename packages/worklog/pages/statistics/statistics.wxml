@@ -179,7 +179,7 @@
     <view class="group" wx:for="{{result.groups}}" wx:key="key" data-key="{{item.key}}" data-name="{{item.name}}" bindtap="onGroupTap">
       <view class="group-head">
         <view class="group-title-wrap">
-          <text class="group-rank {{index < 3 ? 'group-rank-top' : ''}}">{{index + 1}}</text>
+          <text class="group-rank {{index < 3 ? 'group-rank-top rank-' + (index + 1) : ''}}">{{index + 1}}</text>
           <text class="group-name">{{item.name}}</text>
         </view>
         <view class="group-side">
@@ -188,7 +188,7 @@
         </view>
       </view>
       <view class="group-bar" wx:if="{{item.showPct}}">
-        <view class="group-bar-in" style="width:{{item.barPct}}%"></view>
+        <view class="group-bar-in rank-{{index < 3 ? index + 1 : 4}}" style="width:{{item.barPct}}%"></view>
       </view>
       <view class="group-units">
         <view class="group-unit" wx:for="{{item.units}}" wx:for-item="u" wx:key="unitName">

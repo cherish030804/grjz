@@ -1,6 +1,6 @@
 <scroll-view class="page guide-page" scroll-y enhanced show-scrollbar="{{false}}">
   <view class="wrap">
-    <view class="guide-head">
+    <view class="guide-head head-mark">
       <text class="h1">使用说明</text>
       <text class="small muted">进阶功能的用法、修改与清理，按主题展开查看</text>
     </view>
@@ -15,7 +15,7 @@
 
     <view wx:for="{{sections}}" wx:key="key" class="guide-card card">
       <view class="guide-title-row" data-key="{{item.key}}" bindtap="toggle" aria-label="展开或收起{{item.title}}">
-        <text class="guide-glyph">{{item.icon}}</text>
+        <text class="guide-glyph tinted tone-{{index % 10 + 1}}">{{item.icon}}</text>
         <text class="guide-title grow">{{item.title}}</text>
         <text class="guide-caret">{{item.isOpen ? '▴ 收起' : '▾ 展开'}}</text>
       </view>

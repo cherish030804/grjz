@@ -165,10 +165,14 @@ const typeList = require(path.join(MP, 'repositories/workTypeRepo')).list(book.i
 const dayShift = typeList[0]
 const nightShift = typeList[1]
 
-add('2026-11-20', emps[0], projs[0], unitJian, '10', dayShift.id)
-add('2026-11-20', empB, projs[0], unitJian, '20', nightShift.id)
-add('2026-11-20', empC, projB, unitXiang, '3', null)
-add('2026-11-20', emps[0], projC, unitJian, '5', null, '清理现场')
+// 测试数据用「今天」，避免写死日期在跨月后落到统计页默认「本月」/记录页默认「近3个月」之外。
+const dateUtil = require(path.join(MP, 'utils/date'))
+const TEST_DAY = dateUtil.today()
+
+add(TEST_DAY, emps[0], projs[0], unitJian, '10', dayShift.id)
+add(TEST_DAY, empB, projs[0], unitJian, '20', nightShift.id)
+add(TEST_DAY, empC, projB, unitXiang, '3', null)
+add(TEST_DAY, emps[0], projC, unitJian, '5', null, '清理现场')
 
 console.log('\n## 统计页：多选筛选')
 const statCfg = loadPage('pages/statistics/statistics.js')
@@ -363,7 +367,7 @@ const empChip = chips.filter(function (c) { return c.key === 'employee' })[0]
 ok(empChip && empChip.value === '张三', '条件里写明员工姓名而不是「已选 1 项」', empChip && empChip.value)
 ok(stat.data.filterText.indexOf('员工：张三') >= 0, '一行说明文本可用于导出', stat.data.filterText)
 ok(stat.data.result.activeDays === 1, '综合数据给出覆盖天数', stat.data.result.activeDays)
-ok(stat.data.result.dataFrom === '2026-11-20' && stat.data.result.dataTo === '2026-11-20',
+ok(stat.data.result.dataFrom === TEST_DAY && stat.data.result.dataTo === TEST_DAY,
   '综合数据给出实际数据日期范围', stat.data.result.dataFrom + '~' + stat.data.result.dataTo)
 ok(stat.data.result.distinctUnits === 1, '综合数据给出单位种类数', stat.data.result.distinctUnits)
 
@@ -372,7 +376,8 @@ const recCfg = loadPage('pages/records/records.js')
 const rec = instantiate(recCfg)
 rec.onLoad()
 rec.onShow()
-ok(rec.data.total === 4, '记录页默认本月 4 条', rec.data.total)
+ok(rec.data.dateKey === 'last3m' && rec.data.dateLabel === '近3个月', '记录页默认近3个月', rec.data.dateKey)
+ok(rec.data.total === 4, '记录页默认近3个月 4 条', rec.data.total)
 
 rec.openSheet({ currentTarget: { dataset: { type: 'employee' } } })
 ok(rec.data.sheet.show === true && rec.data.sheet.items.length === 3, '记录页员工弹层列出 3 人')

@@ -1,6 +1,6 @@
 <scroll-view class="page health-page" scroll-y>
   <view class="wrap">
-    <view class="health-head">
+    <view class="health-head head-mark">
       <text class="h1">数据健康</text>
       <text class="small muted">全部只读 · 不联网 · 不上传（修复与清理需你确认）</text>
     </view>

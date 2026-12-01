@@ -136,8 +136,8 @@
 .unit-card {
   flex: 1;
   min-width: 200rpx;
-  background: linear-gradient(158deg, var(--bg) 0%, var(--surface) 100%);
-  border: 1rpx solid var(--line-soft);
+  background: var(--tone-soft);
+  border: 1rpx solid transparent;
   border-radius: var(--r-lg);
   padding: 24rpx;
   box-shadow: var(--shadow-sm);
@@ -152,7 +152,7 @@
   font-size: 48rpx;
   font-weight: 700;
   letter-spacing: -1rpx;
-  color: var(--accent-deep);
+  color: var(--tone-deep);
   line-height: 1.1;
 }
 
@@ -199,14 +199,14 @@
 .quick-item {
   flex: 1;
   height: 84rpx;
-  background: var(--bg);
+  background: var(--tone-soft);
   border-radius: 18rpx;
   display: flex;
   align-items: center;
   justify-content: center;
   font-size: 26rpx;
-  color: var(--muted);
-  border: 1rpx solid #edf1f3;
+  color: var(--tone-deep);
+  border: 1rpx solid transparent;
 }
 
 .rec-row {

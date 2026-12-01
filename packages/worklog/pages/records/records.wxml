@@ -21,6 +21,7 @@
   <view class="filter-panel" wx:if="{{showFilter}}">
     <view class="filter-label">日期范围</view>
     <view class="chips">
+      <view class="chip {{dateKey === 'last3m' ? 'chip-active' : ''}}" data-key="last3m" bindtap="onDateChip">近3个月</view>
       <view class="chip {{dateKey === 'today' ? 'chip-active' : ''}}" data-key="today" bindtap="onDateChip">今天</view>
       <view class="chip {{dateKey === 'week' ? 'chip-active' : ''}}" data-key="week" bindtap="onDateChip">本周</view>
       <view class="chip {{dateKey === 'month' ? 'chip-active' : ''}}" data-key="month" bindtap="onDateChip">本月</view>

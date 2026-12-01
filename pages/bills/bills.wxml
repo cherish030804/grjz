@@ -13,20 +13,20 @@
     </view>
     <view class="active-line ellipsis" wx:if="{{activeSummary}}">{{activeSummary}}</view>
 
-    <view class="summary-card card">
+    <view class="summary-card card hero-ink">
       <view class="sum-col">
         <text class="sum-label">收入</text>
-        <text class="sum-value num income">{{summary.incomeText}}</text>
+        <text class="sum-value num is-income">{{summary.incomeText}}</text>
       </view>
       <view class="sum-line"></view>
       <view class="sum-col">
         <text class="sum-label">支出</text>
-        <text class="sum-value num">{{summary.expenseText}}</text>
+        <text class="sum-value num is-expense">{{summary.expenseText}}</text>
       </view>
       <view class="sum-line"></view>
       <view class="sum-col">
         <text class="sum-label">结余</text>
-        <text class="sum-value num">{{summary.balanceText}}</text>
+        <text class="sum-value num is-balance">{{summary.balanceText}}</text>
       </view>
     </view>
     <view class="count-line"><text class="count-scope ellipsis">{{summary.count}} 笔 · {{scopeText}}</text><text class="nowrap">左滑：详情 / 编辑 / 删除</text></view>
@@ -70,7 +70,7 @@
           <view class="bill-row" style="transform: translateX({{bill.offset || 0}}rpx)"
                 data-id="{{bill.id}}" data-gi="{{gi}}" data-bi="{{bi}}" data-offset="{{bill.offset || 0}}"
                 bindtouchstart="onTouchStart" bindtouchmove="onTouchMove" bindtouchend="onTouchEnd" bindtap="onBillTap">
-            <view class="bill-icon">{{bill.icon}}</view>
+            <view class="bill-icon tinted tone-{{bill.tone || 1}}">{{bill.icon}}</view>
             <view class="bill-main grow">
               <view class="row between">
                 <text class="bill-cat">{{bill.categoryName}}</text>
@@ -194,7 +194,7 @@
         <text class="search-clear" wx:if="{{noteKeyword}}" bindtap="clearNoteKeyword">×</text>
       </view>
     </scroll-view>
-    <view class="sheet-foot"><button class="btn-secondary" bindtap="clearFilters">重置全部筛选（回到本月）</button></view>
+    <view class="sheet-foot"><button class="btn-secondary" bindtap="clearFilters">重置全部筛选（回到近 3 个月）</button></view>
   </view>
 
   <!-- 就地编辑：不跳首页，独立表单，改完只动这一笔 -->
@@ -303,7 +303,7 @@
     </view>
     <scroll-view class="sheet-body" scroll-y>
       <view class="detail-hero">
-        <view class="detail-icon">{{detail.icon}}</view>
+        <view class="detail-icon tinted tone-1">{{detail.icon}}</view>
         <view class="grow">
           <text class="detail-cat">{{detail.categoryName}}</text>
           <text class="detail-hero-sub">{{detail.kindText}}<text wx:if="{{detail.isTransfer}}"> · 不计收支</text></text>

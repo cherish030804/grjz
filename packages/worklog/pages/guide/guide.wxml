@@ -1,6 +1,6 @@
 <scroll-view class="page" scroll-y enhanced show-scrollbar="{{false}}">
   <view class="wrap">
-    <view class="guide-head">
+    <view class="guide-head head-mark">
       <text class="h2">工量本 · 使用说明</text>
       <text class="t-secondary">账本、员工、项目、记录与导入导出的用法和注意事项，按主题展开</text>
     </view>
@@ -15,7 +15,7 @@
 
     <view wx:for="{{sections}}" wx:key="key" class="card guide-card">
       <view class="guide-title-row" data-key="{{item.key}}" bindtap="toggle">
-        <view class="guide-glyph">{{item.icon}}</view>
+        <view class="guide-glyph tinted tone-{{index % 10 + 1}}">{{item.icon}}</view>
         <text class="guide-title grow">{{item.title}}</text>
         <text class="guide-caret">{{item.isOpen ? '▴ 收起' : '▾ 展开'}}</text>
       </view>

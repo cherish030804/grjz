@@ -1,6 +1,6 @@
 <scroll-view class="page transfer-page" scroll-y style="padding-bottom:{{keyboardHeight}}px">
   <view class="wrap">
-    <view class="rules-head">
+    <view class="rules-head head-mark">
       <view class="page-head-row">
         <text class="h1">账户间转账</text>
         <note title="转账在账本里怎么记">
@@ -17,7 +17,7 @@
       <view class="section-head"><text class="section-title">账户余额</text><text class="caption">{{accountCount}} 个账户</text></view>
       <view class="card">
         <view wx:for="{{accounts}}" wx:key="id" class="balance-row">
-          <view class="line-icon">{{item.icon}}</view>
+          <view class="line-icon tinted tone-{{index % 10 + 1}}">{{item.icon}}</view>
           <text class="grow body">{{item.name}}</text>
           <text class="body num">¥{{item.balanceText}}</text>
         </view>

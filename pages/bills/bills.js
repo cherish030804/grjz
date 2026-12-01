@@ -7,6 +7,7 @@ const BE = require('../../utils/bill-edit');
 const BT = require('../../utils/bill-time');
 const M = require('../../utils/app-modes');
 const LOG = require('../../utils/op-log');
+const P = require('../../utils/palette');
 
 // 分类与标签都分「支出 / 收入」两套，全站统一用 store.scopeOf 判定归属：
 // 同名跨套按 id 区分、不按名字合并；每一套独立分组、独立多选、独立「不限」。
@@ -24,6 +25,7 @@ const SOURCE_TEXT = {
   template: '常用模板',
 };
 const QUICK_RANGES = [
+  { key: 'last3m', label: '近 3 个月' },
   { key: 'week', label: '近 7 天' },
   { key: 'month', label: '本月' },
   { key: 'last30', label: '近 30 天' },
@@ -31,11 +33,20 @@ const QUICK_RANGES = [
   { key: 'year', label: '今年' },
 ];
 
+// 默认时间：滚动近 3 个月（今天往前推 3 个月的同一天 → 今天），与导出口径一致。
+// 页面加载、切账号、重置、载入示例都回到这里，保证「上月记录」默认可见。
+function defaultRange() {
+  return {
+    customStart: F.formatDate(F.addMonths(F.today(), -3)),
+    customEnd: F.today(),
+  };
+}
+
 Page(KB.withKeyboard({
   data: {
     month: '', monthLabel: '', navLabel: '',
-    // 时间：按月（默认本月） / 自定义区间
-    mode: 'month', customStart: '', customEnd: '', rangeLabel: '', scopeText: '',
+    // 时间：默认滚动近 3 个月（custom 区间）；按月 / 自定义区间可切换
+    mode: 'custom', customStart: '', customEnd: '', rangeLabel: '', scopeText: '',
     quickRanges: QUICK_RANGES,
     // 统一筛选弹层
     filterSheet: false, activeCount: 0, activeSummary: '',
@@ -65,7 +76,8 @@ Page(KB.withKeyboard({
     const today = F.today();
     this.setData({
       month: F.thisMonth(),
-      customStart: F.formatDate(F.startOfMonth(new Date())),
+      mode: 'custom',
+      customStart: defaultRange().customStart,
       customEnd: today,
     });
     this.refresh();
@@ -83,9 +95,9 @@ Page(KB.withKeyboard({
   onAccountSwitch() {
     this._offsets = {};
     this.setData({
-      mode: 'month', month: F.thisMonth(),
-      customStart: F.formatDate(F.startOfMonth(new Date())),
-      customEnd: F.today(),
+      mode: 'custom', month: F.thisMonth(),
+      customStart: defaultRange().customStart,
+      customEnd: defaultRange().customEnd,
       accountId: '', accountLabel: '全部账户',
       categoryIds: [], tagIds: [], typeFilter: '', noteKeyword: '',
       tagPanelOpen: false, filterSheet: false, activeCount: 0, activeSummary: '',
@@ -119,6 +131,8 @@ Page(KB.withKeyboard({
     const r = this.range();
     // 标签选项与记账页一致：最近用过的排前面
     const cats = S.getCategories(), tags = S.getTagsOrdered(), accounts = S.getAccounts();
+    const toneMap = {};
+    P.withTones(cats).forEach(function (c) { toneMap[c.id] = c.tone; });
     const allBills = S.getBills();
     const decorated = A.decorate(allBills, cats, tags, accounts);
     // base = 除「标签」以外的全部筛选结果。标签收支面板基于它统计，
@@ -143,7 +157,9 @@ Page(KB.withKeyboard({
     const offsets = this._offsets || {};
     const groups = A.groupByDay(filtered).map(function (g) {
       return Object.assign({}, g, {
-        items: g.items.map(function (b) { return Object.assign({}, b, { offset: offsets[b.id] || 0 }); }),
+        items: g.items.map(function (b) {
+          return Object.assign({}, b, { offset: offsets[b.id] || 0, tone: toneMap[b.category_id] || 1 });
+        }),
       });
     });
     const balances = A.accountBalances(accounts, allBills);
@@ -183,14 +199,18 @@ Page(KB.withKeyboard({
       return Object.keys(hit).length;
     };
 
+    // 默认就是近 3 个月，此时不算「自定义」生效条件，避免一进页面就带筛选角标。
+    const def = defaultRange();
+    const isDefaultCustom = d.mode === 'custom' && d.customStart === def.customStart && d.customEnd === def.customEnd;
+
     const extras = [];
-    if (d.mode === 'custom') extras.push('自定义 ' + r.short);
+    if (d.mode === 'custom' && !isDefaultCustom) extras.push('自定义 ' + r.short);
     if (account) extras.push(account.name);
     scopeParts(d.categoryIds, cats, '分类', '/').forEach(function (p) { extras.push(p); });
     scopeParts(d.tagIds, tags, '标签', ' ').forEach(function (p) { extras.push(p); });
     if (typeText) extras.push(typeText);
     if (d.noteKeyword) extras.push('备注“' + d.noteKeyword + '”');
-    const activeCount = (d.mode === 'custom' ? 1 : 0) + (account ? 1 : 0)
+    const activeCount = ((d.mode === 'custom' && !isDefaultCustom) ? 1 : 0) + (account ? 1 : 0)
       + scopeCount(d.categoryIds, cats) + scopeCount(d.tagIds, tags)
       + (d.typeFilter ? 1 : 0) + (d.noteKeyword ? 1 : 0);
 
@@ -200,7 +220,7 @@ Page(KB.withKeyboard({
 
     this.setData({
       monthLabel: monthLabel,
-      navLabel: d.mode === 'custom' ? r.short : monthLabel,
+      navLabel: isDefaultCustom ? '近 3 个月' : (d.mode === 'custom' ? r.short : monthLabel),
       rangeLabel: r.label,
       scopeText: r.short,
       activeSummary: extras.join(' · '),
@@ -388,11 +408,12 @@ Page(KB.withKeyboard({
   onKeyword(e) { this.onNoteKeyword(e); },
   clearKeyword() { this.clearNoteKeyword(); },
 
-  // 重置：回到默认本月，并清空全部条件
+  // 重置：回到默认近 3 个月，并清空全部条件
   clearFilters() {
+    const def = defaultRange();
     this.setData({
-      noteKeyword: '', accountId: '', month: F.thisMonth(), mode: 'month',
-      customStart: F.formatDate(F.startOfMonth(new Date())), customEnd: F.today(),
+      noteKeyword: '', accountId: '', month: F.thisMonth(), mode: 'custom',
+      customStart: def.customStart, customEnd: def.customEnd,
       categoryIds: [], tagIds: [], typeFilter: '', filterSheet: false,
     });
     this._offsets = {};
@@ -672,9 +693,10 @@ Page(KB.withKeyboard({
     const out = S.applySeed(DEMO.buildDemo());
     if (!out || !out.ok) { wx.showToast({ title: (out && out.message) || '载入失败，请重试', icon: 'none' }); return; }
     this._offsets = {};
+    const def = defaultRange();
     this.setData({
-      month: F.thisMonth(), mode: 'month', noteKeyword: '', accountId: '',
-      categoryIds: [], tagIds: [], typeFilter: '',
+      month: F.thisMonth(), mode: 'custom', customStart: def.customStart, customEnd: def.customEnd,
+      noteKeyword: '', accountId: '', categoryIds: [], tagIds: [], typeFilter: '',
     });
     this.refresh();
     wx.showToast({ title: '示例账本已载入', icon: 'none' });
@@ -684,6 +706,7 @@ Page(KB.withKeyboard({
 
 function quickStart(key) {
   const today = F.today();
+  if (key === 'last3m') return F.formatDate(F.addMonths(today, -3));
   if (key === 'week') return F.formatDate(F.addDays(new Date(), -6));
   if (key === 'month') return F.formatDate(F.startOfMonth(new Date()));
   if (key === 'last30') return F.formatDate(F.addDays(new Date(), -29));

@@ -593,6 +593,19 @@ function uniqueBookName(name) {
 }
 
 /**
+ * 新账本不能继承旧账本的实体引用：defaultUnitId / defaultWorkTypeId 指向的是
+ * 原账本的 unit / workType id，新账本里并不存在这些实体，直接带过去会让
+ * 「默认单位 / 默认标签」静默失效（record-form 里 indexOf 恒为 -1）。
+ * 这里只保留与实体无关的标量设置（小数位、是否允许小数、默认日期）。
+ */
+function newBookSettings(settings) {
+  const s = Object.assign({}, settings || {})
+  delete s.defaultUnitId
+  delete s.defaultWorkTypeId
+  return s
+}
+
+/**
  * 按表格数据新建一个账本并写入，当前账本一条都不动。
  * analysis 必须是 mode='newBook' 的分析结果：基础资料 id 为空，由 commit 在新账本里重建。
  *
@@ -613,7 +626,7 @@ function commitToNewBook(analysis, opts) {
   const book = db.createBook({
     name: uniqueBookName(o.name),
     description: '从 Excel「' + (o.fileName || '未命名文件') + '」导入',
-    settings: o.settings || null
+    settings: newBookSettings(o.settings)
   })
 
   try {

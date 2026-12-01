@@ -20,7 +20,7 @@
 .portal-mark { display: flex; flex-direction: row; margin-right: 16rpx; }
 .mark-dot { width: 16rpx; height: 16rpx; border-radius: 8rpx; margin-right: 6rpx; }
 .mark-dot.accent { background: var(--accent); box-shadow: 0 0 16rpx rgba(231, 238, 242, 0.35); }
-.mark-dot.steel { background: #8fb0c2; }
+.mark-dot.steel { background: var(--chart-7); }
 .portal-kicker { font-size: 24rpx; letter-spacing: 3rpx; color: rgba(244, 247, 249, 0.62); }
 .portal-mine {
   margin-left: auto; padding: 10rpx 24rpx; border-radius: var(--r-pill);
@@ -63,8 +63,8 @@
   font-size: 54rpx; font-weight: 600; line-height: 1; margin-right: 28rpx;
   box-shadow: 0 8rpx 20rpx rgba(47, 72, 88, 0.10);
 }
-.ledger-glyph { background: linear-gradient(145deg, #edf3f6, #d9e6ed); color: var(--accent-deep); }
-.worklog-glyph { background: linear-gradient(145deg, #d9e5ec, #c5d5df); color: var(--steel); }
+.ledger-glyph { background: linear-gradient(145deg, #5ca0a6, #2f6d78); color: #ffffff; }
+.worklog-glyph { background: linear-gradient(145deg, #7bb3cf, #39769a); color: #ffffff; }
 
 .portal-body { display: flex; flex-direction: column; min-width: 0; }
 .portal-name-row { display: flex; flex-direction: row; align-items: center; }

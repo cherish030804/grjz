@@ -1,6 +1,6 @@
 <scroll-view class="page ocr-page" scroll-y enhanced show-scrollbar="{{false}}" style="padding-bottom:{{keyboardHeight}}px">
   <view class="wrap">
-    <view class="ocr-head">
+    <view class="ocr-head head-mark">
       <text class="h1">截图识别</text>
       <text class="small muted">把支付截图里的金额、商户和时间带进记账表单</text>
     </view>
@@ -76,7 +76,7 @@
       <view class="section-head"><text class="section-title">最近识别的账单</text><text class="small muted">点开可修改</text></view>
       <view class="card list-card">
         <view wx:for="{{history}}" wx:key="id" class="line-item" data-id="{{item.id}}" bindtap="editHistory">
-          <view class="line-icon">{{item.icon}}</view>
+          <view class="line-icon tinted tone-{{index % 10 + 1}}">{{item.icon}}</view>
           <view class="grow">
             <view class="row between"><text class="h3 ellipsis">{{item.note || item.categoryName}}</text><text class="body num">{{item.amountText}}</text></view>
             <view class="small muted">{{item.date}} · 截图识别</view>

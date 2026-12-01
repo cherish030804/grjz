@@ -104,7 +104,9 @@ function setStatus(bookId, id, status) {
 function usedByRecords(bookId, id) {
   const records = db.readColl(bookId, 'records')
   for (let i = 0; i < records.length; i++) {
-    if (records[i].employeeId === id) return true
+    // 回收站里的记录不阻断删除：与 countRecords 口径一致（都排除软删除），
+    // 否则列表显示 0 条记录、删除却提示「已有工作记录」，用户无法理解。
+    if (!records[i].deletedAt && records[i].employeeId === id) return true
   }
   return false
 }
