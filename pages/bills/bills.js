@@ -31,6 +31,7 @@ const QUICK_RANGES = [
   { key: 'last30', label: '近 30 天' },
   { key: 'last90', label: '近 90 天' },
   { key: 'year', label: '今年' },
+  { key: 'all', label: '全部记录' },
 ];
 
 // 默认时间：滚动近 3 个月（今天往前推 3 个月的同一天 → 今天），与导出口径一致。
@@ -110,6 +111,10 @@ Page(KB.withKeyboard({
   // 当前生效的时间范围。自定义区间若起止倒置会自动纠正。
   range() {
     const d = this.data;
+    // 全部记录：空起止让 filterBills 跳过日期判断，未来日期的账单也不会被漏掉。
+    if (d.mode === 'all') {
+      return { start: '', end: '', label: '全部记录', short: '全部记录' };
+    }
     if (d.mode === 'month') {
       const start = d.month + '-01';
       const end = F.formatDate(F.endOfMonth(start));
@@ -215,12 +220,15 @@ Page(KB.withKeyboard({
       + (d.typeFilter ? 1 : 0) + (d.noteKeyword ? 1 : 0);
 
     const quickRanges = QUICK_RANGES.map(function (q) {
-      return Object.assign({}, q, { active: d.mode === 'custom' && d.customStart === quickStart(q.key) && d.customEnd === F.today() });
+      const active = d.mode === 'all'
+        ? q.key === 'all'
+        : (d.mode === 'custom' && d.customStart === quickStart(q.key) && d.customEnd === F.today());
+      return Object.assign({}, q, { active: active });
     });
 
     this.setData({
       monthLabel: monthLabel,
-      navLabel: isDefaultCustom ? '近 3 个月' : (d.mode === 'custom' ? r.short : monthLabel),
+      navLabel: d.mode === 'all' ? '全部记录' : (isDefaultCustom ? '近 3 个月' : (d.mode === 'custom' ? r.short : monthLabel)),
       rangeLabel: r.label,
       scopeText: r.short,
       activeSummary: extras.join(' · '),
@@ -298,7 +306,12 @@ Page(KB.withKeyboard({
   },
   applyQuickRange(e) {
     const key = e.currentTarget.dataset.key;
-    this.setData({ mode: 'custom', customStart: quickStart(key), customEnd: F.today() });
+    if (key === 'all') {
+      // 「全部记录」是独立时间模式，不用极早日期模拟：空起止才算真正不限时间。
+      this.setData({ mode: 'all' });
+    } else {
+      this.setData({ mode: 'custom', customStart: quickStart(key), customEnd: F.today() });
+    }
     this._offsets = {};
     this.refresh();
   },

@@ -116,6 +116,7 @@
       <view class="segment">
         <view class="segment-item {{mode === 'month' ? 'is-on' : ''}}" data-mode="month" bindtap="switchTimeMode">按月</view>
         <view class="segment-item {{mode === 'custom' ? 'is-on' : ''}}" data-mode="custom" bindtap="switchTimeMode">自定义区间</view>
+        <view class="segment-item {{mode === 'all' ? 'is-on' : ''}}" data-mode="all" bindtap="switchTimeMode">全部</view>
       </view>
 
       <block wx:if="{{mode === 'month'}}">
@@ -132,7 +133,7 @@
         </view>
       </block>
       <block wx:else>
-        <view class="custom-row">
+        <view class="custom-row" wx:if="{{mode === 'custom'}}">
           <picker mode="date" value="{{customStart}}" bindchange="onStartChange"><view class="custom-pick num">{{customStart}}</view></picker>
           <text class="custom-tilde">至</text>
           <picker mode="date" value="{{customEnd}}" bindchange="onEndChange"><view class="custom-pick num">{{customEnd}}</view></picker>

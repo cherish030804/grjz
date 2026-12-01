@@ -484,6 +484,18 @@ step('bills unified sheet defaults + category/note/account', () => {
   p.applyQuickRange.call(p, evt({ key: 'last3m' }));
   if (p.data.summary.count !== total) throw new Error('last3m quick did not restore default total');
 
+  // 全部记录：独立时间模式，不设起止，笔数等于账本全部（转账配对不计），不算时间筛选角标
+  p.applyQuickRange.call(p, evt({ key: 'all' }));
+  if (p.data.mode !== 'all') throw new Error('all quick did not set mode');
+  if (p.data.summary.count !== AN.summary(S.getBills()).count) throw new Error('all quick did not show every bill');
+  if (p.data.navLabel !== '全部记录' || p.data.rangeLabel !== '全部记录') throw new Error('all quick label wrong');
+  if (p.data.activeCount !== 0 || p.data.activeSummary) throw new Error('all quick should not count as a filter');
+  if (!p.data.quickRanges.some((q) => q.key === 'all' && q.active)) throw new Error('all chip not highlighted');
+  p.switchTimeMode.call(p, evt({ mode: 'all' }));
+  if (p.data.mode !== 'all' || p.data.summary.count !== AN.summary(S.getBills()).count) throw new Error('all segment did not work');
+  p.applyQuickRange.call(p, evt({ key: 'last3m' }));
+  if (p.data.mode !== 'custom' || p.data.summary.count !== total) throw new Error('could not leave all view');
+
   // 分类多选：同一个支出分组里选两个，命中任一；两组分开后仍只算一项生效条件
   const expenseCats = groupOf(p.data.categoryGroups, 'expense').options;
   const c1 = expenseCats[0].id, c2 = expenseCats[1].id;
