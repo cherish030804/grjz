@@ -259,7 +259,7 @@ Page({
   doRestore(backup, format) {
     ui.loading('正在恢复')
     try {
-      autoBackup.snapshotBefore('restore')
+      autoBackup.snapshotBefore('restore', true)
       const result = backupService.restoreBackup(backup, { mode: 'newBook', skipDuplicates: true })
       LOG.add(LOG.KEY_WORKLOG, '从备份恢复',
         (format === 'json' ? 'JSON' : 'Excel') + ' · ' + result.books + ' 个账本、' + result.records + ' 条记录')

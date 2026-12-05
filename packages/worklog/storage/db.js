@@ -190,12 +190,20 @@ function loadBooks() {
 
 function saveBooks() {
   const dv = (cache.versions.books || 0) + 1
-  fsu.writeJSONSafe(paths.books, {
-    schemaVersion: schema.SCHEMA_VERSION,
-    dataVersion: dv,
-    updatedAt: Date.now(),
-    items: cache.books
-  })
+  try {
+    fsu.writeJSONSafe(paths.books, {
+      schemaVersion: schema.SCHEMA_VERSION,
+      dataVersion: dv,
+      updatedAt: Date.now(),
+      items: cache.books
+    })
+  } catch (e) {
+    // 与 saveColl 同理：cache.books 就是被调用方改过的那份数组，
+    // 写失败时必须丢弃缓存，避免页面读到没落盘的账本列表。
+    cache.books = null
+    delete cache.versions.books
+    throw e
+  }
   cache.versions.books = dv
 
   // 同步 manifest 中的账本目录清单
@@ -494,12 +502,23 @@ function saveColl(bookId, name, items) {
   const vk = 'c:' + key
   const dv = (cache.versions[vk] || 0) + 1
 
-  fsu.writeJSONSafe(paths.bookFile(bookId, fileName), {
-    schemaVersion: schema.SCHEMA_VERSION,
-    dataVersion: dv,
-    updatedAt: Date.now(),
-    items: items
-  })
+  try {
+    fsu.writeJSONSafe(paths.bookFile(bookId, fileName), {
+      schemaVersion: schema.SCHEMA_VERSION,
+      dataVersion: dv,
+      updatedAt: Date.now(),
+      items: items
+    })
+  } catch (e) {
+    // 写失败时丢弃这份集合的内存缓存。
+    // 调用方（repositories）都是先对 readColl 返回的数组 push / 就地改字段，
+    // 再交给这里落盘；数组元素与缓存是同一批对象引用，写入失败后内存里已经是「改过」的状态。
+    // 不丢弃的话，页面重新读到的就是一份磁盘上并不存在的假数据（本次看起来成功，
+    // 下次启动却消失）。丢弃后下次读取会重新从磁盘加载，恢复成真实状态。
+    delete cache.colls[key]
+    delete cache.versions[vk]
+    throw e
+  }
 
   cache.versions[vk] = dv
   cache.colls[key] = items

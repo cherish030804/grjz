@@ -822,7 +822,10 @@ function entityDetail(noun, x) {
 }
 
 function upsert(listKey, item, defaults) {
-  const list = read(listKey, []) || [];
+  // 先复制一份再改：某些宿主的 getStorageSync 返回的是存储内的数组引用，
+  // 直接 push 后若 write 失败，内存里已经是「加了这一条」的状态，
+  // 页面会看到一条磁盘上并不存在的记录（下次启动消失）。
+  const list = (read(listKey, []) || []).slice();
   const noun = ENTITY_NOUN[listKey];
   if (item.id) {
     let found = false;
@@ -946,7 +949,8 @@ function getBudget(month) {
 // 且未显式传 extra 的调用不会把已有开关抹掉。
 function setBudget(month, total, categoryBudgets, extra) {
   checkpointUndo('调整预算');
-  const list = getBudgets();
+  // 同 upsert：先复制再改，写失败时不让内存里留下「已改预算」的假象。
+  const list = getBudgets().slice()
   const idx = list.findIndex(function (b) { return b.month === month; });
   const old = idx >= 0 ? list[idx] : null;
   const carry = extra && Object.prototype.hasOwnProperty.call(extra, 'carry_over')
@@ -1036,7 +1040,14 @@ function resetAll() {
   Object.keys(K).forEach(function (k) { if (hasWx()) { try { wx.removeStorageSync(K[k]); } catch (e) {} } });
   init();
   // 清空已经发生，无法回到旧数据；只有「连初始账本都没写回去」才算失败（此时可撤销）。
-  if (!read(K.meta, null)) return writeFailed();
+  // 注意这里不能复用 writeFailed()：那句文案是「数据未改动」，而此处数据其实已被清空，
+  // 照搬会把用户带进错误判断（以为什么都没发生，从而不去恢复备份）。
+  if (!read(K.meta, null)) {
+    return {
+      ok: false, error: 'WRITE_FAILED',
+      message: '数据已清空，但初始账本未能写回本机；请先清理存储空间后重新打开小程序，或从备份恢复',
+    };
+  }
   // 清空本身已完成、无法回滚数据；但撤销日志是否落盘必须如实回报，
   // 不能再让 UI 承诺「可以在撤销上一步退回」而实际没有撤销记录。
   const undoOk = write(K.undo, [Object.assign({ id: uid('undo'), ts: F.formatStamp(new Date()) }, entry)]);

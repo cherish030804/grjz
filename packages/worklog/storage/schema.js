@@ -1,6 +1,10 @@
 const SCHEMA_VERSION = 1
 const BACKUP_VERSION = 1
-const APP_VERSION = '1.4.0'
+// 版本号唯一来源是 utils/version.js（README 明确要求打标签、上传版本号、文档台账与它一致）。
+// 这里原先硬编码 '1.4.0'，发布 1.4.2 / 1.4.3 后没跟着改，导致备份文件与 manifest 里的
+// appVersion 一直记成 1.4.0，排查问题时对不上实际版本。改为直接引用唯一来源，杜绝再次漂移。
+const { VERSION } = require('../../../utils/version')
+const APP_VERSION = VERSION
 const APP_NAME = '工量本'
 
 const PRESET_UNITS = [

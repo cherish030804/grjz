@@ -24,10 +24,18 @@ function runDailyIfNeeded() {
   }
 }
 
-/** 危险操作前的静默快照 */
-function snapshotBefore(reason) {
-  const settings = db.getSettings()
-  if (settings.autoBackupEnabled === false) return null
+/**
+ * 危险操作前的静默快照。
+ *
+ * force 为 true 时忽略「自动备份」开关：恢复备份是唯一一个「一步就能把整本账换掉」的操作，
+ * 用户关掉自动备份（多半只是不想天天占空间）并不等于允许恢复失败后没有退路。
+ * 其他危险操作（删账本等）仍尊重开关，避免把用户的存储偏好架空。
+ */
+function snapshotBefore(reason, force) {
+  if (!force) {
+    const settings = db.getSettings()
+    if (settings.autoBackupEnabled === false) return null
+  }
   try {
     return backupService.createSnapshot('before-' + reason)
   } catch (e) {

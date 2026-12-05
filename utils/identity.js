@@ -270,7 +270,7 @@ function updateProfile(patch) {
   if (patch && patch.avatarUrl) p.avatarUrl = persistAvatar(patch.avatarUrl, p.id);
   p.last_active_at = now();
   if (!writeState(st)) return { ok: false, error: 'STATE_FAILED' };
-  LOG.add(LOG.KEY_LEDGER, '新建账本', p.nickName)
+  LOG.add(LOG.KEY_LEDGER, '修改账本资料', p.nickName)
   return { ok: true, profile: p };
 }
 
