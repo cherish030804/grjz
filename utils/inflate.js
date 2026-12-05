@@ -36,19 +36,26 @@ function buildHuff(lengths) {
   return { counts: counts, symbols: symbols };
 }
 
+// 解压输出的硬上限。MAX_ROWS（2 万行 × 40 列）实际只需要几 MB，
+// 留 64MB 足够覆盖真实大表，同时挡住 zip bomb：几十 KB 的压缩包可以膨胀到几百 MB，
+// 小程序在解压阶段就直接 OOM 闪退，用户只会看到「选完文件小程序就没了」。
+const MAX_OUT = 64 * 1024 * 1024;
+
 function inflateRaw(input) {
   const src = toBytes(input);
   let pos = 0;
   let bitbuf = 0;
   let bitcnt = 0;
 
-  let out = new Uint8Array(Math.max(4096, src.length * 3));
+  let out = new Uint8Array(Math.min(MAX_OUT, Math.max(4096, src.length * 3)));
   let outLen = 0;
 
   function ensure(n) {
     if (outLen + n <= out.length) return;
+    if (outLen + n > MAX_OUT) throw new Error('表格体积超出可处理范围，请拆分后再导入');
     let cap = out.length;
     while (cap < outLen + n) cap *= 2;
+    if (cap > MAX_OUT) cap = MAX_OUT;
     const next = new Uint8Array(cap);
     next.set(out.subarray(0, outLen));
     out = next;

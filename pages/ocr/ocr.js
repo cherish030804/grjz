@@ -69,6 +69,31 @@ Page(KB.withKeyboard({
     const endpoint = this.data.endpoint;
     const path = this.data.savedPath || this.data.imagePath;
     if (!endpoint || !path) { wx.showToast({ title: '先选一张截图', icon: 'none' }); return; }
+
+    // 上传的是**完整账单截图**，可能含商户名、卡号后四位、姓名、地址。
+    // 这一步必须让用户明确知道「会外传到你填的那个地址」——
+    // 本项目的隐私指引只申报了本地处理的四类信息，未包含向第三方接口上传。
+    // 同一页面内对同一接口只确认一次，避免连续识别时反复弹窗。
+    if (this._ocrConsentFor === endpoint) {
+      this.uploadOcr(endpoint, path);
+      return;
+    }
+    wx.showModal({
+      title: '截图将上传到第三方接口',
+      content: '本次会把这张账单截图上传到你填写的接口：' + endpoint + '。截图可能包含商户、金额等信息，请确认该地址可信。',
+      confirmText: '同意上传',
+      cancelText: '取消',
+      success(res) {
+        if (!res.confirm) return;
+        that._ocrConsentFor = endpoint;
+        that.uploadOcr(endpoint, path);
+      },
+    });
+  },
+
+  // 用户同意后才走到这里：读图 → base64 → POST
+  uploadOcr(endpoint, path) {
+    const that = this;
     let base64 = '';
     try { base64 = wx.getFileSystemManager().readFileSync(path, 'base64'); }
     catch (e) { wx.showToast({ title: '读不到这张图', icon: 'none' }); return; }

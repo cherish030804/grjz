@@ -426,6 +426,54 @@ try {
 }
 ok(mergeMultiBlocked, '多账本备份拒绝合并恢复')
 
+/* 恢复写盘失败必须回滚：五个集合是五次独立写盘，没有真正的多文件事务 */
+const origSaveColl = db.saveColl
+
+function failOnThirdSave() {
+  let n = 0
+  db.saveColl = function () {
+    n += 1
+    if (n === 3) throw new Error('模拟写盘失败')
+    return origSaveColl.apply(db, arguments)
+  }
+}
+
+// merge：半套数据不能留在用户现有账本里
+const mergeUnitsBefore = db.readColl(book.id, 'units').length
+const mergeRecordsBefore = db.readColl(book.id, 'records').length
+let mergeErr = null
+failOnThirdSave()
+try {
+  backupService.restoreBackup(JSON.parse(JSON.stringify(singleBackup)), {
+    mode: 'merge',
+    targetBookId: book.id,
+    skipDuplicates: false
+  })
+} catch (e) {
+  mergeErr = e
+} finally {
+  db.saveColl = origSaveColl
+}
+ok(!!mergeErr, '写盘失败时恢复应当报错')
+ok(!!mergeErr && mergeErr.message.indexOf('已撤销') >= 0, '错误信息说明本次恢复已撤销', mergeErr && mergeErr.message)
+eq(db.readColl(book.id, 'units').length, mergeUnitsBefore, '合并恢复失败后单位数回滚到写前')
+eq(db.readColl(book.id, 'records').length, mergeRecordsBefore, '合并恢复失败后记录数回滚到写前')
+
+// newBook：不能留下「有单位没记录」的空壳账本
+const booksBefore = db.listBooks({ includeArchived: true }).length
+let newBookErr = null
+failOnThirdSave()
+try {
+  const single = backupService.buildBackup('current', book.id)
+  backupService.restoreBackup(JSON.parse(JSON.stringify(single)), { mode: 'newBook', skipDuplicates: true })
+} catch (e) {
+  newBookErr = e
+} finally {
+  db.saveColl = origSaveColl
+}
+ok(!!newBookErr, '新账本恢复写盘失败时应当报错')
+eq(db.listBooks({ includeArchived: true }).length, booksBefore, '新账本恢复失败后没有残留空壳账本')
+
 /* ------------------------------------------------------------------ */
 section('Excel 导出与读取')
 

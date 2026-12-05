@@ -4063,8 +4063,27 @@ step('复审回归: OCR 请求在途卸载时必须关闭全局 loading', () => 
   wx.hideLoading = () => { hidden += 1; };
   wx.request = (o) => { captured = o; };
   try {
+    // 截图会外传到用户填的地址，必须先弹确认；未确认前不得发起请求
+    const modalBefore = modals.length;
     p.runOcr();
+    if (captured) throw new Error('未确认就把截图上传了');
+    if (modals.length !== modalBefore + 1) throw new Error('上传前没有弹确认框');
+    const ask = modals[modals.length - 1];
+    if (String(ask.title).indexOf('第三方') < 0) throw new Error('确认框没有说明会上传到第三方接口');
+    if (String(ask.content).indexOf('127.0.0.1:1') < 0) throw new Error('确认框没有显示接口地址');
+
+    ask.success({ confirm: false });
+    if (captured) throw new Error('用户取消后仍然上传了');
+
+    ask.success({ confirm: true });
     if (!captured) throw new Error('runOcr 没有发起 request');
+
+    // 同一页面同一接口只确认一次
+    const modalAfterConsent = modals.length;
+    p.runOcr();
+    if (modals.length !== modalAfterConsent) throw new Error('同一接口重复弹确认框');
+    if (!captured) throw new Error('已确认后没有发起 request');
+
     if (hidden !== 0) throw new Error('请求在途时不应提前关闭 loading');
     p.onUnload();
     hidden = 0;

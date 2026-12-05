@@ -210,7 +210,7 @@ node tools/worklog/preview-sim.js
 
 `project.config.json`：
 
-- `appid`：`touristappid`
+- `appid`：`touristappid`（公开占位值）。真实 AppID 只写在本地 `project.private.config.json`，该文件已被 `.gitignore` 排除，开发者工具会用它的值覆盖 `project.config.json`；换成自己的小程序时，在「详情 - 基本信息」里改 AppID 即可
 - `projectname`：简易分厘记账
 - `compileType`：`miniprogram`
 - `miniprogramRoot`：`./`

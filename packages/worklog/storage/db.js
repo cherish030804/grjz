@@ -100,7 +100,10 @@ function migrate(manifest) {
     if (version === 0) {
       version = 1
     } else {
-      break
+      // 缺少 vN→vN+1 的迁移步骤时不能静默 break：
+      // 那样版本号提升了、数据却没升级，而且每次启动都会重复做一遍
+      // 「备份 manifest + 重写 manifest」的无效动作，问题要到线上才暴露。
+      throw new Error('缺少 v' + version + '→v' + (version + 1) + ' 的数据迁移步骤，请在 migrate() 中补上')
     }
   }
 
@@ -133,7 +136,20 @@ function ensureManifest() {
 function saveManifest() {
   if (!cache.manifest) throw new Error('数据清单尚未初始化')
   cache.manifest.updatedAt = Date.now()
-  fsu.writeJSONSafe(paths.manifest, cache.manifest)
+  try {
+    fsu.writeJSONSafe(paths.manifest, cache.manifest)
+  } catch (e) {
+    // 写失败时 currentBookId 已经在内存里改成了新值：不回滚的话，
+    // 切换账本本次会话生效、重启后又回到旧账本，界面和数据对不上。
+    // 以磁盘上的值为准回滚；磁盘也读不出时保留内存值，错误照常抛给调用方。
+    try {
+      const disk = fsu.readJSONStrict(paths.manifest)
+      if (disk && disk.currentBookId !== undefined) cache.manifest.currentBookId = disk.currentBookId
+    } catch (e2) {
+      // 磁盘不可读，无从回滚
+    }
+    throw e
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -523,8 +539,9 @@ function saveColl(bookId, name, items) {
   cache.versions[vk] = dv
   cache.colls[key] = items
 
-  const book = getBook(bookId)
-  if (book) book.updatedAt = Date.now()
+  // 这里曾经会 book.updatedAt = Date.now()，但 books.json 只在账本元信息变更时才写，
+  // 于是「最后修改时间」只在本会话内存里变、重启就回退，反而不一致。
+  // 该字段目前没有任何读方（页面、排序、备份都不用它），故不再维护这个假值。
   return true
 }
 

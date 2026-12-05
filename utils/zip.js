@@ -170,6 +170,7 @@ function readZip(input) {
       throw new Error('Excel 文件结构损坏');
     }
     const method = view.getUint16(off + 10, true);
+    const crcWant = view.getUint32(off + 16, true);
     const csize = view.getUint32(off + 20, true);
     const nameLen = view.getUint16(off + 28, true);
     const extraLen = view.getUint16(off + 30, true);
@@ -185,6 +186,13 @@ function readZip(input) {
     if (method === 0) data = raw;
     else if (method === 8) data = inflateRaw(raw);
     else throw new Error('不支持的压缩方式：' + method);
+
+    // 校验 CRC：损坏的文件解压出来是乱码，若不拦下，用户看到的是
+    // 「导入成功 0 条」或满屏格式错误，而不是「文件已损坏」。
+    // 空文件的 CRC 合法值就是 0，所以只对非空内容做强制比对。
+    if (data.length > 0 && crc32(data) !== crcWant) {
+      throw new Error('Excel 文件已损坏（' + name + ' 校验失败），请用 Excel 打开后另存再导入');
+    }
 
     files[name] = { data: data, method: method };
     off += 46 + nameLen + extraLen + commentLen;

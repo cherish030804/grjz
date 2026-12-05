@@ -205,34 +205,37 @@ function analyze(bookId, table, mapping, opts) {
   const units = unitRepo.listAll(bookId)
   const types = workTypeRepo.listAll(bookId)
 
-  const empByName = {}
+  // 这些字典的 key 全部来自用户表格（姓名 / 项目名 / 记录ID），必须用无原型对象：
+  // 普通对象上 empByName['__proto__'] 取到的是 Object.prototype，是个「真值但不是员工对象」
+  // 的结果，会让这一行被误判成「员工已停用」，或者让新增提示凭空消失。
+  const empByName = Object.create(null)
   for (let i = 0; i < employees.length; i++) empByName[normHeader(employees[i].name)] = employees[i]
-  const projByName = {}
+  const projByName = Object.create(null)
   for (let i = 0; i < projects.length; i++) projByName[normHeader(projects[i].name)] = projects[i]
-  const unitByName = {}
+  const unitByName = Object.create(null)
   for (let i = 0; i < units.length; i++) unitByName[normHeader(units[i].name)] = units[i]
-  const typeByName = {}
+  const typeByName = Object.create(null)
   for (let i = 0; i < types.length; i++) typeByName[normHeader(types[i].name)] = types[i]
 
   // 按 ID 索引全部记录（含回收站），用于覆盖判断。
   // 新建账本时不与当前账本比对：账本是空的，所有行都是新增。
   const allRecords = isNewBook ? [] : recordRepo.listAll(bookId)
-  const byId = {}
-  const existingKeys = {}
+  const byId = Object.create(null)
+  const existingKeys = Object.create(null)
   for (let i = 0; i < allRecords.length; i++) {
     const rec = allRecords[i]
     byId[rec.id] = rec
     if (!rec.deletedAt) existingKeys[dupKey(rec)] = true
   }
 
-  const fileKeys = {}
-  const fileIds = {}
+  const fileKeys = Object.create(null)
+  const fileIds = Object.create(null)
 
   const rows = []
-  const newEmployees = {}
-  const newProjects = {}
-  const newUnits = {}
-  const newTypes = {}
+  const newEmployees = Object.create(null)
+  const newProjects = Object.create(null)
+  const newUnits = Object.create(null)
+  const newTypes = Object.create(null)
 
   let errorCount = 0
   let duplicateCount = 0
@@ -490,21 +493,22 @@ function commit(bookId, analysis) {
   }
 
   // 重新读取实体，保证名称快照与当前数据一致
-  const empMap = {}
+  // 记录ID 允许 [A-Za-z0-9_-]，"__proto__" 能通过校验，所以这些按 ID 索引的字典同样要用无原型对象
+  const empMap = Object.create(null)
   const emps = employeeRepo.listAll(bookId)
   for (let i = 0; i < emps.length; i++) empMap[emps[i].id] = emps[i].name
-  const projMap = {}
+  const projMap = Object.create(null)
   const projs = projectRepo.listAll(bookId)
   for (let i = 0; i < projs.length; i++) projMap[projs[i].id] = projs[i].name
-  const unitMap = {}
+  const unitMap = Object.create(null)
   const units = unitRepo.listAll(bookId)
   for (let i = 0; i < units.length; i++) unitMap[units[i].id] = units[i].name
-  const typeMap = {}
+  const typeMap = Object.create(null)
   const types = workTypeRepo.listAll(bookId)
   for (let i = 0; i < types.length; i++) typeMap[types[i].id] = types[i].name
 
   // 已有记录（覆盖时保留创建时间与回收站状态）
-  const oldById = {}
+  const oldById = Object.create(null)
   const allRecords = recordRepo.listAll(bookId)
   for (let i = 0; i < allRecords.length; i++) oldById[allRecords[i].id] = allRecords[i]
 
@@ -512,7 +516,7 @@ function commit(bookId, analysis) {
   const inserts = []
   const updates = []
   const skipped = []
-  const usedIds = {}
+  const usedIds = Object.create(null)
 
   for (let i = 0; i < included.length; i++) {
     const row = included[i]

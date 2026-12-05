@@ -169,7 +169,7 @@
 <view class="sheet sheet-form" wx:if="{{ocrSheet}}">
   <view class="sheet-head has-cancel"><text class="sheet-cancel" bindtap="closeOcrConfig">取消</text><view class="sheet-title-row"><text class="sheet-title">OCR 接口</text><note title="接口怎么接">
     <view class="note-para">留空表示不联网识别，截图只在本机解析。</view>
-    <view class="note-para">配置后，识别页会把截图以 JSON 的 image 字段（base64）POST 到这个地址，并读取返回里的 text 字段。</view>
+    <view class="note-para">配置后，识别页会把截图以 JSON 的 image 字段（base64）POST 到这个地址，并读取返回里的 text 字段。截图可能包含商户、金额、姓名、地址等信息，请只填你信任的地址；每次识别前都会弹窗让你确认。</view>
     <view class="note-para">接口域名需要先在小程序后台加入 request 合法域名。</view>
     <view class="note-para">没有接口时，用系统「取字」复制截图文字再粘贴，一样能自动填表。</view>
   </note></view><text class="sheet-action" bindtap="saveOcrConfig">保存</text></view>

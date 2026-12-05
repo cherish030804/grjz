@@ -260,7 +260,11 @@ function exportStatistics(result, filters, filterText, records) {
 /* ------------------------------------------------------------------ */
 
 function csvCell(v) {
-  const s = String(v === undefined || v === null ? '' : v)
+  let s = String(v === undefined || v === null ? '' : v)
+  // 防 CSV 公式注入：以 = + - @ 或制表符/回车开头的单元格，Excel 打开后会当公式执行。
+  // 员工姓名、备注可能来自导入的表格，因此不能假设内容可信。
+  // 纯数字（含负数）不转义，否则 -12.5 这类金额会变成文本，破坏求和与排序。
+  if (s && /^[=+\-@\t\r]/.test(s) && !/^-?\d+(\.\d+)?$/.test(s)) s = "'" + s
   if (/[",\r\n]/.test(s)) return '"' + s.replace(/"/g, '""') + '"'
   return s
 }

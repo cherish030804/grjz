@@ -374,6 +374,54 @@ function dupKey(r) {
   ].join('|')
 }
 
+/**
+ * 备份里的对象一律来自外部 JSON，拷贝时不能直接用 Object.assign：
+ * JSON.parse 会把 "__proto__" 保留成自有属性，而 Object.assign 走 [[Set]]，
+ * 赋给 "__proto__" 会触发 setter 改写目标对象的原型（可构造的异常输入）。
+ * 这里按自有键逐个拷贝，并跳过三个原型相关的键。
+ */
+function safeCopy(src) {
+  const out = {}
+  if (!src || typeof src !== 'object') return out
+  const keys = Object.keys(src)
+  for (let i = 0; i < keys.length; i++) {
+    const k = keys[i]
+    if (k === '__proto__' || k === 'constructor' || k === 'prototype') continue
+    out[k] = src[k]
+  }
+  return out
+}
+
+/**
+ * 恢复失败时的回滚（尽力而为）。
+ * - newBook：整本删除，不留「有单位没记录」的空壳账本；
+ * - merge：该模式下不修改既有实体，只需按写前快照把新增的部分撤掉。
+ * 回滚自身也可能失败（比如失败原因就是存储空间不足），此时只记日志，
+ * 由调用方把原始错误抛给页面，避免把真实原因覆盖成「回滚失败」。
+ */
+function rollbackImport(targetId, createdBook, before) {
+  if (createdBook) {
+    try {
+      db.deleteBook(targetId)
+      return true
+    } catch (e) {
+      console.error('[工量本] 恢复失败后删除残留账本失败', e)
+      return false
+    }
+  }
+  let ok = true
+  const names = ['units', 'workTypes', 'employees', 'projects', 'records']
+  for (let i = 0; i < names.length; i++) {
+    try {
+      db.saveColl(targetId, names[i], before[names[i]] || [])
+    } catch (e) {
+      ok = false
+      console.error('[工量本] 回滚集合失败：' + names[i], e)
+    }
+  }
+  return ok
+}
+
 function importOneBook(backup, backupBook, opts) {
   const now = Date.now()
   let targetId
@@ -407,6 +455,7 @@ function importOneBook(backup, backupBook, opts) {
 
   /* --- 单位 --- */
   const units = db.readColl(targetId, 'units')
+  const unitsBefore = units.slice()
   const unitMap = {}
   for (let i = 0; i < backup.units.length; i++) {
     const u = backup.units[i]
@@ -439,6 +488,7 @@ function importOneBook(backup, backupBook, opts) {
 
   /* --- 标签 --- */
   const types = db.readColl(targetId, 'workTypes')
+  const typesBefore = types.slice()
   const typeMap = {}
   for (let i = 0; i < backup.workTypes.length; i++) {
     const t = backup.workTypes[i]
@@ -470,6 +520,7 @@ function importOneBook(backup, backupBook, opts) {
 
   /* --- 员工 --- */
   const emps = db.readColl(targetId, 'employees')
+  const empsBefore = emps.slice()
   const empMap = {}
   for (let i = 0; i < backup.employees.length; i++) {
     const e = backup.employees[i]
@@ -498,6 +549,7 @@ function importOneBook(backup, backupBook, opts) {
 
   /* --- 项目 --- */
   const projs = db.readColl(targetId, 'projects')
+  const projsBefore = projs.slice()
   const projMap = {}
   for (let i = 0; i < backup.projects.length; i++) {
     const p = backup.projects[i]
@@ -526,6 +578,7 @@ function importOneBook(backup, backupBook, opts) {
 
   /* --- 工作记录 --- */
   const recs = db.readColl(targetId, 'records')
+  const recsBefore = recs.slice()
   const seen = {}
   if (opts.skipDuplicates) {
     for (let i = 0; i < recs.length; i++) {
@@ -576,14 +629,33 @@ function importOneBook(backup, backupBook, opts) {
     stat.records++
   }
 
-  db.saveColl(targetId, 'units', units)
-  db.saveColl(targetId, 'workTypes', types)
-  db.saveColl(targetId, 'employees', emps)
-  db.saveColl(targetId, 'projects', projs)
-  db.saveColl(targetId, 'records', recs)
+  // 五个集合是五次独立写盘，没有真正的多文件事务：
+  // 第 3 个集合失败时前两个已经落盘，newBook 模式会留下空壳账本，
+  // merge 模式更糟——半套数据已经并进用户现有账本。
+  // 因此统一在这里兜住：任一写入失败即回滚到写前状态。
+  try {
+    db.saveColl(targetId, 'units', units)
+    db.saveColl(targetId, 'workTypes', types)
+    db.saveColl(targetId, 'employees', emps)
+    db.saveColl(targetId, 'projects', projs)
+    db.saveColl(targetId, 'records', recs)
+  } catch (e) {
+    const rolled = rollbackImport(targetId, createdBook, {
+      units: unitsBefore,
+      workTypes: typesBefore,
+      employees: empsBefore,
+      projects: projsBefore,
+      records: recsBefore
+    })
+    if (rolled) {
+      const hint = createdBook ? '本次恢复已撤销，没有留下空账本' : '本次恢复已撤销，原有数据未改动'
+      throw new Error((e && e.message ? e.message + '；' : '恢复失败；') + hint)
+    }
+    throw e
+  }
 
   if (opts.mode !== 'merge' && backupBook.settings) {
-    const s = Object.assign({}, backupBook.settings)
+    const s = safeCopy(backupBook.settings)
     if (s.defaultUnitId) s.defaultUnitId = unitMap[s.defaultUnitId] || null
     if (s.defaultWorkTypeId) s.defaultWorkTypeId = typeMap[s.defaultWorkTypeId] || null
     db.updateBookSettings(targetId, s)
