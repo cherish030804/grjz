@@ -462,5 +462,32 @@ wlDirs.forEach(function (n) {
   });
 });
 
+/* ---------------------------------------------------------------- */
+/* 仓库卫生：入库文件里不许出现真实 AppID                             */
+/* ---------------------------------------------------------------- */
+// 真实 AppID 只应存在于 project.private.config.json（已被 .gitignore 忽略、不入库）。
+// 开发者工具在「详情-基本信息」里改 AppID 时，某些版本会把它写回 project.config.json，
+// 提交前若不拦，公开仓库就会多带一次真实值。这里按 git ls-files 逐个检查。
+// 兜底：非 git 环境（直接拷目录运行）退化为只查 project.config.json。
+(function checkTrackedAppId() {
+  const APPID_RE = /wx[0-9a-f]{16}/;
+  let files = ['project.config.json'];
+  try {
+    const out = require('child_process').execSync('git ls-files', { cwd: root, encoding: 'utf8' });
+    files = out.split('\n').filter(Boolean);
+  } catch (e) {
+    // 不在 git 工作区，只查最关键的配置文件
+  }
+  files.forEach(function (rel) {
+    if (rel === 'project.private.config.json') return;
+    if (/\.(png|jpg|jpeg|gif|webp|zip|xlsx|ttf|woff2?)$/i.test(rel)) return;
+    let text;
+    try { text = fs.readFileSync(path.join(root, rel), 'utf8'); } catch (e) { return; }
+    if (APPID_RE.test(text)) {
+      console.log(rel, '含真实小程序 AppID，应改为 touristappid 并放入 project.private.config.json'); bad++;
+    }
+  });
+})();
+
 console.log(bad ? 'VALIDATION FAIL' : 'VALIDATION OK');
 process.exit(bad ? 1 : 0);
